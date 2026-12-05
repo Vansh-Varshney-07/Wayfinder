@@ -1,0 +1,76 @@
+use std::path::PathBuf;
+
+#[cfg(windows)]
+pub fn local_time() -> (&'static str, String) {
+    use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
+
+    let mut local = SYSTEMTIME::default();
+    // GetLocalTime writes a complete SYSTEMTIME into the supplied buffer.
+    unsafe { GetLocalTime(&mut local) };
+    let days = [
+        "Sunday",
+        "Monday",
+        "Tuesday",
+        "Wednesday",
+        "Thursday",
+        "Friday",
+        "Saturday",
+    ];
+    let months = [
+        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    ];
+    let greeting = match local.wHour {
+        0..=11 => "Good morning",
+        12..=16 => "Good afternoon",
+        _ => "Good evening",
+    };
+    let stamp = format!(
+        "{}, {} {} {}  ·  {:02}:{:02}",
+        days[usize::from(local.wDayOfWeek)],
+        local.wDay,
+        months[usize::from(local.wMonth - 1)],
+        local.wYear,
+        local.wHour,
+        local.wMinute,
+    );
+    (greeting, stamp)
+}
+
+#[cfg(not(windows))]
+pub fn local_time() -> (&'static str, String) {
+    ("Welcome", String::new())
+}
+
+#[cfg(windows)]
+pub fn choose_attachment(frame: &eframe::Frame) -> Option<PathBuf> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    use windows_sys::Win32::UI::Controls::Dialogs::{
+        GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
+    };
+    let RawWindowHandle::Win32(owner) = frame.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    let mut name = vec![0_u16; 32_768];
+    let filter: Vec<_> = "All files\0*.*\0\0".encode_utf16().collect();
+    let mut options = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: owner.hwnd.get() as _,
+        lpstrFilter: filter.as_ptr(),
+        lpstrFile: name.as_mut_ptr(),
+        nMaxFile: name.len() as u32,
+        Flags: OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST,
+        ..Default::default()
+    };
+    // The dialog borrows the filter and path buffer only for this synchronous call.
+    if unsafe { GetOpenFileNameW(&mut options) } == 0 {
+        return None;
+    }
+    let end = name.iter().position(|unit| *unit == 0)?;
+    Some(PathBuf::from(OsString::from_wide(&name[..end])))
+}
+
+#[cfg(not(windows))]
+pub fn choose_attachment(_frame: &eframe::Frame) -> Option<PathBuf> {
+    None
+}

@@ -266,6 +266,8 @@ These apply to every page and execution path. They are not optional UI preferenc
 
 **Status** Direction recorded. Full design audit open.
 
+The current Rust Home slice opens on the dashboard and keeps the sidebar state across launches. Agents starts collapsed. Dashboard expansion, local session search, and the chat overlay work within Home. Workspace, Connections, and the other destinations remain separate placeholders until their data and navigation contracts are connected.
+
 ### Purpose
 
 Home is the main task dashboard and entry point for chat, global search/discovery and task initiation. It is not intended to be only a blank chat screen. It should connect the user to Workspaces, Activity, Artifacts, Automations, Agents, Skills and other management pages without duplicating their full management interfaces.

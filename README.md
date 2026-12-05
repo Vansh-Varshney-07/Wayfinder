@@ -1,6 +1,8 @@
 # Wayfinder
 
-Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell uses the Midnight Lavender theme, a gradient W mark, and [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt). Destination pages are placeholders for later features.
+Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell uses the Midnight Lavender theme, a gradient W mark, and [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt).
+
+Home has an interactive dashboard, local session search with `Ctrl+K`, and a chat overlay that retains drafts and attachments while the app is open. Chat submissions stay in the local session. The task runtime, workspace data, and destination pages are separate integration steps.
 
 ## Run the desktop app
 
