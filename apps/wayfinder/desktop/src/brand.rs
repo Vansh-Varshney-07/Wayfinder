@@ -1,7 +1,3 @@
-pub const PAPER: [u8; 3] = [251, 246, 217];
-pub const FOREST: [u8; 3] = [0, 66, 37];
-pub const BOTTLE: [u8; 3] = [0, 106, 78];
-
 pub fn logo(size: u32) -> Vec<u8> {
     let mut pixels = Vec::with_capacity((size * size * 4) as usize);
     for y in 0..size {
@@ -27,35 +23,26 @@ pub fn logo(size: u32) -> Vec<u8> {
 }
 
 fn sample(p: [f32; 2]) -> Option<[u8; 3]> {
-    let x = (p[0] - 0.5).abs();
-    let y = (p[1] - 0.5).abs();
-    if (x - 0.35).max(0.0).hypot((y - 0.35).max(0.0)) > 0.15 {
-        return None;
-    }
-    let ring = (x.hypot(y) - 0.325).abs() < 0.012;
-    let north = [0.725, 0.235];
-    let south = [0.275, 0.765];
-    let center = [0.50, 0.50];
-    let color = if inside(p, [north, [0.31, 0.435], center])
-        || inside(p, [north, center, [0.69, 0.565]])
-    {
-        PAPER
-    } else if inside(p, [south, [0.31, 0.435], center]) || inside(p, [south, center, [0.69, 0.565]])
-    {
-        [137, 194, 153]
-    } else if ring {
-        [113, 157, 126]
-    } else if p[1] > 0.68 {
-        FOREST
-    } else {
-        BOTTLE
-    };
-    Some(color)
+    let points = [
+        [0.12, 0.25],
+        [0.31, 0.76],
+        [0.51, 0.36],
+        [0.68, 0.76],
+        [0.88, 0.25],
+    ];
+    points
+        .windows(2)
+        .any(|s| segment_distance(p, s[0], s[1]) < 0.078)
+        .then(|| {
+            let t = ((p[1] - 0.18) / 0.65).clamp(0.0, 1.0);
+            let top = [105.0, 133.0, 249.0];
+            let bottom = [174.0, 105.0, 247.0];
+            std::array::from_fn(|i| (top[i] + (bottom[i] - top[i]) * t) as u8)
+        })
 }
 
-fn inside(p: [f32; 2], [a, b, c]: [[f32; 2]; 3]) -> bool {
-    let cross =
-        |a: [f32; 2], b: [f32; 2]| (p[0] - b[0]) * (a[1] - b[1]) - (p[1] - b[1]) * (a[0] - b[0]);
-    let signs = [cross(a, b), cross(b, c), cross(c, a)];
-    signs.iter().all(|v| *v >= 0.0) || signs.iter().all(|v| *v <= 0.0)
+fn segment_distance([x, y]: [f32; 2], [ax, ay]: [f32; 2], [bx, by]: [f32; 2]) -> f32 {
+    let (dx, dy) = (bx - ax, by - ay);
+    let t = (((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)).clamp(0.0, 1.0);
+    (x - ax - t * dx).hypot(y - ay - t * dy)
 }

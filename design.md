@@ -166,12 +166,11 @@ When workspace memory is enabled, eligible observations produced by supported wo
 
 ### Visual direction
 
-- Black and white base, acid-green accent, grey secondary surfaces.
-- Sharp rectangular / squared component language; avoid a generic rounded-card SaaS look.
-- Acid green should act as an accent/status/active indicator, not dominate whole backgrounds.
-- Readable typography, restrained motion and fine separators; industrial/futuristic character without sacrificing clarity.
-- System-adaptive light/dark theme with a manual override was discussed.
-- Exact color values, typography tokens, spacing, breakpoints, icon asset system and design tokens are **not approved numeric specifications**. Derive and validate them in the design system rather than inventing numbers in product requirements.
+- Midnight Lavender is the visual foundation for the desktop shell and its destination pages.
+- Use midnight charcoal `#171923` for navigation and profile controls, secondary charcoal `#25283A` for hover surfaces, lavender `#9B87F5` for emphasis, and soft white `#F7F8FC` for the main canvas.
+- Use `#202338` for primary canvas text and `#777D96` for muted accents. Use a darker muted text color where needed for readability on the canvas.
+- Set Inter at 30 px for the app wordmark, 16 px for navigation, 26–30 px for page headings, and 14–16 px for body text. Use 20–22 px line icons.
+- Use a gradient W as the app mark, a rounded lavender treatment for active navigation, and consistent separators and icon strokes across pages.
 
 ### Global shell and sidebar
 

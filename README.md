@@ -1,6 +1,6 @@
 # Wayfinder
 
-Wayfinder is a local-first Windows desktop assistant. The current Rust desktop build contains the navigation shell and compass branding. The selected pages are placeholders for later features.
+Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell uses the Midnight Lavender theme, a gradient W mark, and [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt). Destination pages are placeholders for later features.
 
 ## Run the desktop app
 
