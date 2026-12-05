@@ -151,7 +151,11 @@ impl Home {
             } else if let Some(card) = self.expanded {
                 self.expanded_card(ui, card, board_height);
             } else {
-                self.grid(ui, board_height);
+                ScrollArea::vertical()
+                    .id_salt("home dashboard cards")
+                    .max_height(board_height)
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| self.grid(ui));
             }
         });
 
@@ -162,15 +166,14 @@ impl Home {
         }
     }
 
-    fn grid(&mut self, ui: &mut Ui, height: f32) {
+    fn grid(&mut self, ui: &mut Ui) {
         let width = ui.available_width();
         let columns = if width >= 730.0 { 4 } else { 2 };
-        let rows = Card::ALL.len() / columns;
-        let gap = if height < 330.0 { 6.0 } else { 12.0 };
-        let row_height = (height - gap * (rows - 1) as f32) / rows as f32;
+        let gap = if columns == 2 { 7.0 } else { 12.0 };
+        ui.spacing_mut().item_spacing.y = gap;
 
         for cards in Card::ALL.chunks(columns) {
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 let available = width - gap * (columns - 1) as f32;
                 for (index, &card) in cards.iter().enumerate() {
@@ -181,20 +184,57 @@ impl Home {
                     } else {
                         available * 0.27
                     };
-                    if self.card(ui, card, vec2(card_width, row_height)).clicked()
+                    if self.card(ui, card, card_width, columns == 2).clicked()
                         && !card.is_placeholder()
                     {
                         self.expanded = Some(card);
                     }
                 }
             });
-            ui.spacing_mut().item_spacing.y = gap;
         }
     }
 
-    fn card(&self, ui: &mut Ui, card: Card, size: egui::Vec2) -> egui::Response {
+    fn card(&self, ui: &mut Ui, card: Card, width: f32, compact: bool) -> egui::Response {
+        let pad = if compact { 9.0 } else { 14.0 };
+        let gap = if compact { 4.0 } else { 7.0 };
+        let content_width = (width - 2.0 * pad).max(1.0);
+        let arrow_width = if card.is_placeholder() { 0.0 } else { 13.0 };
+        let heading = ui.painter().layout(
+            card.title().to_owned(),
+            bold(if compact { 12.0 } else { 15.0 }),
+            TEXT,
+            (content_width - arrow_width).max(1.0),
+        );
+        let recent = self.messages.last().filter(|_| card == Card::Recent);
+        let preview = match recent {
+            Some(message) if !message.text.is_empty() => message.text.as_str().into(),
+            Some(message) => message
+                .files
+                .first()
+                .map_or_else(|| card.empty().into(), |file| file_name(file)),
+            None => card.empty().into(),
+        };
+        let max_rows = match (recent.is_some(), compact) {
+            (true, false) => 5,
+            (true, true) | (false, false) => 3,
+            (false, true) => 2,
+        };
+        let preview = ui.painter().layout_job(egui::text::LayoutJob {
+            wrap: egui::text::TextWrapping {
+                max_width: content_width,
+                max_rows,
+                ..Default::default()
+            },
+            ..egui::text::LayoutJob::simple(
+                preview.chars().take(320).collect(),
+                FontId::proportional(if compact { 11.0 } else { 13.0 }),
+                MUTED,
+                content_width,
+            )
+        });
+        let height = pad * 2.0 + heading.size().y + gap + preview.size().y;
         let (rect, response) = ui.allocate_exact_size(
-            size,
+            vec2(width, height),
             if card.is_placeholder() {
                 Sense::hover()
             } else {
@@ -222,18 +262,11 @@ impl Home {
             Stroke::new(1.0_f32, DIVIDER),
             egui::StrokeKind::Inside,
         );
-        let compact = rect.height() < 95.0;
-        let pad = if compact { 10.0 } else { 14.0 };
-        let top = rect.left_top() + vec2(pad, if compact { 13.0 } else { 17.0 });
-        p.text(
-            top,
-            Align2::LEFT_CENTER,
-            card.title(),
-            bold(if compact { 12.0 } else { 15.0 }),
-            TEXT,
-        );
+        let top = rect.left_top() + vec2(pad, pad);
+        let preview_top = top + vec2(0.0, heading.size().y + gap);
+        p.galley(top, heading, TEXT);
         if !card.is_placeholder() {
-            let c = rect.right_top() + vec2(-14.0, top.y - rect.top());
+            let c = rect.right_top() + vec2(-pad - 2.0, pad + 7.0);
             p.add(egui::Shape::line(
                 vec![
                     c + vec2(-2.0, -4.0),
@@ -243,20 +276,7 @@ impl Home {
                 Stroke::new(1.4_f32, MUTED),
             ));
         }
-        let recent = self.messages.last().filter(|_| card == Card::Recent);
-        let preview = recent.map_or(card.empty(), |message| message.text.as_str());
-        let max_width = rect.width() - 2.0 * pad;
-        let galley = p.layout(
-            preview.to_owned(),
-            FontId::proportional(if compact { 11.0 } else { 13.0 }),
-            MUTED,
-            max_width,
-        );
-        p.galley(
-            top + vec2(0.0, if compact { 10.0 } else { 20.0 }),
-            galley,
-            MUTED,
-        );
+        p.galley(preview_top, preview, MUTED);
         response
     }
 
@@ -549,6 +569,27 @@ fn watermark(ui: &Ui, logo: TextureId, bounds: Rect) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn card_height_grows_when_its_preview_wraps() {
+        let ctx = egui::Context::default();
+        crate::set_theme(&ctx);
+        let empty = Home::default();
+        let filled = Home {
+            messages: vec![Message {
+                text: "A longer draft with several useful details that wrap across multiple lines in the card preview.".into(),
+                files: vec![],
+            }],
+            ..Default::default()
+        };
+        let _ = ctx.run(egui::RawInput::default(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                let short = empty.card(ui, Card::Recent, 180.0, false);
+                let long = filled.card(ui, Card::Recent, 180.0, false);
+                assert!(long.rect.height() > short.rect.height());
+            });
+        });
+    }
 
     #[test]
     fn dashboard_keeps_all_cards_and_composer_visible_at_minimum_window_size() {

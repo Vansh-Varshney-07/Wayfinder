@@ -117,12 +117,62 @@ impl Shell {
             .resizable(false)
             .show_separator_line(false)
             .exact_width(width)
-            .frame(
-                Frame::new()
-                    .fill(MIDNIGHT)
-                    .inner_margin(Margin::symmetric(8, 8)),
-            )
+            .frame(Frame::new().fill(MIDNIGHT).inner_margin(Margin {
+                left: 8,
+                right: 14,
+                top: 8,
+                bottom: 8,
+            }))
             .show(ctx, |ui| {
+                let edge = ui.max_rect().right_center() + vec2(7.0, 0.0);
+                let grip_rect = Rect::from_center_size(edge, vec2(14.0, 52.0));
+                let label = if self.sidebar_open {
+                    "Collapse sidebar"
+                } else {
+                    "Expand sidebar"
+                };
+                let grip = ui
+                    .interact(
+                        grip_rect,
+                        ui.id().with("sidebar edge"),
+                        Sense::click_and_drag(),
+                    )
+                    .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
+                    .on_hover_text(label);
+                grip.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label)
+                });
+                if grip.clicked() {
+                    self.sidebar_open = !self.sidebar_open;
+                } else if grip.dragged()
+                    && let Some(origin) = ui.input(|input| input.pointer.press_origin())
+                    && let Some(pointer) = grip.interact_pointer_pos()
+                {
+                    let distance = pointer.x - origin.x;
+                    if distance.abs() >= 16.0 {
+                        self.sidebar_open = distance > 0.0;
+                    }
+                }
+                let grip_tint = if grip.hovered() || grip.dragged() || grip.has_focus() {
+                    ACCENT
+                } else {
+                    ICON_TINT
+                };
+                ui.painter().vline(
+                    grip_rect.right() - 1.0,
+                    ui.max_rect().y_range(),
+                    Stroke::new(1.0_f32, ACTIVE),
+                );
+                let direction = if self.sidebar_open { -1.0 } else { 1.0 };
+                ui.painter().add(Shape::line(
+                    vec![
+                        edge + vec2(-direction * 2.0, -5.0),
+                        edge + vec2(direction * 2.0, 0.0),
+                        edge + vec2(-direction * 2.0, 5.0),
+                    ],
+                    Stroke::new(1.5_f32, grip_tint),
+                ));
+
                 let (rect, brand) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 54.0), Sense::click());
                 brand.widget_info(|| {
@@ -227,26 +277,6 @@ impl Shell {
             .show(ctx, |ui| {
                 let height = 39.0;
                 ui.horizontal(|ui| {
-                    let label = if self.sidebar_open {
-                        "Collapse sidebar"
-                    } else {
-                        "Expand sidebar"
-                    };
-                    let toggle = ui
-                        .add_sized([38.0, height], Button::new("").corner_radius(8))
-                        .on_hover_text(label);
-                    toggle.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label)
-                    });
-                    let icon = Rect::from_center_size(toggle.rect.center(), vec2(18.0, 15.0));
-                    let stroke = Stroke::new(1.4_f32, TEXT);
-                    ui.painter()
-                        .rect_stroke(icon, 2, stroke, egui::StrokeKind::Inside);
-                    ui.painter()
-                        .vline(icon.left() + 6.0, icon.y_range(), stroke);
-                    if toggle.clicked() {
-                        self.sidebar_open = !self.sidebar_open;
-                    }
                     ui.allocate_ui_with_layout(
                         vec2(ui.available_width(), height),
                         Layout::right_to_left(Align::Center),
@@ -572,12 +602,38 @@ mod tests {
         let dashboard = click(&mut shell, label_center(&card, "← Dashboard"));
         let _ = label_center(&dashboard, "Robot");
 
-        let collapsed = click(&mut shell, pos2(262.0, 29.0));
+        let collapsed = click(&mut shell, pos2(221.0, 400.0));
         assert!(!shell.sidebar_open);
         assert!(!contains_label(&collapsed, "Artifacts"));
-        let restored = click(&mut shell, pos2(90.0, 29.0));
+        let restored = click(&mut shell, pos2(51.0, 400.0));
         assert!(shell.sidebar_open);
         let _ = label_center(&restored, "Artifacts");
+
+        let start = pos2(221.0, 400.0);
+        let end = start - vec2(25.0, 0.0);
+        let _ = frame(&mut shell, vec![egui::Event::PointerMoved(start)]);
+        let _ = frame(
+            &mut shell,
+            vec![egui::Event::PointerButton {
+                pos: start,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        let _ = frame(&mut shell, vec![egui::Event::PointerMoved(end)]);
+        let _ = frame(
+            &mut shell,
+            vec![egui::Event::PointerButton {
+                pos: end,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        assert!(!shell.sidebar_open);
+        click(&mut shell, pos2(51.0, 400.0));
+        assert!(shell.sidebar_open);
 
         let menu = click(&mut shell, pos2(1045.0, 29.0));
         assert!(menu.shapes.iter().filter(|shape| matches!(&shape.shape, Shape::Text(text) if text.galley.text() == "Workspace")).count() >= 2);
