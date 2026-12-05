@@ -1,4 +1,4 @@
-use std::{path::PathBuf, time::Duration};
+use std::{borrow::Cow, num::NonZeroU32, path::PathBuf, time::Duration};
 
 use eframe::egui::{
     self, Align, Align2, Button, Color32, FontId, Frame, Layout, Margin, Rect, RichText,
@@ -6,6 +6,30 @@ use eframe::egui::{
 };
 
 use crate::{ACCENT, ACTIVE, BUTTON_TINT, DIVIDER, MUTED, TEXT, WHITE, bold, native};
+
+/// A read-only snapshot supplied by the future Home data source.
+#[derive(Default)]
+pub struct DashboardSnapshot {
+    pub running: Vec<DashboardItem>,
+    pub attention: Vec<DashboardItem>,
+    pub scheduled: Vec<DashboardItem>,
+    pub completed: Vec<DashboardItem>,
+    pub recent_activity: Vec<DashboardItem>,
+    pub workspaces: Vec<DashboardItem>,
+}
+
+pub struct DashboardItem {
+    pub title: String,
+    pub status: String,
+    pub summary: String,
+    pub details: Vec<(String, String)>,
+    pub progress: Option<MeasuredProgress>,
+}
+
+pub struct MeasuredProgress {
+    pub completed: u32,
+    pub total: NonZeroU32,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Card {
@@ -60,6 +84,18 @@ impl Card {
     fn is_placeholder(self) -> bool {
         matches!(self, Self::Widget | Self::Robot)
     }
+
+    fn items(self, snapshot: &DashboardSnapshot) -> &[DashboardItem] {
+        match self {
+            Self::Running => &snapshot.running,
+            Self::Attention => &snapshot.attention,
+            Self::Scheduled => &snapshot.scheduled,
+            Self::Completed => &snapshot.completed,
+            Self::Recent => &snapshot.recent_activity,
+            Self::Workspace => &snapshot.workspaces,
+            Self::Widget | Self::Robot => &[],
+        }
+    }
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -103,6 +139,7 @@ struct Message {
 #[derive(Default)]
 pub struct Home {
     expanded: Option<Card>,
+    transition_started: Option<f64>,
     query: String,
     category: Category,
     newest_first: bool,
@@ -114,7 +151,13 @@ pub struct Home {
 }
 
 impl Home {
-    pub fn show(&mut self, ui: &mut Ui, logo: TextureId, window: Option<&eframe::Frame>) {
+    pub fn show(
+        &mut self,
+        ui: &mut Ui,
+        logo: TextureId,
+        snapshot: &DashboardSnapshot,
+        window: Option<&eframe::Frame>,
+    ) {
         let bounds = ui.available_rect_before_wrap();
         watermark(ui, logo, bounds);
         let compact = bounds.height() < 485.0;
@@ -149,13 +192,15 @@ impl Home {
             if !self.query.trim().is_empty() {
                 self.search(ui, board_height);
             } else if let Some(card) = self.expanded {
-                self.expanded_card(ui, card, board_height);
+                let inset = self.board_transition(ui);
+                self.expanded_card(ui, card, card.items(snapshot), board_height - inset);
             } else {
+                let inset = self.board_transition(ui);
                 ScrollArea::vertical()
                     .id_salt("home dashboard cards")
-                    .max_height(board_height)
+                    .max_height((board_height - inset).max(0.0))
                     .auto_shrink([false, false])
-                    .show(ui, |ui| self.grid(ui));
+                    .show(ui, |ui| self.grid(ui, snapshot));
             }
         });
 
@@ -166,7 +211,31 @@ impl Home {
         }
     }
 
-    fn grid(&mut self, ui: &mut Ui) {
+    fn board_transition(&mut self, ui: &mut Ui) -> f32 {
+        let Some(start) = self.transition_started else {
+            return 0.0;
+        };
+        let duration = f64::from(ui.style().animation_time);
+        let elapsed = ui.input(|input| input.time) - start;
+        if duration <= 0.0 || elapsed >= duration {
+            self.transition_started = None;
+            return 0.0;
+        }
+        let remaining = 1.0 - egui::emath::easing::quadratic_out((elapsed / duration) as f32);
+        let inset = remaining * 5.0;
+        ui.add_space(inset);
+        ui.multiply_opacity(1.0 - remaining * 0.22);
+        ui.ctx().request_repaint();
+        inset
+    }
+
+    fn select_card(&mut self, ui: &Ui, card: Option<Card>) {
+        self.expanded = card;
+        self.transition_started = Some(ui.input(|input| input.time));
+        ui.ctx().request_repaint();
+    }
+
+    fn grid(&mut self, ui: &mut Ui, snapshot: &DashboardSnapshot) {
         let width = ui.available_width();
         let columns = if width >= 730.0 { 4 } else { 2 };
         let gap = if columns == 2 { 7.0 } else { 12.0 };
@@ -184,17 +253,26 @@ impl Home {
                     } else {
                         available * 0.27
                     };
-                    if self.card(ui, card, card_width, columns == 2).clicked()
+                    if self
+                        .card(ui, card, card.items(snapshot), card_width, columns == 2)
+                        .clicked()
                         && !card.is_placeholder()
                     {
-                        self.expanded = Some(card);
+                        self.select_card(ui, Some(card));
                     }
                 }
             });
         }
     }
 
-    fn card(&self, ui: &mut Ui, card: Card, width: f32, compact: bool) -> egui::Response {
+    fn card(
+        &self,
+        ui: &mut Ui,
+        card: Card,
+        items: &[DashboardItem],
+        width: f32,
+        compact: bool,
+    ) -> egui::Response {
         let pad = if compact { 9.0 } else { 14.0 };
         let gap = if compact { 4.0 } else { 7.0 };
         let content_width = (width - 2.0 * pad).max(1.0);
@@ -206,33 +284,52 @@ impl Home {
             (content_width - arrow_width).max(1.0),
         );
         let recent = self.messages.last().filter(|_| card == Card::Recent);
-        let preview = match recent {
-            Some(message) if !message.text.is_empty() => message.text.as_str().into(),
-            Some(message) => message
-                .files
-                .first()
-                .map_or_else(|| card.empty().into(), |file| file_name(file)),
-            None => card.empty().into(),
+        let line = |text: &str, max_rows| {
+            ui.painter().layout_job(egui::text::LayoutJob {
+                wrap: egui::text::TextWrapping {
+                    max_width: content_width,
+                    max_rows,
+                    ..Default::default()
+                },
+                ..egui::text::LayoutJob::simple(
+                    text.chars().take(320).collect(),
+                    FontId::proportional(if compact { 11.0 } else { 13.0 }),
+                    MUTED,
+                    content_width,
+                )
+            })
         };
-        let max_rows = match (recent.is_some(), compact) {
-            (true, false) => 5,
-            (true, true) | (false, false) => 3,
-            (false, true) => 2,
-        };
-        let preview = ui.painter().layout_job(egui::text::LayoutJob {
-            wrap: egui::text::TextWrapping {
-                max_width: content_width,
-                max_rows,
-                ..Default::default()
-            },
-            ..egui::text::LayoutJob::simple(
-                preview.chars().take(320).collect(),
-                FontId::proportional(if compact { 11.0 } else { 13.0 }),
-                MUTED,
-                content_width,
-            )
-        });
-        let height = pad * 2.0 + heading.size().y + gap + preview.size().y;
+        let mut previews = Vec::new();
+        const PREVIEW_COUNT: usize = 4;
+        if items.is_empty() {
+            let preview = match recent {
+                Some(message) if !message.text.is_empty() => Cow::Borrowed(message.text.as_str()),
+                Some(message) => message
+                    .files
+                    .first()
+                    .map_or(Cow::Borrowed(card.empty()), |file| file_name(file)),
+                None => Cow::Borrowed(card.empty()),
+            };
+            let max_rows = match (recent.is_some(), compact) {
+                (true, false) => 5,
+                (true, true) | (false, false) => 3,
+                (false, true) => 2,
+            };
+            previews.push(line(&preview, max_rows));
+        } else {
+            previews.extend(
+                items
+                    .iter()
+                    .take(PREVIEW_COUNT)
+                    .map(|item| line(&item.title, 1)),
+            );
+            if items.len() > PREVIEW_COUNT {
+                previews.push(line(&format!("+{} more", items.len() - PREVIEW_COUNT), 1));
+            }
+        }
+        let preview_height = previews.iter().map(|line| line.size().y).sum::<f32>()
+            + 3.0 * previews.len().saturating_sub(1) as f32;
+        let height = pad * 2.0 + heading.size().y + gap + preview_height;
         let (rect, response) = ui.allocate_exact_size(
             vec2(width, height),
             if card.is_placeholder() {
@@ -249,12 +346,14 @@ impl Home {
             )
         });
         let p = ui.painter().with_clip_rect(rect.shrink(1.0));
-        let hovered = response.hovered() || response.has_focus();
-        let fill = if hovered && !card.is_placeholder() {
-            BUTTON_TINT
-        } else {
-            Color32::from_rgba_unmultiplied(255, 255, 255, 208)
-        };
+        let hovered = (response.hovered() || response.has_focus()) && !card.is_placeholder();
+        let glow = ui.ctx().animate_bool_with_time(
+            response.id.with("card hover"),
+            hovered,
+            ui.style().animation_time * 0.7,
+        );
+        let resting = egui::Rgba::from(Color32::from_rgba_unmultiplied(255, 255, 255, 208));
+        let fill = Color32::from(resting * (1.0 - glow) + egui::Rgba::from(BUTTON_TINT) * glow);
         p.rect(
             rect.shrink(0.75),
             12,
@@ -263,7 +362,7 @@ impl Home {
             egui::StrokeKind::Inside,
         );
         let top = rect.left_top() + vec2(pad, pad);
-        let preview_top = top + vec2(0.0, heading.size().y + gap);
+        let mut preview_top = top + vec2(0.0, heading.size().y + gap);
         p.galley(top, heading, TEXT);
         if !card.is_placeholder() {
             let c = rect.right_top() + vec2(-pad - 2.0, pad + 7.0);
@@ -276,30 +375,40 @@ impl Home {
                 Stroke::new(1.4_f32, MUTED),
             ));
         }
-        p.galley(preview_top, preview, MUTED);
+        for preview in previews {
+            let advance = preview.size().y + 3.0;
+            p.galley(preview_top, preview, MUTED);
+            preview_top.y += advance;
+        }
         response
     }
 
-    fn expanded_card(&mut self, ui: &mut Ui, card: Card, height: f32) {
+    fn expanded_card(&mut self, ui: &mut Ui, card: Card, items: &[DashboardItem], height: f32) {
         panel().show(ui, |ui| {
             ui.set_min_size(vec2(ui.available_width(), (height - 28.0).max(0.0)));
             if ui.button("← Dashboard").clicked() {
-                self.expanded = None;
+                self.select_card(ui, None);
             }
             ui.add_space(7.0);
             ui.heading(RichText::new(card.title()).font(bold(22.0)));
             ui.add_space(5.0);
             ScrollArea::vertical()
-                .id_salt("expanded home card")
+                .id_salt(("expanded home card", card.title()))
                 .max_height((height - 98.0).max(12.0))
                 .show(ui, |ui| {
-                    if card == Card::Recent && !self.messages.is_empty() {
+                    let has_local_activity = card == Card::Recent && !self.messages.is_empty();
+                    if items.is_empty() && !has_local_activity {
+                        ui.label(RichText::new(card.empty()).color(MUTED));
+                    }
+                    for item in items {
+                        dashboard_detail(ui, item);
+                        ui.add_space(7.0);
+                    }
+                    if has_local_activity {
                         for message in self.messages.iter().rev() {
                             message_content(ui, message);
                             ui.separator();
                         }
-                    } else {
-                        ui.label(RichText::new(card.empty()).color(MUTED));
                     }
                 });
         });
@@ -539,6 +648,40 @@ fn file_name(path: &std::path::Path) -> std::borrow::Cow<'_, str> {
         .to_string_lossy()
 }
 
+fn dashboard_detail(ui: &mut Ui, item: &DashboardItem) {
+    Frame::new()
+        .fill(Color32::from_rgb(247, 245, 254))
+        .corner_radius(8)
+        .inner_margin(10)
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.label(RichText::new(&item.title).font(bold(16.0)));
+            if !item.status.is_empty() {
+                ui.label(RichText::new(&item.status).color(ACTIVE));
+            }
+            if !item.summary.is_empty() {
+                ui.label(&item.summary);
+            }
+            if let Some(progress) = &item.progress
+                && progress.completed <= progress.total.get()
+            {
+                let total = progress.total.get();
+                ui.add(
+                    egui::ProgressBar::new(progress.completed as f32 / total as f32)
+                        .desired_width(220.0_f32.min(ui.available_width()))
+                        .fill(ACCENT)
+                        .text(format!("{} of {} complete", progress.completed, total)),
+                );
+            }
+            if !item.details.is_empty() {
+                ui.add_space(4.0);
+                for (label, value) in &item.details {
+                    ui.label(RichText::new(format!("{label} · {value}")).color(MUTED));
+                }
+            }
+        });
+}
+
 fn message_content(ui: &mut Ui, message: &Message) {
     if !message.text.is_empty() {
         ui.label(&message.text);
@@ -571,6 +714,91 @@ mod tests {
     use super::*;
 
     #[test]
+    fn board_motion_eases_in_and_can_be_disabled() {
+        let ctx = egui::Context::default();
+        let mut home = Home {
+            transition_started: Some(0.0),
+            ..Home::default()
+        };
+        ctx.style_mut(|style| style.animation_time = 0.17);
+        let measure = |home: &mut Home, time| {
+            let mut inset = 0.0;
+            let _ = ctx.run(
+                egui::RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |ctx| {
+                    egui::CentralPanel::default().show(ctx, |ui| inset = home.board_transition(ui));
+                },
+            );
+            inset
+        };
+        let early = measure(&mut home, 0.01);
+        let late = measure(&mut home, 0.12);
+        assert!(early > late && late > 0.0);
+        assert_eq!(measure(&mut home, 0.18), 0.0);
+
+        ctx.style_mut(|style| style.animation_time = 0.0);
+        home.transition_started = Some(0.18);
+        assert_eq!(measure(&mut home, 0.19), 0.0);
+        assert!(home.transition_started.is_none());
+    }
+
+    #[test]
+    fn four_running_task_names_are_visible_and_details_appear_on_expand() {
+        let ctx = egui::Context::default();
+        crate::set_theme(&ctx);
+        let mut home = Home::default();
+        let snapshot = DashboardSnapshot {
+            running: (1..=4)
+                .map(|index| DashboardItem {
+                    title: format!("Task {index}"),
+                    status: "Running".into(),
+                    summary: format!("Preparing output {index}"),
+                    details: vec![("Stage".into(), format!("Step {index}"))],
+                    progress: (index == 1).then_some(MeasuredProgress {
+                        completed: 2,
+                        total: NonZeroU32::new(5).unwrap(),
+                    }),
+                })
+                .collect(),
+            ..DashboardSnapshot::default()
+        };
+        let input = || egui::RawInput {
+            screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 520.0))),
+            ..Default::default()
+        };
+        let preview = ctx.run(input(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                home.card(
+                    ui,
+                    Card::Running,
+                    Card::Running.items(&snapshot),
+                    240.0,
+                    false,
+                );
+            });
+        });
+        let expanded = ctx.run(input(), |ctx| {
+            egui::CentralPanel::default().show(ctx, |ui| {
+                home.expanded_card(ui, Card::Running, Card::Running.items(&snapshot), 480.0);
+            });
+        });
+        let has_text = |frame: &egui::FullOutput, label: &str| {
+            frame.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(text) if text.galley.text() == label))
+        };
+        for index in 1..=4 {
+            assert!(has_text(&preview, &format!("Task {index}")));
+            assert!(has_text(&expanded, &format!("Task {index}")));
+        }
+        assert!(!has_text(&preview, "Stage · Step 1"));
+        assert!(has_text(&expanded, "Stage · Step 1"));
+        assert!(has_text(&expanded, "2 of 5 complete"));
+        assert!(Card::Scheduled.items(&snapshot).is_empty());
+    }
+
+    #[test]
     fn card_height_grows_when_its_preview_wraps() {
         let ctx = egui::Context::default();
         crate::set_theme(&ctx);
@@ -584,8 +812,8 @@ mod tests {
         };
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                let short = empty.card(ui, Card::Recent, 180.0, false);
-                let long = filled.card(ui, Card::Recent, 180.0, false);
+                let short = empty.card(ui, Card::Recent, &[], 180.0, false);
+                let long = filled.card(ui, Card::Recent, &[], 180.0, false);
                 assert!(long.rect.height() > short.rect.height());
             });
         });
@@ -614,7 +842,9 @@ mod tests {
                 .show(ctx, |_| {});
             egui::CentralPanel::default()
                 .frame(Frame::new().inner_margin(Margin::symmetric(20, 10)))
-                .show(ctx, |ui| home.show(ui, logo.id(), None));
+                .show(ctx, |ui| {
+                    home.show(ui, logo.id(), &DashboardSnapshot::default(), None)
+                });
         };
         let _ = ctx.run(input(), &mut render);
         let frame = ctx.run(input(), &mut render);

@@ -1,6 +1,30 @@
 use std::path::PathBuf;
 
 #[cfg(windows)]
+pub fn animations_enabled() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SystemParametersInfoW,
+    };
+
+    let mut enabled = 0_i32;
+    // This action writes one Win32 BOOL into the supplied buffer.
+    let success = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            (&mut enabled as *mut i32).cast(),
+            0,
+        )
+    };
+    success != 0 && enabled != 0
+}
+
+#[cfg(not(windows))]
+pub fn animations_enabled() -> bool {
+    true
+}
+
+#[cfg(windows)]
 pub fn local_time() -> (&'static str, String) {
     use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
 

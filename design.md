@@ -266,7 +266,7 @@ These apply to every page and execution path. They are not optional UI preferenc
 
 **Status** Direction recorded. Full design audit open.
 
-The current Rust Home slice opens on the dashboard and remembers the sidebar state across launches. Use the sidebar edge handle to collapse or expand it. Agents starts collapsed. Card widths adapt to the viewport, and card heights follow their previews. Dashboard expansion, local session search, and the chat overlay work within Home. Workspace, Connections, and the other destinations remain separate placeholders until their data and navigation contracts are connected.
+The current Rust Home slice opens on the dashboard and remembers the sidebar state across launches. Use the sidebar edge handle to collapse or expand it. Agents starts collapsed. Card widths adapt to the viewport, and card heights follow their previews. Operational cards accept a dashboard snapshot, preview up to four named items, and show all supplied details when expanded. Sidebar width, card hover, and card transitions use brief motion when Windows animations are enabled. Dashboard expansion, local session search, and the chat overlay work within Home. Live data and destination navigation are separate integration steps.
 
 ### Purpose
 

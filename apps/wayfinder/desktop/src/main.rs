@@ -76,12 +76,20 @@ fn set_theme(ctx: &egui::Context) {
     visuals.widgets.hovered.weak_bg_fill = BUTTON_TINT;
     visuals.widgets.active.weak_bg_fill = BUTTON_TINT;
     ctx.set_visuals(visuals);
+    ctx.style_mut(|style| {
+        style.animation_time = if native::animations_enabled() {
+            0.17
+        } else {
+            0.0
+        };
+    });
 }
 
 struct Shell {
     logo: TextureHandle,
     agents_open: bool,
     sidebar_open: bool,
+    dashboard: home::DashboardSnapshot,
     home: home::Home,
     current: &'static str,
 }
@@ -102,17 +110,21 @@ impl Shell {
                 .and_then(|storage| storage.get_string("sidebar_open"))
                 .as_deref()
                 != Some("false"),
+            dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
         }
     }
 
     fn sidebar(&mut self, ctx: &egui::Context) {
-        let width = if self.sidebar_open {
-            (ctx.content_rect().width() * 0.19).clamp(188.0, 236.0)
-        } else {
-            58.0
-        };
+        let expanded_width = (ctx.content_rect().width() * 0.19).clamp(188.0, 236.0);
+        let expansion = ctx.animate_bool_with_easing(
+            egui::Id::new("sidebar width"),
+            self.sidebar_open,
+            egui::emath::easing::quadratic_out,
+        );
+        let width = egui::lerp(58.0..=expanded_width, expansion);
+        let show_labels = self.sidebar_open && expansion >= 0.91;
         egui::SidePanel::left("navigation")
             .resizable(false)
             .show_separator_line(false)
@@ -144,13 +156,18 @@ impl Shell {
                 });
                 if grip.clicked() {
                     self.sidebar_open = !self.sidebar_open;
+                    ctx.request_repaint();
                 } else if grip.dragged()
                     && let Some(origin) = ui.input(|input| input.pointer.press_origin())
                     && let Some(pointer) = grip.interact_pointer_pos()
                 {
                     let distance = pointer.x - origin.x;
                     if distance.abs() >= 16.0 {
-                        self.sidebar_open = distance > 0.0;
+                        let open = distance > 0.0;
+                        if self.sidebar_open != open {
+                            self.sidebar_open = open;
+                            ctx.request_repaint();
+                        }
                     }
                 }
                 let grip_tint = if grip.hovered() || grip.dragged() || grip.has_focus() {
@@ -188,7 +205,7 @@ impl Shell {
                     Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)),
                     Color32::WHITE,
                 );
-                if self.sidebar_open {
+                if show_labels {
                     ui.painter().text(
                         logo_center + vec2(26.0, 0.0),
                         Align2::LEFT_CENTER,
@@ -203,16 +220,7 @@ impl Shell {
                 let child = if compact { 27.0 } else { 36.0 };
                 ui.add_space(if compact { 4.0 } else { 12.0 });
                 for label in ["Home", "Activity", "Artifacts", "Automations"] {
-                    if nav(
-                        ui,
-                        label,
-                        self.current == label,
-                        self.sidebar_open,
-                        false,
-                        row,
-                    )
-                    .clicked()
-                    {
+                    if nav(ui, label, self.current == label, show_labels, false, row).clicked() {
                         self.current = label;
                     }
                 }
@@ -221,11 +229,11 @@ impl Shell {
                     ui,
                     "Agents",
                     agent_section && !self.agents_open,
-                    self.sidebar_open,
+                    show_labels,
                     false,
                     row,
                 );
-                if self.sidebar_open {
+                if show_labels {
                     chevron(
                         ui,
                         agents.rect.right_center() - vec2(15.0, 0.0),
@@ -239,9 +247,10 @@ impl Shell {
                     } else {
                         self.sidebar_open = true;
                         self.agents_open = true;
+                        ctx.request_repaint();
                     }
                 }
-                if self.sidebar_open && self.agents_open {
+                if show_labels && self.agents_open {
                     for label in ["Agents", "Skills", "Tools"] {
                         if nav(ui, label, self.current == label, true, true, child).clicked() {
                             self.current = label;
@@ -250,15 +259,7 @@ impl Shell {
                 }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     for label in ["Settings", "Security"] {
-                        if nav(
-                            ui,
-                            label,
-                            self.current == label,
-                            self.sidebar_open,
-                            false,
-                            row,
-                        )
-                        .clicked()
+                        if nav(ui, label, self.current == label, show_labels, false, row).clicked()
                         {
                             self.current = label;
                         }
@@ -364,7 +365,7 @@ impl Shell {
             )
             .show(ctx, |ui| {
                 if self.current == "Home" {
-                    self.home.show(ui, self.logo.id(), window);
+                    self.home.show(ui, self.logo.id(), &self.dashboard, window);
                 } else {
                     ui.heading(RichText::new(self.current).font(bold(28.0)));
                 }
@@ -557,6 +558,7 @@ mod tests {
     fn redesigned_navigation_opens_menus_and_returns_home() {
         let ctx = egui::Context::default();
         set_theme(&ctx);
+        ctx.style_mut(|style| style.animation_time = 0.0);
         let mut shell = Shell {
             logo: ctx.load_texture(
                 "test logo",
@@ -565,6 +567,7 @@ mod tests {
             ),
             agents_open: false,
             sidebar_open: true,
+            dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
         };
