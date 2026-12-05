@@ -166,11 +166,10 @@ When workspace memory is enabled, eligible observations produced by supported wo
 
 ### Visual direction
 
-- Midnight Lavender is the visual foundation for the desktop shell and its destination pages.
-- Use midnight charcoal `#171923` for navigation and profile controls, secondary charcoal `#25283A` for hover surfaces, lavender `#9B87F5` for emphasis, and soft white `#F7F8FC` for the main canvas.
-- Use `#202338` for primary canvas text and `#777D96` for muted accents. Use a darker muted text color where needed for readability on the canvas.
-- Set Inter at 30 px for the app wordmark, 16 px for navigation, 26–30 px for page headings, and 14–16 px for body text. Use 20–22 px line icons.
-- Use a gradient W as the app mark, a rounded lavender treatment for active navigation, and consistent separators and icon strokes across pages.
+- Royal Amethyst is the first-launch default. Use a near-black canvas, charcoal surfaces, royal purple for selected surfaces and primary actions, and electric cyan for focus and active indicators.
+- Moonlight Silver uses a softened silver canvas, near-white surfaces, charcoal text, and restrained signal red for selected and important states.
+- The toolbar sun and moon controls update the entire Rust interface. Wayfinder remembers the selected palette across launches and honors the Windows animation preference.
+- Use Inter, consistent vector icons, and the gradient W across both palettes. Keep card height content-driven and reserve ambient decoration for the Home canvas.
 
 ### Global shell and sidebar
 

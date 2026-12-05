@@ -3,24 +3,15 @@
 mod brand;
 mod home;
 mod native;
+mod theme;
+
+use theme::{Theme, palette};
 
 use eframe::egui::{
     self, Align, Align2, Button, Color32, ColorImage, CornerRadius, FontData, FontFamily, FontId,
     Frame, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, TextureHandle, Ui,
     Vec2, pos2, vec2,
 };
-
-const MIDNIGHT: Color32 = Color32::from_rgb(23, 25, 35);
-const SECONDARY: Color32 = Color32::from_rgb(37, 40, 58);
-const ACCENT: Color32 = Color32::from_rgb(155, 135, 245);
-const BACKGROUND: Color32 = Color32::from_rgb(247, 248, 252);
-const TEXT: Color32 = Color32::from_rgb(32, 35, 56);
-const MUTED: Color32 = Color32::from_rgb(91, 97, 121);
-const WHITE: Color32 = Color32::from_rgb(249, 249, 255);
-const ICON_TINT: Color32 = Color32::from_rgb(216, 211, 250);
-const ACTIVE: Color32 = Color32::from_rgb(60, 53, 101);
-const DIVIDER: Color32 = Color32::from_rgb(222, 221, 242);
-const BUTTON_TINT: Color32 = Color32::from_rgb(237, 234, 253);
 
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
@@ -48,7 +39,7 @@ fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("Inter Bold".into()))
 }
 
-fn set_theme(ctx: &egui::Context) {
+fn configure_ui(ctx: &egui::Context) {
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "Inter".into(),
@@ -69,13 +60,6 @@ fn set_theme(ctx: &egui::Context) {
     );
     ctx.set_fonts(fonts);
 
-    let mut visuals = egui::Visuals::light();
-    visuals.override_text_color = Some(TEXT);
-    visuals.window_fill = BACKGROUND;
-    visuals.window_stroke = Stroke::new(1.0_f32, DIVIDER);
-    visuals.widgets.hovered.weak_bg_fill = BUTTON_TINT;
-    visuals.widgets.active.weak_bg_fill = BUTTON_TINT;
-    ctx.set_visuals(visuals);
     ctx.style_mut(|style| {
         style.animation_time = if native::animations_enabled() {
             0.17
@@ -89,6 +73,9 @@ struct Shell {
     logo: TextureHandle,
     agents_open: bool,
     sidebar_open: bool,
+    theme: Theme,
+    theme_changed_at: Option<f64>,
+    profile_name: String,
     dashboard: home::DashboardSnapshot,
     home: home::Home,
     current: &'static str,
@@ -96,7 +83,10 @@ struct Shell {
 
 impl Shell {
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        set_theme(&cc.egui_ctx);
+        configure_ui(&cc.egui_ctx);
+        let preference = cc.storage.and_then(|storage| storage.get_string("theme"));
+        let theme = Theme::from_preference(preference.as_deref());
+        theme.apply(&cc.egui_ctx);
         let logo = cc.egui_ctx.load_texture(
             "Wayfinder W mark",
             ColorImage::from_rgba_unmultiplied([128, 128], &brand::logo(128)),
@@ -110,6 +100,12 @@ impl Shell {
                 .and_then(|storage| storage.get_string("sidebar_open"))
                 .as_deref()
                 != Some("false"),
+            theme,
+            theme_changed_at: None,
+            profile_name: cc
+                .storage
+                .and_then(|storage| storage.get_string("profile_name"))
+                .unwrap_or_default(),
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
@@ -117,6 +113,7 @@ impl Shell {
     }
 
     fn sidebar(&mut self, ctx: &egui::Context) {
+        let p = palette(ctx);
         let expanded_width = (ctx.content_rect().width() * 0.19).clamp(188.0, 236.0);
         let expansion = ctx.animate_bool_with_easing(
             egui::Id::new("sidebar width"),
@@ -129,7 +126,7 @@ impl Shell {
             .resizable(false)
             .show_separator_line(false)
             .exact_width(width)
-            .frame(Frame::new().fill(MIDNIGHT).inner_margin(Margin {
+            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin {
                 left: 8,
                 right: 14,
                 top: 8,
@@ -171,14 +168,14 @@ impl Shell {
                     }
                 }
                 let grip_tint = if grip.hovered() || grip.dragged() || grip.has_focus() {
-                    ACCENT
+                    p.accent
                 } else {
-                    ICON_TINT
+                    p.muted
                 };
                 ui.painter().vline(
                     grip_rect.right() - 1.0,
                     ui.max_rect().y_range(),
-                    Stroke::new(1.0_f32, ACTIVE),
+                    Stroke::new(1.0_f32, p.selected),
                 );
                 let direction = if self.sidebar_open { -1.0 } else { 1.0 };
                 ui.painter().add(Shape::line(
@@ -211,7 +208,7 @@ impl Shell {
                         Align2::LEFT_CENTER,
                         "Wayfinder",
                         bold(23.0),
-                        WHITE,
+                        p.text,
                     );
                 }
 
@@ -238,7 +235,7 @@ impl Shell {
                         ui,
                         agents.rect.right_center() - vec2(15.0, 0.0),
                         self.agents_open,
-                        ICON_TINT,
+                        p.muted,
                     );
                 }
                 if agents.clicked() {
@@ -269,121 +266,257 @@ impl Shell {
     }
 
     fn header(&mut self, ctx: &egui::Context) {
+        let p = palette(ctx);
         egui::TopBottomPanel::top("workspace toolbar")
+            .show_separator_line(false)
             .frame(
                 Frame::new()
-                    .fill(BACKGROUND)
-                    .inner_margin(Margin::symmetric(15, 10)),
+                    .fill(p.canvas)
+                    .inner_margin(Margin::symmetric(17, 9)),
             )
             .show(ctx, |ui| {
                 let height = 39.0;
-                ui.horizontal(|ui| {
-                    ui.allocate_ui_with_layout(
-                        vec2(ui.available_width(), height),
-                        Layout::right_to_left(Align::Center),
-                        |ui| {
-                            let profile = ui.add_sized(
-                                [height, height],
-                                Button::new("").fill(MIDNIGHT).corner_radius(30),
-                            );
-                            profile.widget_info(|| {
-                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Profile")
-                            });
-                            profile_icon(ui, profile.rect.center());
-                            if profile.clicked() {
-                                self.current = "Profile";
-                            }
-                            ui.add_space(10.0);
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let profile = ui
+                        .add_sized(
+                            [height, height],
+                            Button::new("").fill(p.primary).corner_radius(22),
+                        )
+                        .on_hover_text("Profile");
+                    profile.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Profile")
+                    });
+                    profile_icon(ui, profile.rect.center(), p.on_primary);
+                    if profile.clicked() {
+                        self.current = "Profile";
+                    }
+                    ui.add_space(6.0);
 
-                            let workspace = ui.add_sized(
-                                [158.0, height],
-                                Button::new("")
-                                    .fill(BUTTON_TINT)
-                                    .stroke(Stroke::new(1.0_f32, DIVIDER))
-                                    .corner_radius(28),
-                            );
-                            workspace.widget_info(|| {
-                                egui::WidgetInfo::labeled(
-                                    egui::WidgetType::Button,
-                                    true,
-                                    "Workspace",
-                                )
+                    let workspace = ui.add_sized(
+                        [136.0, height],
+                        Button::new("").fill(p.control).corner_radius(20),
+                    );
+                    workspace.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Workspace")
+                    });
+                    let center = workspace.rect.center();
+                    workspace_icon(ui, center - vec2(49.0, 0.0), p.accent_ink);
+                    ui.painter().text(
+                        center - vec2(34.0, 0.0),
+                        Align2::LEFT_CENTER,
+                        "Workspace",
+                        FontId::proportional(14.0),
+                        p.text,
+                    );
+                    chevron(
+                        ui,
+                        workspace.rect.right_center() - vec2(14.0, 0.0),
+                        true,
+                        p.text,
+                    );
+                    egui::Popup::menu(&workspace)
+                        .align(egui::RectAlign::BOTTOM_END)
+                        .show(|ui| {
+                            ui.vertical(|ui| {
+                                let workspace = ui.add_sized(
+                                    [152.0, 34.0],
+                                    Button::new("Workspace").selected(self.current == "Workspace"),
+                                );
+                                ui.separator();
+                                let connections = ui.add_sized(
+                                    [152.0, 34.0],
+                                    Button::new("Connections")
+                                        .selected(self.current == "Connections"),
+                                );
+                                if workspace.clicked() || connections.clicked() {
+                                    self.current = if workspace.clicked() {
+                                        "Workspace"
+                                    } else {
+                                        "Connections"
+                                    };
+                                    ui.close();
+                                }
                             });
-                            let center = workspace.rect.center();
-                            for y in [-8.0, 1.0] {
-                                for x in [-61.0, -52.0] {
-                                    ui.painter().rect_filled(
-                                        Rect::from_min_size(center + vec2(x, y), vec2(7.0, 7.0)),
-                                        2,
-                                        TEXT,
+                        });
+                    ui.add_space(7.0);
+
+                    Frame::new()
+                        .fill(p.control)
+                        .corner_radius(22)
+                        .inner_margin(3)
+                        .show(ui, |ui| {
+                            ui.spacing_mut().item_spacing.x = 1.0;
+                            for mode in [Theme::Amethyst, Theme::Moonlight] {
+                                let active = self.theme == mode;
+                                let (_, rect) = ui.allocate_space(vec2(31.0, 29.0));
+                                let button = ui
+                                    .interact(
+                                        rect,
+                                        egui::Id::new(("theme choice", mode.preference())),
+                                        Sense::click(),
+                                    )
+                                    .on_hover_text(mode.label());
+                                let fill = if active {
+                                    p.primary
+                                } else if button.hovered() {
+                                    p.hover
+                                } else {
+                                    p.control
+                                };
+                                ui.painter().rect_filled(rect, 16, fill);
+                                if button.has_focus() {
+                                    ui.painter().rect_stroke(
+                                        rect.shrink(0.5),
+                                        16,
+                                        Stroke::new(1.2_f32, p.accent),
+                                        egui::StrokeKind::Inside,
                                     );
                                 }
-                            }
-                            ui.painter().text(
-                                center + vec2(-37.0, 0.0),
-                                Align2::LEFT_CENTER,
-                                "Workspace",
-                                FontId::proportional(16.0),
-                                TEXT,
-                            );
-                            chevron(
-                                ui,
-                                workspace.rect.right_center() - vec2(18.0, 0.0),
-                                true,
-                                TEXT,
-                            );
-                            egui::Popup::menu(&workspace)
-                                .align(egui::RectAlign::BOTTOM_END)
-                                .show(|ui| {
-                                    for label in ["Workspace", "Connections"] {
-                                        if ui
-                                            .add_sized(
-                                                [147.0, 34.0],
-                                                Button::new(RichText::new(label).size(16.0)),
-                                            )
-                                            .clicked()
-                                        {
-                                            self.current = label;
-                                            ui.close();
-                                        }
-                                    }
+                                button.widget_info(|| {
+                                    egui::WidgetInfo::selected(
+                                        egui::WidgetType::Button,
+                                        true,
+                                        active,
+                                        mode.label(),
+                                    )
                                 });
-                        },
-                    );
+                                theme_icon(
+                                    ui,
+                                    button.rect.center(),
+                                    mode,
+                                    if active { p.on_primary } else { p.muted },
+                                    fill,
+                                );
+                                if button.clicked() && !active {
+                                    self.theme = mode;
+                                    self.theme_changed_at = Some(ui.input(|input| input.time));
+                                    ctx.request_repaint();
+                                }
+                            }
+                        });
+                    if self.current == "Home" {
+                        ui.add_space(8.0);
+                        if ui.available_width() > 0.0 {
+                            self.home
+                                .search_input(ui, 275.0_f32.min(ui.available_width()));
+                        }
+                    }
                 });
             });
     }
 
     fn render(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
+        let before = self.theme;
         self.sidebar(ctx);
         self.header(ctx);
+        let p = palette(ctx);
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
-                    .fill(BACKGROUND)
+                    .fill(p.canvas)
                     .inner_margin(Margin::symmetric(20, 10)),
             )
             .show(ctx, |ui| {
                 if self.current == "Home" {
-                    self.home.show(ui, self.logo.id(), &self.dashboard, window);
+                    self.home.show(
+                        ui,
+                        self.logo.id(),
+                        &self.dashboard,
+                        window,
+                        &self.profile_name,
+                    );
                 } else {
                     ui.heading(RichText::new(self.current).font(bold(28.0)));
+                    if self.current == "Profile" {
+                        ui.add_space(12.0);
+                        let label = ui.label("Display name");
+                        ui.add(
+                            egui::TextEdit::singleline(&mut self.profile_name)
+                                .desired_width(280.0)
+                                .char_limit(48)
+                                .hint_text("Name shown in your Home greeting"),
+                        )
+                        .labelled_by(label.id);
+                    }
                 }
             });
+        if let Some(start) = self.theme_changed_at {
+            let duration = f64::from(ctx.style().animation_time);
+            let elapsed = ctx.input(|input| input.time) - start;
+            if duration > 0.0 && elapsed < duration {
+                let faded = 1.0 - (elapsed / duration) as f32;
+                ctx.layer_painter(egui::LayerId::new(
+                    egui::Order::Foreground,
+                    egui::Id::new("theme fade"),
+                ))
+                .rect_filled(
+                    ctx.content_rect(),
+                    0,
+                    p.canvas.gamma_multiply(faded * 0.16),
+                );
+                ctx.request_repaint();
+            } else {
+                self.theme_changed_at = None;
+            }
+        }
+        if self.theme != before {
+            self.theme.apply(ctx);
+        }
     }
 }
 
 impl eframe::App for Shell {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        let before = self.theme;
         self.render(ctx, Some(frame));
+        if self.theme != before
+            && let Some(storage) = frame.storage_mut()
+        {
+            storage.set_string("theme", self.theme.preference().into());
+            storage.flush();
+        }
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string("sidebar_open", self.sidebar_open.to_string());
+        storage.set_string("theme", self.theme.preference().into());
+        storage.set_string("profile_name", self.profile_name.trim().to_owned());
     }
 
     fn persist_egui_memory(&self) -> bool {
         false
+    }
+}
+
+fn workspace_icon(ui: &Ui, center: Pos2, color: Color32) {
+    for y in [-7.0, 1.0] {
+        for x in [-7.0, 1.0] {
+            ui.painter().rect_filled(
+                Rect::from_min_size(center + vec2(x, y), vec2(6.0, 6.0)),
+                1,
+                color,
+            );
+        }
+    }
+}
+
+fn theme_icon(ui: &Ui, center: Pos2, mode: Theme, ink: Color32, fill: Color32) {
+    let painter = ui.painter();
+    match mode {
+        Theme::Moonlight => {
+            painter.circle_stroke(center, 4.0, Stroke::new(1.3_f32, ink));
+            for i in 0..8 {
+                let direction = Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4);
+                painter.line_segment(
+                    [center + direction * 6.1, center + direction * 8.0],
+                    Stroke::new(1.2_f32, ink),
+                );
+            }
+        }
+        Theme::Amethyst => {
+            painter.circle_filled(center, 6.3, ink);
+            painter.circle_filled(center + vec2(3.3, -2.9), 5.5, fill);
+        }
     }
 }
 
@@ -395,6 +528,7 @@ fn nav(
     nested: bool,
     height: f32,
 ) -> Response {
+    let p = palette(ui.ctx());
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     response.widget_info(|| {
@@ -402,20 +536,21 @@ fn nav(
     });
     let radius = height * 0.24;
     if selected {
-        ui.painter().rect_filled(rect, radius, ACTIVE);
+        ui.painter().rect_filled(rect, radius, p.selected);
         let bar = Rect::from_min_max(
             rect.left_top() + vec2(1.0, 5.0),
             pos2(rect.left() + 4.0, rect.bottom() - 5.0),
         );
-        ui.painter().rect_filled(bar, CornerRadius::same(2), ACCENT);
+        ui.painter()
+            .rect_filled(bar, CornerRadius::same(2), p.accent);
     } else if response.hovered() || response.has_focus() {
-        ui.painter().rect_filled(rect, radius, SECONDARY);
+        ui.painter().rect_filled(rect, radius, p.hover);
     }
     if !nested {
         let center = rect.left_center() + vec2(21.0, 0.0);
         match label {
             "Security" | "Settings" => footer_icon(ui, center, label),
-            "Agents" => profile_icon(ui, center),
+            "Agents" => profile_icon(ui, center, p.muted),
             _ => nav_icon(ui, center, label),
         }
     }
@@ -429,7 +564,7 @@ fn nav(
             } else {
                 FontId::proportional(14.0)
             },
-            WHITE,
+            p.text,
         );
         response
     } else {
@@ -438,7 +573,8 @@ fn nav(
 }
 
 fn nav_icon(ui: &Ui, center: Pos2, label: &str) {
-    let stroke = Stroke::new(1.55_f32, ICON_TINT);
+    let p = palette(ui.ctx());
+    let stroke = Stroke::new(1.55_f32, p.muted);
     let points: &[(f32, f32)] = match label {
         "Home" => &[
             (-8.0, -1.0),
@@ -499,7 +635,8 @@ fn chevron(ui: &Ui, center: Pos2, expanded: bool, color: Color32) {
 }
 
 fn footer_icon(ui: &Ui, center: Pos2, label: &str) {
-    let stroke = Stroke::new(2.0_f32, ICON_TINT);
+    let p = palette(ui.ctx());
+    let stroke = Stroke::new(2.0_f32, p.muted);
     let p = ui.painter();
     if label == "Security" {
         let shield = [
@@ -537,8 +674,8 @@ fn footer_icon(ui: &Ui, center: Pos2, label: &str) {
     }
 }
 
-fn profile_icon(ui: &Ui, center: Pos2) {
-    let stroke = Stroke::new(2.1_f32, WHITE);
+fn profile_icon(ui: &Ui, center: Pos2, tint: Color32) {
+    let stroke = Stroke::new(2.1_f32, tint);
     ui.painter()
         .circle_stroke(center - vec2(0.0, 5.0), 4.1, stroke);
     let arc = (0..=16)
@@ -557,16 +694,20 @@ mod tests {
     #[test]
     fn redesigned_navigation_opens_menus_and_returns_home() {
         let ctx = egui::Context::default();
-        set_theme(&ctx);
+        configure_ui(&ctx);
+        Theme::Amethyst.apply(&ctx);
         ctx.style_mut(|style| style.animation_time = 0.0);
         let mut shell = Shell {
             logo: ctx.load_texture(
                 "test logo",
-                ColorImage::filled([1, 1], WHITE),
+                ColorImage::filled([1, 1], Color32::WHITE),
                 Default::default(),
             ),
             agents_open: false,
             sidebar_open: true,
+            theme: Theme::Amethyst,
+            theme_changed_at: None,
+            profile_name: String::new(),
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
@@ -656,6 +797,21 @@ mod tests {
         assert_eq!(shell.current, "Settings");
         click(&mut shell, label_center(&settings, "Wayfinder"));
         assert_eq!(shell.current, "Home");
+
+        let theme_position = |mode: Theme| {
+            ctx.read_response(egui::Id::new(("theme choice", mode.preference())))
+                .expect("theme control was rendered")
+                .rect
+                .center()
+        };
+        let light = click(&mut shell, theme_position(Theme::Moonlight));
+        assert_eq!(shell.theme, Theme::Moonlight);
+        assert!(!ctx.style().visuals.dark_mode);
+        let card = click(&mut shell, label_center(&light, "Running Tasks"));
+        let _ = label_center(&card, "← Dashboard");
+        click(&mut shell, theme_position(Theme::Amethyst));
+        assert_eq!(shell.theme, Theme::Amethyst);
+        assert!(ctx.style().visuals.dark_mode);
     }
 
     fn label_center(frame: &egui::FullOutput, label: &str) -> Pos2 {
