@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "schema": "requirements.schema.json",
+  "finding_map": "../research/synthesis/finding-map.json",
+  "exception_record": "exceptions.md",
+  "domains": [
+    {
+      "path": "requirements/desktop-and-interaction.json",
+      "task": "WF-22",
+      "focus": "Desktop lifecycle, accessibility and human–AI interaction",
+      "when": "window, activation, display, keyboard, UI feedback or cancellation"
+    },
+    {
+      "path": "requirements/runtime-and-security.json",
+      "task": "WF-23",
+      "focus": "Orchestration, upstream runtimes and security",
+      "when": "worker, inference, policy, data access, credentials or audit"
+    },
+    {
+      "path": "requirements/memory-workflows-and-data.json",
+      "task": "WF-24",
+      "focus": "Scoped memory, workflows and data",
+      "when": "retrieval, deletion, persistence, scheduling and recovery"
+    },
+    {
+      "path": "requirements/connections-and-artifacts.json",
+      "task": "WF-25",
+      "focus": "Connectors, artifacts and product skills",
+      "when": "OAuth, MCP, files, renderers, exports and skill packages"
+    },
+    {
+      "path": "requirements/operations-and-delivery.json",
+      "task": "WF-26",
+      "focus": "Reliability, performance, releases and verification",
+      "when": "resource limits, diagnosis, installation, rollout and evidence"
+    }
+  ]
+}

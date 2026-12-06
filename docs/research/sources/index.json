@@ -1,0 +1,3095 @@
+{
+  "version": 1,
+  "verified": "2026-12-06",
+  "sources": [
+    {
+      "id": "SRC-A11YAUD",
+      "url": "https://accessibilityinsights.io/docs/windows/getstarted/fastpass/",
+      "title": "Accessibility Insights for Windows FastPass",
+      "publisher": "Microsoft",
+      "version": "Windows FastPass",
+      "publication": "undated",
+      "locator": "UIA automated checks and manual Tab stops",
+      "evidence": "Pairs automation with keyboard examination.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs",
+        "Core interaction without a pointer or drag"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F06-06"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019",
+        "UX-001",
+        "UX-002"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-ACT",
+      "url": "https://www.w3.org/WAI/standards-guidelines/act/",
+      "title": "Accessibility Conformance Testing overview",
+      "publisher": "W3C WAI",
+      "version": "ACT rules",
+      "publication": "undated",
+      "locator": "ACT Rules Framework",
+      "evidence": "Defines scoped and reproducible web accessibility checks.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs"
+      ],
+      "finding_ids": [
+        "F06-03"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-ADR",
+      "url": "https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+      "title": "Documenting Architecture Decisions",
+      "publisher": "Michael Nygard",
+      "version": "Original article",
+      "publication": "2011-11-15",
+      "locator": "Context, decision, status and consequences",
+      "evidence": "Preserves a consequential decision and its rationale in a small record.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "architecture-and-data",
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Keep state ownership and contracts explicit",
+        "Write consequential decisions where they can be found"
+      ],
+      "finding_ids": [
+        "F14-04",
+        "F18-03"
+      ],
+      "requirement_ids": [
+        "DATA-003",
+        "MEM-002",
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-memory-integrity",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-AGENT",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "title": "Building effective agents",
+      "publisher": "Anthropic",
+      "version": "Engineering article",
+      "publication": "2024-12-19",
+      "locator": "Workflows, agents and stopping conditions",
+      "evidence": "Compares bounded agent loops and workflows.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration",
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Interrupt streaming and delegated work",
+        "Capabilities, context and cost have separate limits",
+        "Bound runs explicitly"
+      ],
+      "finding_ids": [
+        "F07-02",
+        "F07-04",
+        "F08-02"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "AI-004",
+        "AI-005",
+        "AI-006",
+        "AI-007",
+        "RUNTIME-002",
+        "RUNTIME-004"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-APG",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/",
+      "title": "Dialog (Modal) Pattern",
+      "publisher": "W3C WAI",
+      "version": "ARIA Authoring Practices Guide",
+      "publication": "undated",
+      "locator": "Keyboard Interaction and focus return",
+      "evidence": "Documents web dialog keyboard and focus conventions.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs"
+      ],
+      "finding_ids": [
+        "F06-03"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-APPLE",
+      "url": "https://support.apple.com/en-us/102650",
+      "title": "Mac keyboard shortcuts",
+      "publisher": "Apple",
+      "version": "macOS support reference",
+      "publication": "undated",
+      "locator": "Control–Command–F",
+      "evidence": "Documents the accelerator where the app supports fullscreen.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Fullscreen, composition and editing shortcuts"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "requirement_ids": [
+        "DESK-007",
+        "DESK-010",
+        "DESK-020"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-APPSEC",
+      "url": "https://v2.tauri.app/security/capabilities/",
+      "title": "Tauri Capabilities",
+      "publisher": "Tauri maintainers",
+      "version": "Tauri 2",
+      "publication": "2026-11-05 page update",
+      "locator": "Windows and webviews, security boundaries",
+      "evidence": "Scopes commands and permissions to named webviews and windows.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills",
+        "architecture-and-data"
+      ],
+      "consult_when": [
+        "Render untrusted previews within their own boundary",
+        "Keep state ownership and contracts explicit"
+      ],
+      "finding_ids": [
+        "F13-02",
+        "F14-04"
+      ],
+      "requirement_ids": [
+        "ART-002",
+        "DATA-003",
+        "MEM-002"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-ARIA",
+      "url": "https://www.w3.org/TR/wai-aria-1.2/",
+      "title": "Accessible Rich Internet Applications 1.2",
+      "publisher": "W3C",
+      "version": "W3C Recommendation 1.2",
+      "publication": "2023-06-06",
+      "locator": "Roles model and dialog",
+      "evidence": "Defines accessible roles, states and properties for web semantics.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs"
+      ],
+      "finding_ids": [
+        "F06-03"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-ASVS",
+      "url": "https://owasp.org/www-project-application-security-verification-standard/",
+      "title": "Application Security Verification Standard",
+      "publisher": "OWASP",
+      "version": "5.0.0",
+      "publication": "2025-05-30",
+      "locator": "Overview and stable release",
+      "evidence": "Catalogues testable security controls for applicable web components.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "Constrain authority at the effect boundary",
+        "Record scope and evidence for every security claim"
+      ],
+      "finding_ids": [
+        "F15-01",
+        "F15-04"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "DESK-018",
+        "MEM-007",
+        "SEC-001",
+        "SEC-003"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-AWSID",
+      "url": "https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/",
+      "title": "Making retries safe with idempotent APIs",
+      "publisher": "Malcolm Featonby / AWS",
+      "version": "Builders' Library",
+      "publication": "undated",
+      "locator": "Same request ID, different intent and late arriving requests",
+      "evidence": "Uses stable intent identities and rejects reuse for changed intent.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "workflows",
+        "architecture-and-data",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Recover a lost acknowledgment without duplicating the effect",
+        "Cancellation, timeout and compensation have separate outcomes",
+        "Keep state ownership and contracts explicit",
+        "Bound retries and reconnects"
+      ],
+      "finding_ids": [
+        "F11-01",
+        "F11-04",
+        "F14-04",
+        "F16-02"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-003",
+        "DATA-003",
+        "DESK-011",
+        "DESK-012",
+        "FLOW-003",
+        "MEM-002",
+        "OPS-002"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-memory-integrity",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-BAAI",
+      "url": "https://huggingface.co/BAAI/bge-small-en-v1.5/blob/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/README.md",
+      "title": "BGE-small-en-v1.5 model card",
+      "publisher": "BAAI",
+      "version": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+      "publication": "tag date not recorded",
+      "locator": "FAQ on similarity scores",
+      "evidence": "Calibrate score thresholds against the actual task distribution.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "memory",
+        "architecture-and-data"
+      ],
+      "consult_when": [
+        "Calibrate abstention on local data",
+        "Test migrations from old, future and interrupted states"
+      ],
+      "finding_ids": [
+        "F10-06",
+        "F14-03"
+      ],
+      "requirement_ids": [
+        "DATA-004",
+        "DESK-005",
+        "DESK-017",
+        "MEM-010"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-BACKUP",
+      "url": "https://sqlite.org/backup.html",
+      "title": "SQLite Online Backup API",
+      "publisher": "SQLite maintainers",
+      "version": "API documentation",
+      "publication": "2025-11-13 page update",
+      "locator": "Using the backup API",
+      "evidence": "Supports a coherent database snapshot under documented conditions.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "memory",
+        "artifacts-and-product-skills",
+        "architecture-and-data",
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Logical revocation and physical erasure have different evidence",
+        "Safe export and conflict-aware saves",
+        "Separate artifact revisions, working copies and exports",
+        "A consistent backup needs a tested restore",
+        "Test migrations from old, future and interrupted states",
+        "Rollback requires compatible application and data"
+      ],
+      "finding_ids": [
+        "F10-03",
+        "F13-03",
+        "F13-05",
+        "F14-02",
+        "F14-03",
+        "F17-02"
+      ],
+      "requirement_ids": [
+        "AI-010",
+        "ART-003",
+        "ART-004",
+        "DATA-002",
+        "DATA-004",
+        "DESK-005",
+        "DESK-016",
+        "DESK-017",
+        "MEM-005",
+        "MEM-006",
+        "QUALITY-004"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-memory-integrity",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-BCP",
+      "url": "https://www.rfc-editor.org/rfc/rfc9700.html",
+      "title": "Best Current Practice for OAuth 2.0 Security",
+      "publisher": "IETF",
+      "version": "RFC 9700 / BCP 240",
+      "publication": "2025-01",
+      "locator": "§4.14.2 Refresh token protection",
+      "evidence": "Defines replay detection options for public-client refresh tokens.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Native authorization in an external browser",
+        "Refresh and storage bind to account and workspace"
+      ],
+      "finding_ids": [
+        "F12-01",
+        "F12-02"
+      ],
+      "requirement_ids": [
+        "CONN-001",
+        "CONN-002",
+        "DESK-018",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-CODEX",
+      "url": "https://developers.openai.com/codex/guides/agents-md/",
+      "title": "Custom instructions with AGENTS.md",
+      "publisher": "OpenAI",
+      "version": "Codex client guide",
+      "publication": "undated",
+      "locator": "Discovery order, override and project_doc_max_bytes",
+      "evidence": "Describes root-to-cwd ordering, local override precedence and the byte cap.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Instruction discovery is client-specific"
+      ],
+      "finding_ids": [
+        "F18-04"
+      ],
+      "requirement_ids": [
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-COPILOT",
+      "url": "https://docs.github.com/en/copilot/customizing-copilot/adding-repository-custom-instructions-for-github-copilot",
+      "title": "Adding repository custom instructions",
+      "publisher": "GitHub",
+      "version": "Copilot client documentation",
+      "publication": "undated",
+      "locator": "Agent instructions and supported features",
+      "evidence": "Reports varying instruction support across clients and features.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Instruction discovery is client-specific"
+      ],
+      "finding_ids": [
+        "F18-04"
+      ],
+      "requirement_ids": [
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-COST",
+      "url": "https://platform.claude.com/docs/en/agent-sdk/cost-tracking",
+      "title": "Track cost and usage",
+      "publisher": "Anthropic",
+      "version": "Claude Code Agent SDK",
+      "publication": "undated",
+      "locator": "Result-message usage and cost",
+      "evidence": "Shows one provider-specific usage reporting interface.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration"
+      ],
+      "consult_when": [
+        "Capabilities, context and cost have separate limits"
+      ],
+      "finding_ids": [
+        "F07-04"
+      ],
+      "requirement_ids": [
+        "AI-005",
+        "AI-006",
+        "AI-007",
+        "RUNTIME-004"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-CSKILL",
+      "url": "https://developers.openai.com/codex/skills/",
+      "title": "Build skills",
+      "publisher": "OpenAI",
+      "version": "Codex skills",
+      "publication": "undated",
+      "locator": "Where to save skills, .agents/skills",
+      "evidence": "Documents repository skills root and optional selection metadata.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Instruction discovery is client-specific"
+      ],
+      "finding_ids": [
+        "F18-04"
+      ],
+      "requirement_ids": [
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-CUI",
+      "url": "https://pubsonline.informs.org/doi/10.1287/mnsc.2025.00535",
+      "title": "The Effects of Generative AI on High-Skilled Work",
+      "publisher": "Cui, Demirer, Jaffe et al. / Management Science",
+      "version": "DOI 10.1287/mnsc.2025.00535",
+      "publication": "2026-02-27 online",
+      "locator": "Abstract and experiment design",
+      "evidence": "Pooled 4,867 developers across three field experiments and estimated a 26.08% completed-task increase.",
+      "verified": "2026-12-06",
+      "authority": "primary peer-reviewed research",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "AI productivity evidence depends on population and task"
+      ],
+      "finding_ids": [
+        "F18-01"
+      ],
+      "requirement_ids": [
+        "QUALITY-002"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-DOJO",
+      "url": "https://arxiv.org/abs/2611.09721",
+      "title": "MemoryDojo: Benchmarking Poisoning Through LLM Agent Memory",
+      "publisher": "David H. Yang et al. / arXiv",
+      "version": "2611.09721v1",
+      "publication": "2026-11-06",
+      "locator": "Abstract and benchmark design",
+      "evidence": "Studies long-term contamination across 155 trajectories and five systems.",
+      "verified": "2026-12-06",
+      "authority": "primary research preprint",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Keep recalled material at its original trust level"
+      ],
+      "finding_ids": [
+        "F10-05"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "MEM-007",
+        "MEM-008",
+        "MEM-009"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-DORA",
+      "url": "https://dora.dev/capabilities/working-in-small-batches/",
+      "title": "Working in small batches",
+      "publisher": "DORA",
+      "version": "Capability guide",
+      "publication": "2025-12-08 page update",
+      "locator": "Implementation and assessment",
+      "evidence": "Links small, verifiable batches to earlier feedback.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Use short verifiable slices and proportionate tests",
+        "Write consequential decisions where they can be found"
+      ],
+      "finding_ids": [
+        "F18-02",
+        "F18-03"
+      ],
+      "requirement_ids": [
+        "QUALITY-001",
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-DPI",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/hidpi/wm-dpichanged",
+      "title": "WM_DPICHANGED message",
+      "publisher": "Microsoft",
+      "version": "Win32",
+      "publication": "undated",
+      "locator": "lParam and remarks",
+      "evidence": "Documents the suggested window rectangle and transition implications.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Geometry, scaling and monitor removal"
+      ],
+      "finding_ids": [
+        "F06-02"
+      ],
+      "requirement_ids": [
+        "DESK-006"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-DRAFT",
+      "url": "https://datatracker.ietf.org/doc/draft-ietf-oauth-v2-1/",
+      "title": "The OAuth 2.1 Authorization Framework",
+      "publisher": "IETF OAuth WG",
+      "version": "Internet-Draft 17",
+      "publication": "2026-10",
+      "locator": "Document status and front matter",
+      "evidence": "Consolidates modern OAuth practice in an active draft, expiring 2027-05-04.",
+      "verified": "2026-12-06",
+      "authority": "working draft",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Refresh and storage bind to account and workspace"
+      ],
+      "finding_ids": [
+        "F12-02"
+      ],
+      "requirement_ids": [
+        "CONN-002",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-DST",
+      "url": "https://www.rfc-editor.org/rfc/rfc5545.html",
+      "title": "Internet Calendaring and Scheduling Core Object Specification",
+      "publisher": "IETF",
+      "version": "RFC 5545",
+      "publication": "2009-09",
+      "locator": "§3.3.10 Recurrence Rule",
+      "evidence": "Omits invalid times from conforming recurrence sets.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "workflows"
+      ],
+      "consult_when": [
+        "Specify clock and schedule semantics"
+      ],
+      "finding_ids": [
+        "F11-02"
+      ],
+      "requirement_ids": [
+        "FLOW-001"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-EFEATURE",
+      "url": "https://raw.githubusercontent.com/emilk/egui/0.33.3/crates/eframe/Cargo.toml",
+      "title": "eframe feature manifest",
+      "publisher": "egui maintainers",
+      "version": "0.33.3",
+      "publication": "tag date not recorded",
+      "locator": "crates/eframe/Cargo.toml [features]",
+      "evidence": "Describes optional AccessKit and default feature selection.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux",
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs",
+        "Recheck plugin and persistence behavior on upgrade"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F08-04"
+      ],
+      "requirement_ids": [
+        "AI-006",
+        "DESK-008",
+        "DESK-009",
+        "DESK-019",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-EFRAME",
+      "url": "https://docs.rs/eframe/0.33.3/eframe/struct.NativeOptions.html",
+      "title": "eframe NativeOptions",
+      "publisher": "egui maintainers / docs.rs",
+      "version": "0.33.3",
+      "publication": "release date not recorded",
+      "locator": "persist_window and viewport",
+      "evidence": "Separates viewport configuration from persistence.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Geometry, scaling and monitor removal"
+      ],
+      "finding_ids": [
+        "F06-02"
+      ],
+      "requirement_ids": [
+        "DESK-006"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-EGIME",
+      "url": "https://raw.githubusercontent.com/rust-windowing/winit/v0.30.13/src/event.rs",
+      "title": "winit IME event enum",
+      "publisher": "winit maintainers",
+      "version": "0.30.13",
+      "publication": "tag date not recorded",
+      "locator": "src/event.rs Ime::Preedit and Ime::Commit",
+      "evidence": "Defines the provisional and committed text boundaries.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Fullscreen, composition and editing shortcuts"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "requirement_ids": [
+        "DESK-007",
+        "DESK-010",
+        "DESK-020"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-EVAL",
+      "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+      "title": "Demystifying evals for AI agents",
+      "publisher": "Anthropic",
+      "version": "Engineering article",
+      "publication": "2026-01-09",
+      "locator": "Transcript, outcome and graders",
+      "evidence": "Distinguishes environmental outcomes from the agent trajectory.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration",
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Explain scope and actual state",
+        "Interrupt streaming and delegated work",
+        "Evaluate state and evidence alongside transcripts",
+        "User correction before consequential commitment",
+        "Use short verifiable slices and proportionate tests",
+        "Distinguish a proposed gate from an enforced gate"
+      ],
+      "finding_ids": [
+        "F07-01",
+        "F07-02",
+        "F07-03",
+        "F07-05",
+        "F18-02",
+        "F18-05"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-002",
+        "AI-004",
+        "AI-008",
+        "AI-009",
+        "AI-010",
+        "QUALITY-001",
+        "QUALITY-002",
+        "QUALITY-003",
+        "QUALITY-004",
+        "RUNTIME-002",
+        "SEC-001"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-FTS",
+      "url": "https://sqlite.org/fts5.html",
+      "title": "SQLite FTS5 extension",
+      "publisher": "SQLite maintainers",
+      "version": "FTS5 docs",
+      "publication": "undated",
+      "locator": "secure-delete configuration",
+      "evidence": "Defines FTS5 index removal semantics and limits.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Logical revocation and physical erasure have different evidence"
+      ],
+      "finding_ids": [
+        "F10-03"
+      ],
+      "requirement_ids": [
+        "MEM-005"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-GENER",
+      "url": "https://arxiv.org/abs/2304.03442",
+      "title": "Generative Agents: Interactive Simulacra of Human Behavior",
+      "publisher": "Park et al. / ACM and arXiv",
+      "version": "2304.03442v2",
+      "publication": "2023-08-06 v2",
+      "locator": "Architecture and evaluation",
+      "evidence": "Studies memory streams, retrieval, reflection and planning.",
+      "verified": "2026-12-06",
+      "authority": "primary peer-reviewed research",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Track valid time, record time and correction"
+      ],
+      "finding_ids": [
+        "F10-04"
+      ],
+      "requirement_ids": [
+        "DATA-004",
+        "MEM-003",
+        "MEM-004",
+        "MEM-006"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-GITPIN",
+      "url": "https://docs.github.com/en/actions/reference/security/secure-use",
+      "title": "Secure use reference for GitHub Actions",
+      "publisher": "GitHub",
+      "version": "Actions guidance",
+      "publication": "undated",
+      "locator": "Using third-party actions",
+      "evidence": "Describes full commit-SHA pinning and immutable action selection.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy",
+        "distribution-and-maintenance",
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Provenance and maintenance need independent evidence",
+        "Trace dependencies, licenses and build provenance",
+        "Distinguish a proposed gate from an enforced gate"
+      ],
+      "finding_ids": [
+        "F15-03",
+        "F17-03",
+        "F18-05"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "QUALITY-001",
+        "QUALITY-003",
+        "REL-002",
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-HAI",
+      "url": "https://www.microsoft.com/en-us/research/publication/guidelines-for-human-ai-interaction/",
+      "title": "Guidelines for Human-AI Interaction",
+      "publisher": "Amershi et al. / ACM CHI",
+      "version": "CHI 2019",
+      "publication": "2019-05",
+      "locator": "Guidelines and validation",
+      "evidence": "Reports 18 empirically developed and evaluated interaction guidelines.",
+      "verified": "2026-12-06",
+      "authority": "primary peer-reviewed research",
+      "domains": [
+        "human-ai-and-orchestration",
+        "artifacts-and-product-skills"
+      ],
+      "consult_when": [
+        "Explain scope and actual state",
+        "Evaluate state and evidence alongside transcripts",
+        "User correction before consequential commitment",
+        "Separate artifact revisions, working copies and exports"
+      ],
+      "finding_ids": [
+        "F07-01",
+        "F07-03",
+        "F07-05",
+        "F13-05"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-008",
+        "AI-009",
+        "AI-010",
+        "ART-004",
+        "DESK-005",
+        "MEM-006",
+        "QUALITY-002",
+        "QUALITY-004",
+        "SEC-001"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-memory-integrity",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-HERMES",
+      "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.23.6/website/docs/developer-guide/architecture.md",
+      "title": "Hermes Agent architecture",
+      "publisher": "Nous Research",
+      "version": "v0.23.6",
+      "publication": "2026-12-02 tag UTC",
+      "locator": "AIAgent, conversation loop, tool registry, session persistence",
+      "evidence": "Documents orchestration and persistence ownership.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration",
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Interrupt streaming and delegated work",
+        "Separate the integration facade from core ownership",
+        "Treat cancellation callbacks as versioned interfaces",
+        "Recheck plugin and persistence behavior on upgrade"
+      ],
+      "finding_ids": [
+        "F07-02",
+        "F08-01",
+        "F08-03",
+        "F08-04"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "AI-004",
+        "AI-006",
+        "RUNTIME-001",
+        "RUNTIME-002",
+        "RUNTIME-004"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-HISS",
+      "url": "https://github.com/NousResearch/hermes-agent/issues/11811",
+      "title": "Issue #11811, approval callback proposal",
+      "publisher": "Nous Research contributor",
+      "version": "public issue",
+      "publication": "2026-04-17 opened",
+      "locator": "Issue description and discussion",
+      "evidence": "Records a request for a callback contract. Discovery lead only.",
+      "verified": "2026-12-06",
+      "authority": "maintainer-repo issue, discovery only",
+      "domains": [
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Treat cancellation callbacks as versioned interfaces"
+      ],
+      "finding_ids": [
+        "F08-03"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "RUNTIME-002"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-HMAIN",
+      "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.23.6/run_agent.py",
+      "title": "Hermes AIAgent implementation",
+      "publisher": "Nous Research",
+      "version": "v0.23.6",
+      "publication": "2026-12-02 tag UTC",
+      "locator": "run_agent.py AIAgent.__init__",
+      "evidence": "Defines run limit, toolset and callback settings, including sys.maxsize default iterations.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration",
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Capabilities, context and cost have separate limits",
+        "Separate the integration facade from core ownership",
+        "Bound runs explicitly"
+      ],
+      "finding_ids": [
+        "F07-04",
+        "F08-01",
+        "F08-02"
+      ],
+      "requirement_ids": [
+        "AI-005",
+        "AI-006",
+        "AI-007",
+        "RUNTIME-001",
+        "RUNTIME-002",
+        "RUNTIME-004"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-HRLS",
+      "url": "https://github.com/NousResearch/hermes-agent/releases/tag/v0.23.6",
+      "title": "Hermes Agent v0.23.6 release",
+      "publisher": "Nous Research",
+      "version": "v0.23.6 / a6d60eda2aa6d0bf59189a79647ca8e35600a141",
+      "publication": "2026-12-02 GitHub UTC",
+      "locator": "Breaking changes",
+      "evidence": "Records memory provider removals and integration/plugin changes.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Recheck plugin and persistence behavior on upgrade"
+      ],
+      "finding_ids": [
+        "F08-04"
+      ],
+      "requirement_ids": [
+        "AI-006",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-HTEST",
+      "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/v0.23.6/tests/agent/subagents/test_delegate_parallel_interrupt_join.py",
+      "title": "Hermes interrupted parallel delegation tests",
+      "publisher": "Nous Research",
+      "version": "v0.23.6",
+      "publication": "2026-12-02 tag UTC",
+      "locator": "test_interrupt_does_not_join_wedged_child and test_normal_completion_still_joins_cleanly",
+      "evidence": "Asserts narrow upstream cancellation and join behavior. HTTP 200 direct pinned read.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "hermes-and-framework-contracts"
+      ],
+      "consult_when": [
+        "Treat cancellation callbacks as versioned interfaces"
+      ],
+      "finding_ids": [
+        "F08-03"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "RUNTIME-002"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-HTTP",
+      "url": "https://www.rfc-editor.org/rfc/rfc9110.html",
+      "title": "HTTP Semantics",
+      "publisher": "IETF",
+      "version": "RFC 9110",
+      "publication": "2022-06",
+      "locator": "§9.2.2 Idempotent Methods",
+      "evidence": "Defines intended-effect idempotency and scope of safe replay.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "workflows",
+        "connections"
+      ],
+      "consult_when": [
+        "Recover a lost acknowledgment without duplicating the effect",
+        "Version negotiation, multi-round input and partial failure"
+      ],
+      "finding_ids": [
+        "F11-01",
+        "F12-04"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-003",
+        "CONN-003"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-ICT",
+      "url": "https://www.w3.org/TR/wcag2ict-22/",
+      "title": "Applying WCAG 2 to Non-Web ICT",
+      "publisher": "W3C WAI",
+      "version": "WCAG2ICT Group Note",
+      "publication": "edition date not recorded",
+      "locator": "Introduction and non-web software applicability",
+      "evidence": "Informative interpretation of accessibility criteria for native and other software.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs",
+        "Core interaction without a pointer or drag"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F06-06"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019",
+        "UX-001",
+        "UX-002"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-KEYWIN",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/design/input/keyboard-interactions",
+      "title": "Keyboard interactions",
+      "publisher": "Microsoft",
+      "version": "Windows app design guide",
+      "publication": "undated",
+      "locator": "Accelerators and interaction testing",
+      "evidence": "Covers reachability and keyboard equivalents.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Fullscreen, composition and editing shortcuts"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "requirement_ids": [
+        "DESK-007",
+        "DESK-010",
+        "DESK-020"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-LINUX",
+      "url": "https://specifications.freedesktop.org/desktop-entry/latest/",
+      "title": "Desktop Entry Specification",
+      "publisher": "freedesktop.org",
+      "version": "1.5",
+      "publication": "2020-04-27",
+      "locator": "Exec and recognized keys",
+      "evidence": "Specifies Linux desktop launcher metadata.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Fullscreen, composition and editing shortcuts"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "requirement_ids": [
+        "DESK-007",
+        "DESK-010",
+        "DESK-020"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-LOCO",
+      "url": "https://aclanthology.org/2024.acl-long.747/",
+      "title": "Evaluating Very Long-Term Conversational Memory of LLM Agents",
+      "publisher": "Maharana et al. / ACL",
+      "version": "ACL 2024 Long Papers, 747",
+      "publication": "2024-08",
+      "locator": "Dataset and tasks",
+      "evidence": "Defines LoCoMo and its long conversation tasks.",
+      "verified": "2026-12-06",
+      "authority": "primary peer-reviewed research",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Benchmark retrieval and answers separately"
+      ],
+      "finding_ids": [
+        "F10-01"
+      ],
+      "requirement_ids": [
+        "MEM-009"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-LOG",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html",
+      "title": "Logging Cheat Sheet",
+      "publisher": "OWASP",
+      "version": "Cheat Sheet Series",
+      "publication": "undated",
+      "locator": "Data to exclude and event attributes",
+      "evidence": "Defines sensitive categories to exclude and evidence to retain.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "connections",
+        "security-and-privacy",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Refresh and storage bind to account and workspace",
+        "Minimize data before logging or export",
+        "Keep traces useful at a privacy boundary"
+      ],
+      "finding_ids": [
+        "F12-02",
+        "F15-02",
+        "F16-04"
+      ],
+      "requirement_ids": [
+        "CONN-002",
+        "MEM-008",
+        "OPS-004",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-memory-integrity",
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-LONG",
+      "url": "https://arxiv.org/abs/2410.10813",
+      "title": "LongMemEval",
+      "publisher": "Wu et al. / ICLR",
+      "version": "2410.10813v2; ICLR 2025",
+      "publication": "2025-03-04 v2",
+      "locator": "Abstract and five ability axes",
+      "evidence": "Distinguishes extraction, multi-session, temporal, update and abstention tasks.",
+      "verified": "2026-12-06",
+      "authority": "primary peer-reviewed research",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Benchmark retrieval and answers separately",
+        "Bind provenance and scope through consumption",
+        "Track valid time, record time and correction",
+        "Calibrate abstention on local data"
+      ],
+      "finding_ids": [
+        "F10-01",
+        "F10-02",
+        "F10-04",
+        "F10-06"
+      ],
+      "requirement_ids": [
+        "DATA-003",
+        "DATA-004",
+        "MEM-001",
+        "MEM-002",
+        "MEM-003",
+        "MEM-004",
+        "MEM-006",
+        "MEM-009",
+        "MEM-010"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-MCP",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization",
+      "title": "Authorization",
+      "publisher": "Model Context Protocol project",
+      "version": "2026-07-28",
+      "publication": "2026-07-28",
+      "locator": "Overview and resource indicator",
+      "evidence": "Scopes HTTP authentication and protected-resource requirements.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Validate resource and audience at the MCP boundary"
+      ],
+      "finding_ids": [
+        "F12-03"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ]
+    },
+    {
+      "id": "SRC-MCPNEW",
+      "url": "https://blog.modelcontextprotocol.io/posts/2026-07-28/",
+      "title": "The 2026-07-28 Specification",
+      "publisher": "Model Context Protocol project",
+      "version": "2026-07-28",
+      "publication": "2026-07-28",
+      "locator": "Stateless core and multi-round requests",
+      "evidence": "Describes the new lifecycle and input-required behavior.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Version negotiation, multi-round input and partial failure"
+      ],
+      "finding_ids": [
+        "F12-04"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ]
+    },
+    {
+      "id": "SRC-MCPSEC",
+      "url": "https://modelcontextprotocol.io/specification/2026-07-28/basic/security_best_practices",
+      "title": "MCP Security Best Practices",
+      "publisher": "Model Context Protocol project",
+      "version": "2026-07-28",
+      "publication": "2026-07-28",
+      "locator": "Token Passthrough",
+      "evidence": "Prohibits forwarding unvalidated client tokens.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Validate resource and audience at the MCP boundary"
+      ],
+      "finding_ids": [
+        "F12-03"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ]
+    },
+    {
+      "id": "SRC-MCPVER",
+      "url": "https://modelcontextprotocol.io/specification/versioning",
+      "title": "MCP Versioning",
+      "publisher": "Model Context Protocol project",
+      "version": "2026-07-28 current when checked",
+      "publication": "undated live index",
+      "locator": "Current revision and negotiation",
+      "evidence": "Records revision date, latest status and version negotiation.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Version negotiation, multi-round input and partial failure"
+      ],
+      "finding_ids": [
+        "F12-04"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ]
+    },
+    {
+      "id": "SRC-MEMGPT",
+      "url": "https://arxiv.org/abs/2310.08560",
+      "title": "MemGPT: Towards LLMs as Operating Systems",
+      "publisher": "Packer et al. / arXiv",
+      "version": "2310.08560v2",
+      "publication": "2024-02-12 v2",
+      "locator": "Memory tiers and context management",
+      "evidence": "Studies context management and movement between memory tiers.",
+      "verified": "2026-12-06",
+      "authority": "primary research preprint",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Bind provenance and scope through consumption",
+        "Track valid time, record time and correction"
+      ],
+      "finding_ids": [
+        "F10-02",
+        "F10-04"
+      ],
+      "requirement_ids": [
+        "DATA-003",
+        "DATA-004",
+        "MEM-001",
+        "MEM-002",
+        "MEM-003",
+        "MEM-004",
+        "MEM-006"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-METH2",
+      "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+      "title": "We are Changing our Developer Productivity Experiment Design",
+      "publisher": "METR",
+      "version": "Study update",
+      "publication": "2026-02-24",
+      "locator": "Enrollment and task selection",
+      "evidence": "Reports selection and measurement constraints on later work.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "AI productivity evidence depends on population and task"
+      ],
+      "finding_ids": [
+        "F18-01"
+      ],
+      "requirement_ids": [
+        "QUALITY-002"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-METR",
+      "url": "https://arxiv.org/abs/2507.09089",
+      "title": "Measuring the Impact of Early-2025 AI on Experienced Open-Source Developer Productivity",
+      "publisher": "Becker et al. / METR",
+      "version": "2507.09089v2",
+      "publication": "2025-07-25 v2",
+      "locator": "Abstract and experimental design",
+      "evidence": "Reports slowdown in a randomized experiment with experienced developers in familiar repos.",
+      "verified": "2026-12-06",
+      "authority": "primary research preprint",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "AI productivity evidence depends on population and task"
+      ],
+      "finding_ids": [
+        "F18-01"
+      ],
+      "requirement_ids": [
+        "QUALITY-002"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-MICAP",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/develop/notifications/app-notifications/",
+      "title": "App Notifications Overview for Windows Apps",
+      "publisher": "Microsoft",
+      "version": "Windows app developer docs",
+      "publication": "2026-10-14 page update",
+      "locator": "Activation",
+      "evidence": "Describes notification activation across lifecycle states.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Startup, close and activation targets"
+      ],
+      "finding_ids": [
+        "F06-05"
+      ],
+      "requirement_ids": [
+        "DESK-003",
+        "DESK-004",
+        "DESK-011",
+        "DESK-013",
+        "DESK-014"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-MSIGN",
+      "url": "https://learn.microsoft.com/en-us/windows/msix/package/signing-package-overview",
+      "title": "Sign an MSIX package",
+      "publisher": "Microsoft",
+      "version": "MSIX",
+      "publication": "2026-04-15 page update",
+      "locator": "Signing and certificate considerations",
+      "evidence": "Describes signing and trust requirements for MSIX channels.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Installer and update authenticity are channel-specific",
+        "Define cleanup, channel and recovery ownership"
+      ],
+      "finding_ids": [
+        "F17-01",
+        "F17-04"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-001",
+        "REL-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-MUPDATE",
+      "url": "https://learn.microsoft.com/en-us/windows/msix/app-installer/update-settings",
+      "title": "App Installer file update settings",
+      "publisher": "Microsoft",
+      "version": "MSIX App Installer",
+      "publication": "2021-12-30 page update",
+      "locator": "ForceUpdateFromAnyVersion",
+      "evidence": "Describes optional package downgrade behavior.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Rollback requires compatible application and data",
+        "Define cleanup, channel and recovery ownership"
+      ],
+      "finding_ids": [
+        "F17-02",
+        "F17-04"
+      ],
+      "requirement_ids": [
+        "DESK-016",
+        "REL-001",
+        "REL-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-NBUL",
+      "url": "https://nvidia.custhelp.com/app/answers/detail/a_id/5872",
+      "title": "NVIDIA NemoClaw and OpenShell Security Bulletin",
+      "publisher": "NVIDIA CNA",
+      "version": "5872",
+      "publication": "2026-08-25 initial; 2026-08-28 update",
+      "locator": "Affected software and fixed releases",
+      "evidence": "Publishes affected-version ranges and remediation targets.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw",
+        "security-and-privacy",
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Changing policy has lifecycle implications",
+        "Provenance and maintenance need independent evidence",
+        "Trace dependencies, licenses and build provenance"
+      ],
+      "finding_ids": [
+        "F09-02",
+        "F15-03",
+        "F17-03"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-002",
+        "RUNTIME-003",
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-NEMO",
+      "url": "https://raw.githubusercontent.com/NVIDIA/NemoClaw/v0.1.0/README.md",
+      "title": "NemoClaw Agent Toolkit README",
+      "publisher": "NVIDIA",
+      "version": "v0.1.0",
+      "publication": "2026-12-04 tag UTC",
+      "locator": "Installation and host support",
+      "evidence": "Documents native x64 package and separate ARM64/WSL path.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "A released CLI is only one member of the stack"
+      ],
+      "finding_ids": [
+        "F09-01"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-NEMOINF",
+      "url": "https://raw.githubusercontent.com/NVIDIA/NemoClaw/v0.1.0/docs/agents-inference/agents.md",
+      "title": "NemoClaw agents and inference",
+      "publisher": "NVIDIA",
+      "version": "v0.1.0",
+      "publication": "2026-12-04 tag UTC",
+      "locator": "Hermes, native entry and authorization scope",
+      "evidence": "Defines boundaries of harness integration.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "The harness cannot authorize Wayfinder actions"
+      ],
+      "finding_ids": [
+        "F09-03"
+      ],
+      "requirement_ids": [
+        "RUNTIME-003",
+        "SEC-001"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-NEMOMIG",
+      "url": "https://raw.githubusercontent.com/NVIDIA/NemoClaw/v0.1.0/docs/get-started/migration.md",
+      "title": "NemoClaw migration guide",
+      "publisher": "NVIDIA",
+      "version": "v0.1.0",
+      "publication": "2026-12-04 tag UTC",
+      "locator": "Separate v0 and v1 deployments",
+      "evidence": "Describes migration boundaries and keeping both deployments separate.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "Upgrade and recovery depend on the deployed generation"
+      ],
+      "finding_ids": [
+        "F09-04"
+      ],
+      "requirement_ids": [
+        "RUNTIME-005"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-NEMOV0",
+      "url": "https://raw.githubusercontent.com/NVIDIA/NemoClaw/v0.0.142/README.md",
+      "title": "NemoClaw Agent Configs README",
+      "publisher": "NVIDIA",
+      "version": "v0.0.142",
+      "publication": "tag date not recorded",
+      "locator": "Agent Configs and prerequisites",
+      "evidence": "Historical deployment and host assumptions. HTTP 200 direct pinned read.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "Upgrade and recovery depend on the deployed generation"
+      ],
+      "finding_ids": [
+        "F09-04"
+      ],
+      "requirement_ids": [
+        "RUNTIME-005"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-NISTGEN",
+      "url": "https://www.nist.gov/publications/artificial-intelligence-risk-management-framework-generative-artificial-intelligence",
+      "title": "AI Risk Management Framework: Generative Artificial Intelligence Profile",
+      "publisher": "NIST",
+      "version": "AI 600-1",
+      "publication": "2024-07-26",
+      "locator": "Risks and suggested actions",
+      "evidence": "Suggests risk management actions for models and applications.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "Record scope and evidence for every security claim"
+      ],
+      "finding_ids": [
+        "F15-04"
+      ],
+      "requirement_ids": [
+        "SEC-003"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-NORM",
+      "url": "https://sqlite.org/pragma.html#pragma_secure_delete",
+      "title": "SQLite PRAGMA statements",
+      "publisher": "SQLite maintainers",
+      "version": "Reference",
+      "publication": "undated",
+      "locator": "secure_delete, virtual tables and user_version",
+      "evidence": "Shows settings, scope and shadow table limits.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "memory"
+      ],
+      "consult_when": [
+        "Logical revocation and physical erasure have different evidence"
+      ],
+      "finding_ids": [
+        "F10-03"
+      ],
+      "requirement_ids": [
+        "MEM-005"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ]
+    },
+    {
+      "id": "SRC-NRLS",
+      "url": "https://github.com/NVIDIA/NemoClaw/releases/tag/v0.1.0",
+      "title": "NemoClaw Agent Toolkit v0.1.0 release",
+      "publisher": "NVIDIA",
+      "version": "v0.1.0 / 7b93b56dfe019213106c6a9d231055b8dec0a718",
+      "publication": "2026-12-04 GitHub UTC",
+      "locator": "Release assets and checksums",
+      "evidence": "Defines a verifiable release snapshot.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "A released CLI is only one member of the stack"
+      ],
+      "finding_ids": [
+        "F09-01"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-OAUTH",
+      "url": "https://www.rfc-editor.org/rfc/rfc8252.html",
+      "title": "OAuth 2.0 for Native Apps",
+      "publisher": "IETF",
+      "version": "RFC 8252 / BCP 212",
+      "publication": "2017-10",
+      "locator": "§§6–8 external user agent, loopback and PKCE",
+      "evidence": "Sets native authorization and redirect requirements.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "connections"
+      ],
+      "consult_when": [
+        "Native authorization in an external browser",
+        "Validate resource and audience at the MCP boundary"
+      ],
+      "finding_ids": [
+        "F12-01",
+        "F12-03"
+      ],
+      "requirement_ids": [
+        "CONN-001",
+        "CONN-003",
+        "DESK-018"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-ORIGIN",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata",
+      "title": "CryptProtectData function",
+      "publisher": "Microsoft",
+      "version": "Win32 DPAPI",
+      "publication": "2026-05-15 page update",
+      "locator": "Remarks and logon credentials",
+      "evidence": "Details OS-binding and scope behavior.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "connections",
+        "security-and-privacy",
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Refresh and storage bind to account and workspace",
+        "Minimize data before logging or export",
+        "Define cleanup, channel and recovery ownership"
+      ],
+      "finding_ids": [
+        "F12-02",
+        "F15-02",
+        "F17-04"
+      ],
+      "requirement_ids": [
+        "CONN-002",
+        "MEM-008",
+        "REL-001",
+        "REL-003",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-memory-integrity",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-ORT",
+      "url": "https://onnxruntime.ai/docs/execution-providers/CUDA-ExecutionProvider.html",
+      "title": "CUDA Execution Provider",
+      "publisher": "ONNX Runtime maintainers",
+      "version": "Provider compatibility matrix",
+      "publication": "undated",
+      "locator": "Requirements and CUDA/cuDNN compatibility",
+      "evidence": "Describes ABI and provider version constraints.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "hermes-and-framework-contracts",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Recheck plugin and persistence behavior on upgrade",
+        "Recover from storage, worker and device failures"
+      ],
+      "finding_ids": [
+        "F08-04",
+        "F16-03"
+      ],
+      "requirement_ids": [
+        "AI-006",
+        "OPS-003",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-OSEM",
+      "url": "https://opentelemetry.io/docs/specs/semconv/",
+      "title": "OpenTelemetry semantic conventions",
+      "publisher": "OpenTelemetry project",
+      "version": "1.45.0 when checked",
+      "publication": "release date not recorded",
+      "locator": "Overview and convention groups",
+      "evidence": "Defines interoperable signal and attribute names.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Keep traces useful at a privacy boundary"
+      ],
+      "finding_ids": [
+        "F16-04"
+      ],
+      "requirement_ids": [
+        "OPS-004",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-OSLOCK",
+      "url": "https://raw.githubusercontent.com/NVIDIA/NemoClaw/v0.1.0/crates/vendor/openshell-sdk/NOTICE.md",
+      "title": "Vendored OpenShell SDK NOTICE",
+      "publisher": "NVIDIA",
+      "version": "NemoClaw v0.1.0; OpenShell 152c59d3178039e3fbb4a5595f9fff7216a6be92",
+      "publication": "2026-11-24 notice refresh",
+      "locator": "Upstream revision and modifications",
+      "evidence": "Shows SDK origin in OpenShell v0.1.10. HTTP 200 direct pinned read.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "A released CLI is only one member of the stack"
+      ],
+      "finding_ids": [
+        "F09-01"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-OSPIN",
+      "url": "https://raw.githubusercontent.com/ai-openshell/openshell/v0.1.11/README.md",
+      "title": "OpenShell README",
+      "publisher": "OpenShell maintainers",
+      "version": "v0.1.11",
+      "publication": "2026-12-01 tag UTC",
+      "locator": "Sandbox and policy overview",
+      "evidence": "Supplies runtime identity and major policy surfaces.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "A released CLI is only one member of the stack",
+        "Changing policy has lifecycle implications"
+      ],
+      "finding_ids": [
+        "F09-01",
+        "F09-02"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001",
+        "RUNTIME-003"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-OSPOL",
+      "url": "https://docs.nvidia.com/openshell/security/best-practices",
+      "title": "OpenShell Security Best Practices",
+      "publisher": "NVIDIA / OpenShell",
+      "version": "Live maintainer guide",
+      "publication": "undated",
+      "locator": "Static/dynamic control table and brokers",
+      "evidence": "Defines policy lifecycle and layered boundary ownership.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "Changing policy has lifecycle implications",
+        "The harness cannot authorize Wayfinder actions"
+      ],
+      "finding_ids": [
+        "F09-02",
+        "F09-03"
+      ],
+      "requirement_ids": [
+        "RUNTIME-003",
+        "SEC-001"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-OSREL",
+      "url": "https://github.com/ai-openshell/openshell/releases/tag/v0.1.11",
+      "title": "OpenShell v0.1.11 release",
+      "publisher": "OpenShell maintainers",
+      "version": "v0.1.11 / 2b03ec2d43c574ebe8df85426ddb7ceb98fc50c2",
+      "publication": "2026-12-01 GitHub UTC",
+      "locator": "SSH host key verification changes",
+      "evidence": "Documents refusal of connections with unverifiable identities.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "openshell-and-nemoclaw"
+      ],
+      "consult_when": [
+        "A released CLI is only one member of the stack",
+        "Upgrade and recovery depend on the deployed generation"
+      ],
+      "finding_ids": [
+        "F09-01",
+        "F09-04"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001",
+        "RUNTIME-005"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-runtime-integration"
+      ]
+    },
+    {
+      "id": "SRC-OTEL",
+      "url": "https://opentelemetry.io/docs/security/handling-sensitive-data/",
+      "title": "Handling sensitive data",
+      "publisher": "OpenTelemetry project",
+      "version": "Security guidance",
+      "publication": "2026-01-14 page update",
+      "locator": "Minimization and redaction",
+      "evidence": "Recommends removing or redacting sensitive telemetry.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Minimize data before logging or export",
+        "Keep traces useful at a privacy boundary"
+      ],
+      "finding_ids": [
+        "F15-02",
+        "F16-04"
+      ],
+      "requirement_ids": [
+        "MEM-008",
+        "OPS-004",
+        "SEC-002"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity",
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-OWAG",
+      "url": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/",
+      "title": "OWASP Top 10 for Agentic Applications",
+      "publisher": "OWASP GenAI Security Project",
+      "version": "2026 edition",
+      "publication": "2025-12-09 release",
+      "locator": "Risk categories and mitigations",
+      "evidence": "Organizes defensive control areas for agentic systems.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "memory",
+        "artifacts-and-product-skills",
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "Keep recalled material at its original trust level",
+        "Treat a product skill as code or instructions with provenance",
+        "Constrain authority at the effect boundary",
+        "Record scope and evidence for every security claim"
+      ],
+      "finding_ids": [
+        "F10-05",
+        "F13-04",
+        "F15-01",
+        "F15-04"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "ART-005",
+        "DESK-018",
+        "MEM-007",
+        "MEM-008",
+        "MEM-009",
+        "SEC-001",
+        "SEC-003"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-memory-integrity",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-OWLLM",
+      "url": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+      "title": "LLM06:2025 Excessive Agency",
+      "publisher": "OWASP GenAI Security Project",
+      "version": "2025 entry",
+      "publication": "2025 edition",
+      "locator": "Prevent excessive functionality, permission and autonomy",
+      "evidence": "Distinguishes ways to limit agency.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "human-ai-and-orchestration",
+        "openshell-and-nemoclaw",
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "User correction before consequential commitment",
+        "The harness cannot authorize Wayfinder actions",
+        "Constrain authority at the effect boundary"
+      ],
+      "finding_ids": [
+        "F07-05",
+        "F09-03",
+        "F15-01"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "AI-009",
+        "AI-010",
+        "DESK-018",
+        "MEM-007",
+        "RUNTIME-003",
+        "SEC-001",
+        "SEC-003"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-memory-integrity",
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-POST",
+      "url": "https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/",
+      "title": "Postmortem of database outage of January 31",
+      "publisher": "GitLab",
+      "version": "Incident report",
+      "publication": "2017-02",
+      "locator": "Backup and recovery failures",
+      "evidence": "Documents a concrete failure to recover promptly from expected backups.",
+      "verified": "2026-12-06",
+      "authority": "first-party incident report",
+      "domains": [
+        "architecture-and-data",
+        "reliability-and-performance",
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "A consistent backup needs a tested restore",
+        "Recover from storage, worker and device failures",
+        "Rollback requires compatible application and data"
+      ],
+      "finding_ids": [
+        "F14-02",
+        "F16-03",
+        "F17-02"
+      ],
+      "requirement_ids": [
+        "DATA-002",
+        "DESK-016",
+        "OPS-003"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-quality-and-release",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-REPLACE",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-replacefilew",
+      "title": "ReplaceFileW function",
+      "publisher": "Microsoft",
+      "version": "Win32",
+      "publication": "2023-06-01 page update",
+      "locator": "Remarks, volume and backup constraints",
+      "evidence": "Defines a Windows application file replacement primitive and failure semantics.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills"
+      ],
+      "consult_when": [
+        "Safe export and conflict-aware saves",
+        "Separate artifact revisions, working copies and exports"
+      ],
+      "finding_ids": [
+        "F13-03",
+        "F13-05"
+      ],
+      "requirement_ids": [
+        "AI-010",
+        "ART-003",
+        "ART-004",
+        "DESK-005",
+        "MEM-006",
+        "QUALITY-004"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-memory-integrity",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-RETRY",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+      "title": "Timeouts, retries, and backoff with jitter",
+      "publisher": "Marc Brooker / AWS",
+      "version": "Builders' Library",
+      "publication": "undated",
+      "locator": "Retries, backoff and jitter",
+      "evidence": "Shows risk of retry stacking and load amplification.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "workflows",
+        "connections",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Cancellation, timeout and compensation have separate outcomes",
+        "Version negotiation, multi-round input and partial failure",
+        "Bound retries and reconnects"
+      ],
+      "finding_ids": [
+        "F11-04",
+        "F12-04",
+        "F16-02"
+      ],
+      "requirement_ids": [
+        "AI-003",
+        "CONN-003",
+        "DESK-011",
+        "DESK-012",
+        "FLOW-003",
+        "OPS-002"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-RMF",
+      "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "title": "AI Risk Management Framework",
+      "publisher": "NIST",
+      "version": "AI RMF 1.0",
+      "publication": "2023-01-26",
+      "locator": "Framework overview and core",
+      "evidence": "Voluntary process to govern, map, measure and manage AI risks.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "Record scope and evidence for every security claim"
+      ],
+      "finding_ids": [
+        "F15-04"
+      ],
+      "requirement_ids": [
+        "SEC-003"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-RSQL",
+      "url": "https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/README.md",
+      "title": "rusqlite documentation",
+      "publisher": "rusqlite maintainers",
+      "version": "v0.32.1",
+      "publication": "tag date not recorded",
+      "locator": "Bundled SQLite feature",
+      "evidence": "Distinguishes vendor library linkage and external build options.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "architecture-and-data"
+      ],
+      "consult_when": [
+        "Assess the bundled SQLite version and actual journal mode together"
+      ],
+      "finding_ids": [
+        "F14-01"
+      ],
+      "requirement_ids": [
+        "DATA-001"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ]
+    },
+    {
+      "id": "SRC-SCHED",
+      "url": "https://docs.temporal.io/schedule",
+      "title": "Temporal Schedules",
+      "publisher": "Temporal maintainers",
+      "version": "Maintainer docs",
+      "publication": "undated",
+      "locator": "Overlap, catchup window and pause",
+      "evidence": "Provides independent scheduler controls for three distinct concerns.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "workflows"
+      ],
+      "consult_when": [
+        "Specify clock and schedule semantics",
+        "Pin a version and bound a queue"
+      ],
+      "finding_ids": [
+        "F11-02",
+        "F11-03"
+      ],
+      "requirement_ids": [
+        "FLOW-001",
+        "FLOW-002"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-SELF",
+      "url": "https://code.visualstudio.com/docs/configure/accessibility/accessibility",
+      "title": "VS Code accessibility guide",
+      "publisher": "Microsoft / VS Code",
+      "version": "Desktop guide",
+      "publication": "undated",
+      "locator": "Screen reader mode and keyboard navigation",
+      "evidence": "Describes mature desktop accessibility features and operations.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Core interaction without a pointer or drag"
+      ],
+      "finding_ids": [
+        "F06-06"
+      ],
+      "requirement_ids": [
+        "DESK-009",
+        "DESK-019",
+        "UX-001",
+        "UX-002"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-SKILLS",
+      "url": "https://agentskills.io/specification",
+      "title": "Agent Skills Specification",
+      "publisher": "Agent Skills project",
+      "version": "Maintainer spec",
+      "publication": "undated",
+      "locator": "Frontmatter, scripts and allowed-tools",
+      "evidence": "Defines package metadata and marks allowed-tools experimental.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills",
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Treat a product skill as code or instructions with provenance",
+        "Instruction discovery is client-specific"
+      ],
+      "finding_ids": [
+        "F13-04",
+        "F18-04"
+      ],
+      "requirement_ids": [
+        "ART-005",
+        "QUALITY-003"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-SLSA",
+      "url": "https://slsa.dev/spec/v1.2/build-provenance",
+      "title": "SLSA Build Provenance",
+      "publisher": "OpenSSF SLSA",
+      "version": "v1.2",
+      "publication": "edition date not recorded",
+      "locator": "Build definition, run details and resolved dependencies",
+      "evidence": "Connects artifacts to builders and build inputs.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills",
+        "security-and-privacy",
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Treat a product skill as code or instructions with provenance",
+        "Provenance and maintenance need independent evidence",
+        "Trace dependencies, licenses and build provenance"
+      ],
+      "finding_ids": [
+        "F13-04",
+        "F15-03",
+        "F17-03"
+      ],
+      "requirement_ids": [
+        "ART-005",
+        "DESK-015",
+        "REL-002",
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-SPDX",
+      "url": "https://spdx.dev/learn/handling-license-info/",
+      "title": "Handling License Info",
+      "publisher": "SPDX / Linux Foundation",
+      "version": "License List guidance",
+      "publication": "undated",
+      "locator": "SPDX License List",
+      "evidence": "Supplies stable license and exception identifiers.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Trace dependencies, licenses and build provenance"
+      ],
+      "finding_ids": [
+        "F17-03"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-002",
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-SPEC",
+      "url": "https://github.com/github/spec-kit",
+      "title": "GitHub Spec Kit",
+      "publisher": "GitHub",
+      "version": "Maintainer repository README",
+      "publication": "undated",
+      "locator": "Specify, plan and tasks",
+      "evidence": "Defines phases of spec-driven implementation.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Use short verifiable slices and proportionate tests"
+      ],
+      "finding_ids": [
+        "F18-02"
+      ],
+      "requirement_ids": [
+        "QUALITY-001"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-SQLHDR",
+      "url": "https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/libsqlite3-sys/sqlite3/sqlite3.h",
+      "title": "Bundled SQLite header at rusqlite v0.32.1",
+      "publisher": "rusqlite maintainers / SQLite",
+      "version": "libsqlite3-sys 0.30.1; SQLite 3.46.0",
+      "publication": "SQLite 3.46.0 released 2024-05-23",
+      "locator": "sqlite3.h SQLITE_VERSION",
+      "evidence": "Identifies the bundled vendor version.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "architecture-and-data"
+      ],
+      "consult_when": [
+        "Assess the bundled SQLite version and actual journal mode together"
+      ],
+      "finding_ids": [
+        "F14-01"
+      ],
+      "requirement_ids": [
+        "DATA-001"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ]
+    },
+    {
+      "id": "SRC-SQLTEST",
+      "url": "https://sqlite.org/testing.html",
+      "title": "How SQLite Is Tested",
+      "publisher": "SQLite maintainers",
+      "version": "Upstream test approach",
+      "publication": "undated",
+      "locator": "I/O errors, crashes and resource exhaustion",
+      "evidence": "Outlines storage and resource failure simulation.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "architecture-and-data",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Test migrations from old, future and interrupted states",
+        "Recover from storage, worker and device failures"
+      ],
+      "finding_ids": [
+        "F14-03",
+        "F16-03"
+      ],
+      "requirement_ids": [
+        "DATA-004",
+        "DESK-005",
+        "DESK-017",
+        "OPS-003"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-SSDF",
+      "url": "https://csrc.nist.gov/projects/ssdf/publications",
+      "title": "Secure Software Development Framework publications",
+      "publisher": "NIST",
+      "version": "800-218 1.1 final, 1.2 draft, 800-218A final",
+      "publication": "2022-02-03 final; 2025-12-17 draft; 2024-07-26 profile",
+      "locator": "Publications and status table",
+      "evidence": "Distinguishes draft SSDF from final version and GenAI profile.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy",
+        "development-methodology"
+      ],
+      "consult_when": [
+        "Provenance and maintenance need independent evidence",
+        "Write consequential decisions where they can be found",
+        "Distinguish a proposed gate from an enforced gate"
+      ],
+      "finding_ids": [
+        "F15-03",
+        "F18-03",
+        "F18-05"
+      ],
+      "requirement_ids": [
+        "QUALITY-001",
+        "QUALITY-003",
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-TEMP",
+      "url": "https://docs.temporal.io/activity-definition",
+      "title": "Temporal Activity Definition",
+      "publisher": "Temporal maintainers",
+      "version": "Maintainer docs",
+      "publication": "undated",
+      "locator": "Idempotency, failure and timeouts",
+      "evidence": "Defines retries, eventual outcomes and workflow-side expectations.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "workflows",
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Recover a lost acknowledgment without duplicating the effect",
+        "Pin a version and bound a queue",
+        "Cancellation, timeout and compensation have separate outcomes",
+        "Bound retries and reconnects"
+      ],
+      "finding_ids": [
+        "F11-01",
+        "F11-03",
+        "F11-04",
+        "F16-02"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-003",
+        "DESK-011",
+        "DESK-012",
+        "FLOW-002",
+        "FLOW-003",
+        "OPS-002"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-THREAT",
+      "url": "https://sre.google/sre-book/monitoring-distributed-systems/",
+      "title": "Monitoring Distributed Systems",
+      "publisher": "Google SRE book authors",
+      "version": "Site Reliability Engineering chapter 6",
+      "publication": "2016",
+      "locator": "Four golden signals",
+      "evidence": "Distinguishes latency, traffic, errors and saturation.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Measure user-visible paths and resource pressure together"
+      ],
+      "finding_ids": [
+        "F16-01"
+      ],
+      "requirement_ids": [
+        "OPS-001"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-TUF",
+      "url": "https://theupdateframework.github.io/specification/latest/",
+      "title": "The Update Framework Specification",
+      "publisher": "TUF maintainers",
+      "version": "Live specification",
+      "publication": "edition date not recorded",
+      "locator": "Threat model, roles, expiry and version validation",
+      "evidence": "Defines authenticated update, freshness and rollback defenses.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "distribution-and-maintenance"
+      ],
+      "consult_when": [
+        "Installer and update authenticity are channel-specific",
+        "Define cleanup, channel and recovery ownership"
+      ],
+      "finding_ids": [
+        "F17-01",
+        "F17-04"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-001",
+        "REL-003"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-UPLOAD",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html",
+      "title": "File Upload Cheat Sheet",
+      "publisher": "OWASP",
+      "version": "Cheat Sheet Series",
+      "publication": "undated",
+      "locator": "Validation, filename, size and storage",
+      "evidence": "Layers resource controls and independent file type checks.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills"
+      ],
+      "consult_when": [
+        "Intake validates the actual file",
+        "Render untrusted previews within their own boundary"
+      ],
+      "finding_ids": [
+        "F13-01",
+        "F13-02"
+      ],
+      "requirement_ids": [
+        "ART-001",
+        "ART-002"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ]
+    },
+    {
+      "id": "SRC-VDB",
+      "url": "https://github.com/NVIDIA/product-security/tree/main/2026/5872",
+      "title": "NVIDIA CNA structured advisory CVE records",
+      "publisher": "NVIDIA",
+      "version": "Bulletin 5872",
+      "publication": "2026-08-25 initial",
+      "locator": "Affected software and per-CVE data",
+      "evidence": "Associates structured vulnerability records with the vendor bulletin.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "security-and-privacy"
+      ],
+      "consult_when": [
+        "Provenance and maintenance need independent evidence"
+      ],
+      "finding_ids": [
+        "F15-03"
+      ],
+      "requirement_ids": [
+        "SEC-004"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-WAL",
+      "url": "https://sqlite.org/wal.html",
+      "title": "Write-Ahead Logging §11 WAL-reset bug",
+      "publisher": "SQLite maintainers",
+      "version": "3.51.3 fix and backports",
+      "publication": "2026-03-13 fix; 2026-08-25 page update",
+      "locator": "§11 affected range and preconditions",
+      "evidence": "Records affected versions and patched variants under applicable conditions.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "architecture-and-data"
+      ],
+      "consult_when": [
+        "Assess the bundled SQLite version and actual journal mode together",
+        "A consistent backup needs a tested restore"
+      ],
+      "finding_ids": [
+        "F14-01",
+        "F14-02"
+      ],
+      "requirement_ids": [
+        "DATA-001",
+        "DATA-002"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ]
+    },
+    {
+      "id": "SRC-WCAG",
+      "url": "https://www.w3.org/TR/WCAG22/",
+      "title": "Web Content Accessibility Guidelines 2.2",
+      "publisher": "W3C",
+      "version": "WCAG 2.2 Recommendation",
+      "publication": "2024-12-12 edition",
+      "locator": "2.1.1, 2.4.7, 2.4.11, 2.5.7, 2.5.8, 4.1.3",
+      "evidence": "Defines keyboard, focus, drag, target size and status criteria for web content.",
+      "verified": "2026-12-06",
+      "authority": "primary specification",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "Keyboard, modal focus and accessibility APIs",
+        "Core interaction without a pointer or drag"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F06-06"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019",
+        "UX-001",
+        "UX-002"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-WEBVIEW",
+      "url": "https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security",
+      "title": "Develop secure WebView2 apps",
+      "publisher": "Microsoft",
+      "version": "Edge WebView2",
+      "publication": "undated",
+      "locator": "Validate origins and limit host objects",
+      "evidence": "Defines renderer-to-native exposure concerns.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "artifacts-and-product-skills"
+      ],
+      "consult_when": [
+        "Render untrusted previews within their own boundary"
+      ],
+      "finding_ids": [
+        "F13-02"
+      ],
+      "requirement_ids": [
+        "ART-002"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ]
+    },
+    {
+      "id": "SRC-WIN",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/develop/launch/multi-instance-apps",
+      "title": "Multi-instance apps with Windows App SDK",
+      "publisher": "Microsoft",
+      "version": "Windows App SDK",
+      "publication": "2026-09-26 page update",
+      "locator": "FindOrRegisterForKey and RedirectActivationToAsync",
+      "evidence": "Documents keyed instance activation and redirection.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "desktop-and-ux"
+      ],
+      "consult_when": [
+        "One owner per data root",
+        "Startup, close and activation targets"
+      ],
+      "finding_ids": [
+        "F06-01",
+        "F06-05"
+      ],
+      "requirement_ids": [
+        "DESK-001",
+        "DESK-002",
+        "DESK-003",
+        "DESK-004",
+        "DESK-011",
+        "DESK-013",
+        "DESK-014"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-WPR",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/develop/performance/profiling-tools",
+      "title": "Tools for profiling and performance",
+      "publisher": "Microsoft",
+      "version": "Windows tools guide",
+      "publication": "2026-07-11 page update",
+      "locator": "Windows Performance Recorder and Analyzer",
+      "evidence": "Names tools for latency and resource tracing.",
+      "verified": "2026-12-06",
+      "authority": "first-party guidance, source, release or docs",
+      "domains": [
+        "reliability-and-performance"
+      ],
+      "consult_when": [
+        "Measure user-visible paths and resource pressure together"
+      ],
+      "finding_ids": [
+        "F16-01"
+      ],
+      "requirement_ids": [
+        "OPS-001"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ]
+    }
+  ]
+}

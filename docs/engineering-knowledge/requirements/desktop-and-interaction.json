@@ -1,0 +1,1252 @@
+{
+  "version": 1,
+  "task": "WF-22",
+  "requirements": [
+    {
+      "id": "DESK-001",
+      "title": "Define process/instance/window semantics",
+      "description": "One Rust core acquires the per-user app-data root before mutable storage opens. Another launch focuses it where supported or exits cleanly.",
+      "domain": "desktop",
+      "subsystem": "process ownership",
+      "behavior": "One Rust core acquires the per-user app-data root before mutable storage opens. Another launch focuses it where supported or exits cleanly.",
+      "rationale": "Relevant evidence covers one owner per data root and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "window-lifecycle",
+        "app-data-owner",
+        "new-window"
+      ],
+      "depends_on": [],
+      "related": [
+        "DATA-003",
+        "DESK-006"
+      ],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Run parallel launches against one disposable root and verify one owner and stable stores."
+      ],
+      "acceptance": "One Rust core acquires the per-user app-data root before mutable storage opens. Another launch focuses it where supported or exits cleanly. Verify the scoped case on eligible fixtures.",
+      "verification": "Run parallel launches against one disposable root and verify one owner and stable stores.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WIN"
+      ],
+      "finding_ids": [
+        "F06-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "ARCHITECTURE.md A13",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-002",
+      "title": "Resolve second-launch races atomically",
+      "description": "Count logical activation IDs under simultaneous launches without creating a second owner.",
+      "domain": "desktop",
+      "subsystem": "activation race",
+      "behavior": "Count logical activation IDs under simultaneous launches without creating a second owner.",
+      "rationale": "Relevant evidence covers one owner per data root and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "window-lifecycle",
+        "activation",
+        "app-data-owner"
+      ],
+      "depends_on": [
+        "DESK-001"
+      ],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Compare persisted request and receipt IDs, then retry an interrupted handoff."
+      ],
+      "acceptance": "Count logical activation IDs under simultaneous launches without creating a second owner. Verify the scoped case on eligible fixtures.",
+      "verification": "Compare persisted request and receipt IDs, then retry an interrupted handoff.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WIN"
+      ],
+      "finding_ids": [
+        "F06-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "Owner exclusivity is decided in A13. Delivery acknowledgment semantics are open.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-003",
+      "title": "Route deep links/file activations to the existing process",
+      "description": "Route activation to a verified target and recover cleanly from stale or unavailable targets.",
+      "domain": "desktop",
+      "subsystem": "activation targets",
+      "behavior": "Route activation to a verified target and recover cleanly from stale or unavailable targets.",
+      "rationale": "Relevant evidence covers one owner per data root, startup, close and activation targets and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "activation",
+        "deep-link",
+        "new-window"
+      ],
+      "depends_on": [
+        "DESK-002"
+      ],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Send a benign fixture activation to starting, minimized and restored state."
+      ],
+      "acceptance": "Route activation to a verified target and recover cleanly from stale or unavailable targets. Verify the scoped case on eligible fixtures.",
+      "verification": "Send a benign fixture activation to starting, minimized and restored state.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WIN",
+        "SRC-MICAP"
+      ],
+      "finding_ids": [
+        "F06-01",
+        "F06-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "URI and file associations need an approved surface.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-004",
+      "title": "Define close, quit, minimize and tray independently",
+      "description": "Explicit Exit prevents further work and ends supervised children. Confirm the applicable close/minimize/tray semantics separately.",
+      "domain": "desktop",
+      "subsystem": "lifecycle and exit",
+      "behavior": "Explicit Exit prevents further work and ends supervised children. Confirm the applicable close/minimize/tray semantics separately.",
+      "rationale": "Relevant evidence covers startup, close and activation targets and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "window-lifecycle",
+        "application-exit",
+        "background-work"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Inspect close, minimize, explicit Exit and OS shutdown using an isolated no-effect worker."
+      ],
+      "acceptance": "Explicit Exit prevents further work and ends supervised children. Confirm the applicable close/minimize/tray semantics separately. Verify the scoped case on eligible fixtures.",
+      "verification": "Inspect close, minimize, explicit Exit and OS shutdown using an isolated no-effect worker.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-MICAP",
+        "SRC-WIN"
+      ],
+      "finding_ids": [
+        "F06-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-09 approves background OFF and supervised Exit behavior.",
+      "decision_refs": [
+        "design.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-005",
+      "title": "Save durable state continuously, not just on graceful quit",
+      "description": "Persist relevant user-owned state at validated boundaries with a documented recovery window.",
+      "domain": "desktop",
+      "subsystem": "durable state",
+      "behavior": "Persist relevant user-owned state at validated boundaries with a documented recovery window.",
+      "rationale": "Relevant evidence covers test migrations from old, future and interrupted states, separate artifact revisions, working copies and exports and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "window-lifecycle",
+        "crash-recovery",
+        "autosave"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Terminate after a checkpoint, reopen and compare last durable revision, focus context and any pending intent."
+      ],
+      "acceptance": "Persist relevant user-owned state at validated boundaries with a documented recovery window. Verify the scoped case on eligible fixtures.",
+      "verification": "Terminate after a checkpoint, reopen and compare last durable revision, focus context and any pending intent.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-SQLTEST",
+        "SRC-BACKUP",
+        "SRC-BAAI",
+        "SRC-REPLACE",
+        "SRC-HAI"
+      ],
+      "finding_ids": [
+        "F14-03",
+        "F13-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs",
+        "apps/wayfinder/desktop/src/theme.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Existing theme persists. Product recovery boundaries use WF-NFR-07.",
+      "decision_refs": [
+        "design.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-006",
+      "title": "Restore windows safely",
+      "description": "Support a usable visible window on supported monitors and scales. Saved placement follows an adopted restore policy.",
+      "domain": "desktop",
+      "subsystem": "geometry and DPI",
+      "behavior": "Support a usable visible window on supported monitors and scales. Saved placement follows an adopted restore policy.",
+      "rationale": "Relevant evidence covers geometry, scaling and monitor removal and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "window-geometry",
+        "new-window",
+        "display-scale"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Open at mixed DPI, disconnect the prior screen and verify reachable title area and controls."
+      ],
+      "acceptance": "Support a usable visible window on supported monitors and scales. Saved placement follows an adopted restore policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Open at mixed DPI, disconnect the prior screen and verify reachable title area and controls.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-DPI",
+        "SRC-EFRAME"
+      ],
+      "finding_ids": [
+        "F06-02"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "The current shell centers and clamps a minimum size. Restoring geometry is a proposed feature.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-007",
+      "title": "Full-screen is a semantic command",
+      "description": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit.",
+      "domain": "desktop",
+      "subsystem": "fullscreen",
+      "behavior": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit.",
+      "rationale": "Relevant evidence covers fullscreen, composition and editing shortcuts and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "fullscreen",
+        "keyboard-shortcut",
+        "new-window"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Enter and exit using the platform-approved route, with Escape behavior and current content observable."
+      ],
+      "acceptance": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit. Verify the scoped case on eligible fixtures.",
+      "verification": "Enter and exit using the platform-approved route, with Escape behavior and current content observable.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-EGIME",
+        "SRC-APPLE",
+        "SRC-LINUX",
+        "SRC-KEYWIN"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "implementation_status": "MISSING",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "pending-founder",
+      "approval_basis": "Fullscreen and supported platforms require a product decision.",
+      "decision_refs": [
+        "design.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-008",
+      "title": "Preserve focus correctly",
+      "description": "Capture invoking focus and restore it or a logical successor after a transient surface closes.",
+      "domain": "desktop",
+      "subsystem": "focus restoration",
+      "behavior": "Capture invoking focus and restore it or a logical successor after a transient surface closes.",
+      "rationale": "Relevant evidence covers keyboard, modal focus and accessibility apis and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "focus-management",
+        "new-window",
+        "keyboard-shortcut",
+        "accessibility"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-009"
+      ],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Repeat open/close by mouse and keyboard, remove invoking control and check the next focus location."
+      ],
+      "acceptance": "Capture invoking focus and restore it or a logical successor after a transient surface closes. Verify the scoped case on eligible fixtures.",
+      "verification": "Repeat open/close by mouse and keyboard, remove invoking control and check the next focus location.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EFEATURE",
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-APG",
+        "SRC-A11YAUD",
+        "SRC-ARIA",
+        "SRC-ACT"
+      ],
+      "finding_ids": [
+        "F06-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs",
+        "apps/wayfinder/desktop/src/native.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "proposed",
+      "approval_basis": "PRD accessibility target applies to launch journeys. Current overlay and picker are local.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-009",
+      "title": "Complete keyboard operation",
+      "description": "Complete each supported journey without a pointer and keep focus visible.",
+      "domain": "desktop",
+      "subsystem": "keyboard use",
+      "behavior": "Complete each supported journey without a pointer and keep focus visible.",
+      "rationale": "Relevant evidence covers keyboard, modal focus and accessibility apis, core interaction without a pointer or drag and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "keyboard-shortcut",
+        "accessibility",
+        "new-window"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Exercise keyboard-only input, Home navigation, modal actions and a scoped workflow fixture."
+      ],
+      "acceptance": "Complete each supported journey without a pointer and keep focus visible. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise keyboard-only input, Home navigation, modal actions and a scoped workflow fixture.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EFEATURE",
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-APG",
+        "SRC-A11YAUD",
+        "SRC-ARIA",
+        "SRC-ACT",
+        "SRC-SELF"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F06-06"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-11 includes keyboard accessibility.",
+      "decision_refs": [
+        "design.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-010",
+      "title": "Do not hijack system/common shortcuts",
+      "description": "Reserve editor and OS keys in context, especially during text selection and IME.",
+      "domain": "desktop",
+      "subsystem": "shortcut conflicts",
+      "behavior": "Reserve editor and OS keys in context, especially during text selection and IME.",
+      "rationale": "Relevant evidence covers fullscreen, composition and editing shortcuts and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "keyboard-shortcut",
+        "focus-management",
+        "localization"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Check keymap collisions with current controls, default menus, selection and focus transitions."
+      ],
+      "acceptance": "Reserve editor and OS keys in context, especially during text selection and IME. Verify the scoped case on eligible fixtures.",
+      "verification": "Check keymap collisions with current controls, default menus, selection and focus transitions.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EGIME",
+        "SRC-APPLE",
+        "SRC-LINUX",
+        "SRC-KEYWIN"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "Ctrl+K exists locally. The convention and conflict rules are toolkit- and OS-dependent.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-011",
+      "title": "Handle sleep/resume and network transitions",
+      "description": "Re-evaluate pending job state and verify uncertain external outcomes after resume.",
+      "domain": "desktop",
+      "subsystem": "suspend and resume",
+      "behavior": "Re-evaluate pending job state and verify uncertain external outcomes after resume.",
+      "rationale": "Relevant evidence covers startup, close and activation targets, bound retries and reconnects and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "sleep-resume",
+        "window-lifecycle",
+        "connector",
+        "background-work"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Suspend and resume a future fixture with a local draft and simulated transport disconnect."
+      ],
+      "acceptance": "Re-evaluate pending job state and verify uncertain external outcomes after resume. Verify the scoped case on eligible fixtures.",
+      "verification": "Suspend and resume a future fixture with a local draft and simulated transport disconnect.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-MICAP",
+        "SRC-WIN",
+        "SRC-RETRY",
+        "SRC-AWSID",
+        "SRC-TEMP"
+      ],
+      "finding_ids": [
+        "F06-05",
+        "F16-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "Durable recovery at external boundaries is planned. Resume contract is open.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-012",
+      "title": "Handle offline mode explicitly",
+      "description": "Preserve available local work and show stale or unavailable remote stages precisely.",
+      "domain": "desktop",
+      "subsystem": "offline mode",
+      "behavior": "Preserve available local work and show stale or unavailable remote stages precisely.",
+      "rationale": "Relevant evidence covers bound retries and reconnects, a released cli is only one member of the stack and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "offline",
+        "background-work",
+        "connector"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Disconnect each mock boundary and compare writable, read-only, deferred or denied outcomes."
+      ],
+      "acceptance": "Preserve available local work and show stale or unavailable remote stages precisely. Verify the scoped case on eligible fixtures.",
+      "verification": "Disconnect each mock boundary and compare writable, read-only, deferred or denied outcomes.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-RETRY",
+        "SRC-AWSID",
+        "SRC-TEMP",
+        "SRC-NEMO",
+        "SRC-NRLS",
+        "SRC-OSLOCK",
+        "SRC-OSPIN",
+        "SRC-OSREL"
+      ],
+      "finding_ids": [
+        "F16-02",
+        "F09-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "PRD calls for degraded mode and approved provider fallback.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-013",
+      "title": "Startup/login behaviour is opt-in and visible",
+      "description": "Use a visible reversible startup control. Choose and confirm its initial default through product authority.",
+      "domain": "desktop",
+      "subsystem": "startup configuration",
+      "behavior": "Use a visible reversible startup control. Choose and confirm its initial default through product authority.",
+      "rationale": "Relevant evidence covers startup, close and activation targets and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "login-start",
+        "window-lifecycle",
+        "new-window"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Demonstrate the documented setting controls startup and ownership; collect founder decision before default release."
+      ],
+      "acceptance": "Use a visible reversible startup control. Choose and confirm its initial default through product authority. Verify the scoped case on eligible fixtures.",
+      "verification": "Demonstrate the documented setting controls startup and ownership; collect founder decision before default release.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-MICAP",
+        "SRC-WIN"
+      ],
+      "finding_ids": [
+        "F06-05"
+      ],
+      "implementation_status": "CONTRADICTION",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "PRD §15 records conflicting startup defaults in ADR-016 and TAD §9.3.",
+      "decision_refs": [
+        "design.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-014",
+      "title": "Notifications survive app state variations",
+      "description": "Route a supported notification to the right available target after validating scope.",
+      "domain": "desktop",
+      "subsystem": "notification activation",
+      "behavior": "Route a supported notification to the right available target after validating scope.",
+      "rationale": "Relevant evidence covers startup, close and activation targets and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "notification",
+        "activation",
+        "window-lifecycle"
+      ],
+      "depends_on": [
+        "DESK-003"
+      ],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Compare foreground, background, stopped app and removed targets in a disposable profile."
+      ],
+      "acceptance": "Route a supported notification to the right available target after validating scope. Verify the scoped case on eligible fixtures.",
+      "verification": "Compare foreground, background, stopped app and removed targets in a disposable profile.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-MICAP",
+        "SRC-WIN"
+      ],
+      "finding_ids": [
+        "F06-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "Notification identity and supported package contract depend on design.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-019",
+      "title": "Accessibility has release acceptance criteria",
+      "description": "Qualify the supported journeys using native accessibility, keyboard and reduced-motion checks.",
+      "domain": "desktop",
+      "subsystem": "assistive technology",
+      "behavior": "Qualify the supported journeys using native accessibility, keyboard and reduced-motion checks.",
+      "rationale": "Relevant evidence covers keyboard, modal focus and accessibility apis, core interaction without a pointer or drag and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "accessibility",
+        "release",
+        "keyboard-shortcut",
+        "new-window"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Measure focus order, UIA roles/names, live status, reduced motion and screen-reader output."
+      ],
+      "acceptance": "Qualify the supported journeys using native accessibility, keyboard and reduced-motion checks. Verify the scoped case on eligible fixtures.",
+      "verification": "Measure focus order, UIA roles/names, live status, reduced motion and screen-reader output.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EFEATURE",
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-APG",
+        "SRC-A11YAUD",
+        "SRC-ARIA",
+        "SRC-ACT",
+        "SRC-SELF"
+      ],
+      "finding_ids": [
+        "F06-03",
+        "F06-06"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/native.rs",
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-11 calls for keyboard, screen-reader and reduced-motion evidence.",
+      "decision_refs": [
+        "design.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-020",
+      "title": "Localisation tolerates expansion/RTL/IME",
+      "description": "IME composition preserves editing and layout tolerates translation expansion or RTL in supported locales.",
+      "domain": "desktop",
+      "subsystem": "locale and IME",
+      "behavior": "IME composition preserves editing and layout tolerates translation expansion or RTL in supported locales.",
+      "rationale": "Relevant evidence covers fullscreen, composition and editing shortcuts and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "keyboard-shortcut",
+        "localization",
+        "focus-management"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Test composing and confirming a candidate without submission, plus long translated strings and direction changes."
+      ],
+      "acceptance": "IME composition preserves editing and layout tolerates translation expansion or RTL in supported locales. Verify the scoped case on eligible fixtures.",
+      "verification": "Test composing and confirming a candidate without submission, plus long translated strings and direction changes.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EGIME",
+        "SRC-APPLE",
+        "SRC-LINUX",
+        "SRC-KEYWIN"
+      ],
+      "finding_ids": [
+        "F06-04"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "proposed",
+      "approval_basis": "Initial toolkit behavior needs a verified locale and accessibility test matrix.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-001",
+      "title": "Every generation/job has a stable execution ID and explicit state",
+      "description": "Track each execution and transition by stable identity to report verified or uncertain effects.",
+      "domain": "human-ai",
+      "subsystem": "execution identity",
+      "behavior": "Track each execution and transition by stable identity to report verified or uncertain effects.",
+      "rationale": "Relevant evidence covers explain scope and actual state, recover a lost acknowledgment without duplicating the effect and the repository boundary documented there.",
+      "applies_when": "An assistant reply, action proposal, progress signal or correction is visible.",
+      "does_not_apply_when": "No assistant state, result or supervision surface changes.",
+      "triggers": [
+        "assistant-state",
+        "workflow",
+        "cancel",
+        "agent-run"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Current local egui UI; approved design for the future assistant"
+      ],
+      "failure_scenarios": [
+        "Send repeated completion notices to a mock run and verify one terminal state and evidence links."
+      ],
+      "acceptance": "Track each execution and transition by stable identity to report verified or uncertain effects. Verify the scoped case on eligible fixtures.",
+      "verification": "Send repeated completion notices to a mock run and verify one terminal state and evidence links.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-EVAL",
+        "SRC-HTTP",
+        "SRC-AWSID",
+        "SRC-TEMP"
+      ],
+      "finding_ids": [
+        "F07-01",
+        "F11-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-14 and architecture C establish traceable outcome state.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-002",
+      "title": "Cancellation propagates to model, tools and child work where safely possible",
+      "description": "Acknowledge cancellation and prevent new effects, then record remaining verified or uncertain work.",
+      "domain": "human-ai",
+      "subsystem": "cancellation",
+      "behavior": "Acknowledge cancellation and prevent new effects, then record remaining verified or uncertain work.",
+      "rationale": "Relevant evidence covers interrupt streaming and delegated work, treat cancellation callbacks as versioned interfaces and the repository boundary documented there.",
+      "applies_when": "An assistant reply, action proposal, progress signal or correction is visible.",
+      "does_not_apply_when": "No assistant state, result or supervision surface changes.",
+      "triggers": [
+        "cancel",
+        "agent-run",
+        "new-window",
+        "workflow"
+      ],
+      "depends_on": [],
+      "related": [
+        "RUNTIME-002"
+      ],
+      "platform_versions": [
+        "Current local egui UI; approved design for the future assistant"
+      ],
+      "failure_scenarios": [
+        "Cancel a no-effect run during stream, approval and child cancellation. Verify process cleanup and receipts."
+      ],
+      "acceptance": "Acknowledge cancellation and prevent new effects, then record remaining verified or uncertain work. Verify the scoped case on eligible fixtures.",
+      "verification": "Cancel a no-effect run during stream, approval and child cancellation. Verify process cleanup and receipts.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-EVAL",
+        "SRC-HERMES",
+        "SRC-HISS",
+        "SRC-HTEST"
+      ],
+      "finding_ids": [
+        "F07-02",
+        "F08-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-08 and WF-NFR-09 require resource control and supervised stop.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-004",
+      "title": "Streaming supports partial failure",
+      "description": "Keep incomplete text and evidence accessible where safe and show an explicit recovery action.",
+      "domain": "human-ai",
+      "subsystem": "partial streaming",
+      "behavior": "Keep incomplete text and evidence accessible where safe and show an explicit recovery action.",
+      "rationale": "Relevant evidence covers interrupt streaming and delegated work and the repository boundary documented there.",
+      "applies_when": "An assistant reply, action proposal, progress signal or correction is visible.",
+      "does_not_apply_when": "No assistant state, result or supervision surface changes.",
+      "triggers": [
+        "assistant-state",
+        "streaming",
+        "cancel",
+        "provider"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Current local egui UI; approved design for the future assistant"
+      ],
+      "failure_scenarios": [
+        "Disconnect during a streamed fixture and inspect partial status, model error and subsequent attempt identity."
+      ],
+      "acceptance": "Keep incomplete text and evidence accessible where safe and show an explicit recovery action. Verify the scoped case on eligible fixtures.",
+      "verification": "Disconnect during a streamed fixture and inspect partial status, model error and subsequent attempt identity.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-EVAL",
+        "SRC-HERMES"
+      ],
+      "finding_ids": [
+        "F07-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-14 and PRD assistant UI describe truthful partial state.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-009",
+      "title": "User can distinguish proposed action from executed action",
+      "description": "Distinguish proposed, under review, accepted, failed and uncertain stages with durable evidence.",
+      "domain": "human-ai",
+      "subsystem": "approval and result visibility",
+      "behavior": "Distinguish proposed, under review, accepted, failed and uncertain stages with durable evidence.",
+      "rationale": "Relevant evidence covers explain scope and actual state, user correction before consequential commitment and the repository boundary documented there.",
+      "applies_when": "An assistant reply, action proposal, progress signal or correction is visible.",
+      "does_not_apply_when": "No assistant state, result or supervision surface changes.",
+      "triggers": [
+        "assistant-state",
+        "permission-scope",
+        "connector"
+      ],
+      "depends_on": [
+        "AI-001"
+      ],
+      "related": [],
+      "platform_versions": [
+        "Current local egui UI; approved design for the future assistant"
+      ],
+      "failure_scenarios": [
+        "Compare state and visible output after denial, success, partial result and lost receipt in mock fixtures."
+      ],
+      "acceptance": "Distinguish proposed, under review, accepted, failed and uncertain stages with durable evidence. Verify the scoped case on eligible fixtures.",
+      "verification": "Compare state and visible output after denial, success, partial result and lost receipt in mock fixtures.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-EVAL",
+        "SRC-OWLLM"
+      ],
+      "finding_ids": [
+        "F07-01",
+        "F07-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-14 requires evidence-backed task completion.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-010",
+      "title": "Important AI output remains editable/reversible where feasible",
+      "description": "Allow safe correction or regeneration before commitment while retaining version and source history.",
+      "domain": "human-ai",
+      "subsystem": "correction and regeneration",
+      "behavior": "Allow safe correction or regeneration before commitment while retaining version and source history.",
+      "rationale": "Relevant evidence covers user correction before consequential commitment, separate artifact revisions, working copies and exports and the repository boundary documented there.",
+      "applies_when": "An assistant reply, action proposal, progress signal or correction is visible.",
+      "does_not_apply_when": "No assistant state, result or supervision surface changes.",
+      "triggers": [
+        "assistant-state",
+        "artifact-edit",
+        "approval"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Current local egui UI; approved design for the future assistant"
+      ],
+      "failure_scenarios": [
+        "Edit a local draft and review the changed parameters for any proposed mock external operation."
+      ],
+      "acceptance": "Allow safe correction or regeneration before commitment while retaining version and source history. Verify the scoped case on eligible fixtures.",
+      "verification": "Edit a local draft and review the changed parameters for any proposed mock external operation.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-OWLLM",
+        "SRC-EVAL",
+        "SRC-REPLACE",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F07-05",
+        "F13-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Local draft exists. Editing intended external effects requires action-bound review.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UX-001",
+      "title": "Empty, loading and error states",
+      "description": "Use an accessible status and preserve safe drafts on interruption.",
+      "domain": "desktop",
+      "subsystem": "empty, loading and error states",
+      "behavior": "Use an accessible status and preserve safe drafts on interruption.",
+      "rationale": "Relevant evidence covers core interaction without a pointer or drag and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "new-window",
+        "focus-management",
+        "ui-feedback",
+        "offline"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-008",
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Open Home with empty search, issue a slow operation and refuse a permission; inspect focus and whether usable input recovers."
+      ],
+      "acceptance": "Use an accessible status and preserve safe drafts on interruption. Verify the scoped case on eligible fixtures.",
+      "verification": "Open Home with empty search, issue a slow operation and refuse a permission; inspect focus and whether usable input recovers.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-SELF",
+        "SRC-A11YAUD"
+      ],
+      "finding_ids": [
+        "F06-06"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UX-002",
+      "title": "Alternative to dragging",
+      "description": "Provide a keyboard equivalent for an applicable drag action.",
+      "domain": "desktop",
+      "subsystem": "alternative to dragging",
+      "behavior": "Provide a keyboard equivalent for an applicable drag action.",
+      "rationale": "Relevant evidence covers core interaction without a pointer or drag and the repository boundary documented there.",
+      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
+      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "triggers": [
+        "new-window",
+        "accessibility",
+        "artifact-import"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-009",
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Windows, eframe 0.33.3, winit 0.30.13"
+      ],
+      "failure_scenarios": [
+        "Use keyboard-only actions to reach the same scoped destination as a harmless drag operation."
+      ],
+      "acceptance": "Provide a keyboard equivalent for an applicable drag action. Verify the scoped case on eligible fixtures.",
+      "verification": "Use keyboard-only actions to reach the same scoped destination as a harmless drag operation.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-SELF",
+        "SRC-A11YAUD"
+      ],
+      "finding_ids": [
+        "F06-06"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

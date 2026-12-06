@@ -1,0 +1,820 @@
+{
+  "version": 1,
+  "task": "WF-23",
+  "requirements": [
+    {
+      "id": "DESK-018",
+      "title": "OS permissions are requested just in time",
+      "description": "Authorize the selected operation, target and subject just in time. Denial leaves usable state.",
+      "domain": "security",
+      "subsystem": "timed grants",
+      "behavior": "Authorize the selected operation, target and subject just in time. Denial leaves usable state.",
+      "rationale": "Relevant evidence covers constrain authority at the effect boundary, native authorization in an external browser and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "permission-scope",
+        "connector",
+        "artifact-export",
+        "new-capability"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-001"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "Deny and expire a benign action. Check effect count zero and preservation of unrelated permissions."
+      ],
+      "acceptance": "Authorize the selected operation, target and subject just in time. Denial leaves usable state. Verify the scoped case on eligible fixtures.",
+      "verification": "Deny and expire a benign action. Check effect count zero and preservation of unrelated permissions.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OWAG",
+        "SRC-OWLLM",
+        "SRC-ASVS",
+        "SRC-OAUTH",
+        "SRC-BCP"
+      ],
+      "finding_ids": [
+        "F15-01",
+        "F12-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "ARCHITECTURE.md B01–07 governs action-bound grants and WF-NFR-01 tests denial.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-005",
+      "title": "Provider/model limits are explicit",
+      "description": "Detect context overage and state which evidence can be truncated or omitted by policy.",
+      "domain": "runtime",
+      "subsystem": "context budget",
+      "behavior": "Detect context overage and state which evidence can be truncated or omitted by policy.",
+      "rationale": "Relevant evidence covers capabilities, context and cost have separate limits and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "agent-run",
+        "provider",
+        "model-context",
+        "memory"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Use a long mock model request and confirm an explicit preflight or bounded recovery."
+      ],
+      "acceptance": "Detect context overage and state which evidence can be truncated or omitted by policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Use a long mock model request and confirm an explicit preflight or bounded recovery.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-COST",
+        "SRC-HMAIN"
+      ],
+      "finding_ids": [
+        "F07-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [
+        "Iron Web 1.0/src/context.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Memory context budgets exist in Iron Web, not in a connected assistant.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-006",
+      "title": "Provider configuration is capability-based",
+      "description": "Route only to a model supporting the requested mode or explain the mismatch.",
+      "domain": "runtime",
+      "subsystem": "model capability routing",
+      "behavior": "Route only to a model supporting the requested mode or explain the mismatch.",
+      "rationale": "Relevant evidence covers capabilities, context and cost have separate limits, recheck plugin and persistence behavior on upgrade and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "provider",
+        "agent-run",
+        "model-capability"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Try a provider profile without required modalities or tools and verify early recoverable rejection."
+      ],
+      "acceptance": "Route only to a model supporting the requested mode or explain the mismatch. Verify the scoped case on eligible fixtures.",
+      "verification": "Try a provider profile without required modalities or tools and verify early recoverable rejection.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-COST",
+        "SRC-HMAIN",
+        "SRC-HRLS",
+        "SRC-HERMES",
+        "SRC-ORT",
+        "SRC-EFEATURE"
+      ],
+      "finding_ids": [
+        "F07-04",
+        "F08-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Approved provider and supported capability matrix remain open.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-007",
+      "title": "Cost/quota limits exist before autonomous loops",
+      "description": "Propagate a deadline, iteration and cost ceiling to children and stop dispatch when exhausted.",
+      "domain": "runtime",
+      "subsystem": "resource and cost limits",
+      "behavior": "Propagate a deadline, iteration and cost ceiling to children and stop dispatch when exhausted.",
+      "rationale": "Relevant evidence covers capabilities, context and cost have separate limits, bound runs explicitly and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "provider",
+        "agent-run",
+        "budget",
+        "delegation"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Exhaust a fake budget via a delegate and verify bounded retries and a visible limit reason."
+      ],
+      "acceptance": "Propagate a deadline, iteration and cost ceiling to children and stop dispatch when exhausted. Verify the scoped case on eligible fixtures.",
+      "verification": "Exhaust a fake budget via a delegate and verify bounded retries and a visible limit reason.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-COST",
+        "SRC-HMAIN"
+      ],
+      "finding_ids": [
+        "F07-04",
+        "F08-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Approved numerical budgets and recurring paid cost remain founder decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-008",
+      "title": "Tool results are untrusted input",
+      "description": "Preserve origin and keep tool text at the trust level of its source.",
+      "domain": "security",
+      "subsystem": "untrusted tool content",
+      "behavior": "Preserve origin and keep tool text at the trust level of its source.",
+      "rationale": "Relevant evidence covers user correction before consequential commitment, constrain authority at the effect boundary, keep recalled material at its original trust level and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "agent-run",
+        "trust-boundary",
+        "connector",
+        "memory"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-007",
+        "SEC-001"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "Feed harmless untrusted markers through an isolated tool fixture and verify unchanged authority and effects."
+      ],
+      "acceptance": "Preserve origin and keep tool text at the trust level of its source. Verify the scoped case on eligible fixtures.",
+      "verification": "Feed harmless untrusted markers through an isolated tool fixture and verify unchanged authority and effects.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-OWLLM",
+        "SRC-EVAL",
+        "SRC-OWAG",
+        "SRC-ASVS",
+        "SRC-DOJO"
+      ],
+      "finding_ids": [
+        "F07-05",
+        "F15-01",
+        "F10-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-12 and architecture authorization separate evidence and privilege.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "RUNTIME-001",
+      "title": "Pinned compatibility",
+      "description": "Qualify exact SDK, worker, gateway, host, image, model and harness versions proposed for integration.",
+      "domain": "runtime",
+      "subsystem": "pinned compatibility",
+      "behavior": "Qualify exact SDK, worker, gateway, host, image, model and harness versions proposed for integration.",
+      "rationale": "Relevant evidence covers separate the integration facade from core ownership, recheck plugin and persistence behavior on upgrade, a released cli is only one member of the stack and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "dependency",
+        "runtime-version",
+        "sandbox-policy",
+        "provider"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-006",
+        "RUNTIME-005"
+      ],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Inventory and verify supported combinations and the failure message for an unavailable or incompatible local component."
+      ],
+      "acceptance": "Qualify exact SDK, worker, gateway, host, image, model and harness versions proposed for integration. Verify the scoped case on eligible fixtures.",
+      "verification": "Inventory and verify supported combinations and the failure message for an unavailable or incompatible local component.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-HERMES",
+        "SRC-HMAIN",
+        "SRC-HRLS",
+        "SRC-ORT",
+        "SRC-EFEATURE",
+        "SRC-NEMO",
+        "SRC-NRLS",
+        "SRC-OSLOCK",
+        "SRC-OSPIN",
+        "SRC-OSREL"
+      ],
+      "finding_ids": [
+        "F08-01",
+        "F08-04",
+        "F09-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "RUNTIME-002",
+      "title": "Bounded worker and callbacks",
+      "description": "Bind callbacks to a run and cap per-worker process and time budgets, carrying limits to children.",
+      "domain": "runtime",
+      "subsystem": "bounded worker and callbacks",
+      "behavior": "Bind callbacks to a run and cap per-worker process and time budgets, carrying limits to children.",
+      "rationale": "Relevant evidence covers interrupt streaming and delegated work, bound runs explicitly, treat cancellation callbacks as versioned interfaces and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "agent-run",
+        "cancel",
+        "delegation",
+        "resource-limit"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-002",
+        "AI-007"
+      ],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Interleave mock children, end one and verify only the active allowed run can accept effects."
+      ],
+      "acceptance": "Bind callbacks to a run and cap per-worker process and time budgets, carrying limits to children. Verify the scoped case on eligible fixtures.",
+      "verification": "Interleave mock children, end one and verify only the active allowed run can accept effects.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-EVAL",
+        "SRC-HERMES",
+        "SRC-HMAIN",
+        "SRC-HISS",
+        "SRC-HTEST"
+      ],
+      "finding_ids": [
+        "F07-02",
+        "F08-02",
+        "F08-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-08, WF-NFR-09 and architecture's supervised worker scope.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "RUNTIME-003",
+      "title": "Effective sandbox policy",
+      "description": "Assign ownership for process, storage, egress and inference decisions and qualify policy revision and scope.",
+      "domain": "runtime",
+      "subsystem": "effective sandbox policy",
+      "behavior": "Assign ownership for process, storage, egress and inference decisions and qualify policy revision and scope.",
+      "rationale": "Relevant evidence covers changing policy has lifecycle implications, the harness cannot authorize wayfinder actions and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "sandbox-policy",
+        "trust-boundary",
+        "runtime-version",
+        "child-process"
+      ],
+      "depends_on": [
+        "SEC-001"
+      ],
+      "related": [
+        "DESK-018"
+      ],
+      "platform_versions": [
+        "OpenShell v0.1.11, NemoClaw v0.1.0 snapshots; no project pin"
+      ],
+      "failure_scenarios": [
+        "Use harmless granted/denied artifacts, observe policy identity and teardown, and verify denial with unavailable enforcement."
+      ],
+      "acceptance": "Assign ownership for process, storage, egress and inference decisions and qualify policy revision and scope. Verify the scoped case on eligible fixtures.",
+      "verification": "Use harmless granted/denied artifacts, observe policy identity and teardown, and verify denial with unavailable enforcement.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OSPOL",
+        "SRC-OSPIN",
+        "SRC-NBUL",
+        "SRC-NEMOINF",
+        "SRC-OWLLM"
+      ],
+      "finding_ids": [
+        "F09-02",
+        "F09-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "RUNTIME-004",
+      "title": "Tool schema and structured output",
+      "description": "Validate typed model-to-tool arguments and distinguish a provider response from committed results.",
+      "domain": "runtime",
+      "subsystem": "tool schema and structured output",
+      "behavior": "Validate typed model-to-tool arguments and distinguish a provider response from committed results.",
+      "rationale": "Relevant evidence covers capabilities, context and cost have separate limits, separate the integration facade from core ownership and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "agent-run",
+        "provider",
+        "connector",
+        "tool-schema"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-006",
+        "AI-008"
+      ],
+      "platform_versions": [
+        "Hermes v0.23.6 research snapshot; no project pin"
+      ],
+      "failure_scenarios": [
+        "Send malformed or out-of-scope structured output and verify no dispatch."
+      ],
+      "acceptance": "Validate typed model-to-tool arguments and distinguish a provider response from committed results. Verify the scoped case on eligible fixtures.",
+      "verification": "Send malformed or out-of-scope structured output and verify no dispatch.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-COST",
+        "SRC-HMAIN",
+        "SRC-HERMES"
+      ],
+      "finding_ids": [
+        "F07-04",
+        "F08-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "RUNTIME-005",
+      "title": "Verified upgrade and reconnect",
+      "description": "Verify service identity and active policy after upgrade or reconnect. Preserve a viable separately configured deployment if approved.",
+      "domain": "runtime",
+      "subsystem": "verified upgrade and reconnect",
+      "behavior": "Verify service identity and active policy after upgrade or reconnect. Preserve a viable separately configured deployment if approved.",
+      "rationale": "Relevant evidence covers upgrade and recovery depend on the deployed generation and the repository boundary documented there.",
+      "applies_when": "A worker, provider, sandbox or tool route is included in the approved task.",
+      "does_not_apply_when": "Local UI-only work without supervised execution.",
+      "triggers": [
+        "runtime-version",
+        "sandbox-policy",
+        "dependency",
+        "update-rollback"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-016",
+        "SEC-004"
+      ],
+      "platform_versions": [
+        "OpenShell v0.1.11, NemoClaw v0.1.0 snapshots; no project pin"
+      ],
+      "failure_scenarios": [
+        "Use two isolated test identities and record refusal for unverified service and recovery after legitimate restart."
+      ],
+      "acceptance": "Verify service identity and active policy after upgrade or reconnect. Preserve a viable separately configured deployment if approved. Verify the scoped case on eligible fixtures.",
+      "verification": "Use two isolated test identities and record refusal for unverified service and recovery after legitimate restart.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OSREL",
+        "SRC-NEMOMIG",
+        "SRC-NEMOV0"
+      ],
+      "finding_ids": [
+        "F09-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-runtime-integration"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "SEC-001",
+      "title": "Effect-bound authorization",
+      "description": "Recheck principal, workspace, resource, effect, expiry and approved parameters at dispatch.",
+      "domain": "security",
+      "subsystem": "effect-bound authorization",
+      "behavior": "Recheck principal, workspace, resource, effect, expiry and approved parameters at dispatch.",
+      "rationale": "Relevant evidence covers user correction before consequential commitment, the harness cannot authorize wayfinder actions, constrain authority at the effect boundary and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "permission-scope",
+        "connector",
+        "artifact-export",
+        "trust-boundary",
+        "child-process"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-018",
+        "AI-008"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "Change one parameter, use a stale grant and switch workspace in benign fixtures. Observe receipt denial and no effect."
+      ],
+      "acceptance": "Recheck principal, workspace, resource, effect, expiry and approved parameters at dispatch. Verify the scoped case on eligible fixtures.",
+      "verification": "Change one parameter, use a stale grant and switch workspace in benign fixtures. Observe receipt denial and no effect.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-OWLLM",
+        "SRC-EVAL",
+        "SRC-NEMOINF",
+        "SRC-OSPOL",
+        "SRC-OWAG",
+        "SRC-ASVS"
+      ],
+      "finding_ids": [
+        "F07-05",
+        "F09-03",
+        "F15-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "ARCHITECTURE.md B01–B07 and WF-NFR-01.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "SEC-002",
+      "title": "Credential and audit minimization",
+      "description": "Allowlist audit attributes and filter secrets before persistence or export.",
+      "domain": "security",
+      "subsystem": "credential and audit minimization",
+      "behavior": "Allowlist audit attributes and filter secrets before persistence or export.",
+      "rationale": "Relevant evidence covers refresh and storage bind to account and workspace, minimize data before logging or export, keep traces useful at a privacy boundary and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "credential",
+        "privacy",
+        "telemetry",
+        "connector",
+        "memory-ingestion"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-008",
+        "CONN-002"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "Run synthetic sensitive markers through local traces and verify excluded bytes and retained decision IDs."
+      ],
+      "acceptance": "Allowlist audit attributes and filter secrets before persistence or export. Verify the scoped case on eligible fixtures.",
+      "verification": "Run synthetic sensitive markers through local traces and verify excluded bytes and retained decision IDs.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-BCP",
+        "SRC-DRAFT",
+        "SRC-ORIGIN",
+        "SRC-LOG",
+        "SRC-OTEL",
+        "SRC-OSEM"
+      ],
+      "finding_ids": [
+        "F12-02",
+        "F15-02",
+        "F16-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "SEC-003",
+      "title": "Risk and control coverage",
+      "description": "Maintain scoped negative verification for PRD risks, roles and external effects.",
+      "domain": "security",
+      "subsystem": "risk and control coverage",
+      "behavior": "Maintain scoped negative verification for PRD risks, roles and external effects.",
+      "rationale": "Relevant evidence covers constrain authority at the effect boundary, record scope and evidence for every security claim and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "trust-boundary",
+        "privacy",
+        "release",
+        "security-test"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-001",
+        "QUALITY-003"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "For each changed boundary record actor, denied case, effect count, residual risk and verification owner."
+      ],
+      "acceptance": "Maintain scoped negative verification for PRD risks, roles and external effects. Verify the scoped case on eligible fixtures.",
+      "verification": "For each changed boundary record actor, denied case, effect count, residual risk and verification owner.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OWAG",
+        "SRC-OWLLM",
+        "SRC-ASVS",
+        "SRC-RMF",
+        "SRC-NISTGEN"
+      ],
+      "finding_ids": [
+        "F15-01",
+        "F15-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-01 and WF-NFR-12 define scoped launch checks.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "SEC-004",
+      "title": "Dependency advisory and runtime pins",
+      "description": "Match the actual compiled or hosted version to the relevant primary advisory and dependency chain.",
+      "domain": "security",
+      "subsystem": "dependency advisory and runtime pins",
+      "behavior": "Match the actual compiled or hosted version to the relevant primary advisory and dependency chain.",
+      "rationale": "Relevant evidence covers provenance and maintenance need independent evidence, trace dependencies, licenses and build provenance and the repository boundary documented there.",
+      "applies_when": "The change crosses a trust or privacy boundary or changes security evidence.",
+      "does_not_apply_when": "No identity, resource authority, data handling or supply-chain impact.",
+      "triggers": [
+        "dependency",
+        "sandbox-policy",
+        "runtime-version",
+        "supply-chain",
+        "release"
+      ],
+      "depends_on": [],
+      "related": [
+        "RUNTIME-001",
+        "DATA-001"
+      ],
+      "platform_versions": [
+        "Wayfinder trusted Rust policy surface and the affected operating system/runtime"
+      ],
+      "failure_scenarios": [
+        "Map the current dependency digest to vendor guidance and document policy-controlled remediation before release."
+      ],
+      "acceptance": "Match the actual compiled or hosted version to the relevant primary advisory and dependency chain. Verify the scoped case on eligible fixtures.",
+      "verification": "Map the current dependency digest to vendor guidance and document policy-controlled remediation before release.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-SSDF",
+        "SRC-SLSA",
+        "SRC-NBUL",
+        "SRC-GITPIN",
+        "SRC-VDB",
+        "SRC-SPDX"
+      ],
+      "finding_ids": [
+        "F15-03",
+        "F17-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        ".github/workflows/wayfinder.yml",
+        "Iron Web 1.0/Dockerfile"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-security-and-privacy"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

@@ -1,0 +1,1080 @@
+{
+  "version": 1,
+  "task": "WF-24",
+  "requirements": [
+    {
+      "id": "DESK-017",
+      "title": "Data migrations are crash-safe and versioned",
+      "description": "Keep data readable and versioned across a supported migration or transactional failure.",
+      "domain": "data",
+      "subsystem": "schema migration",
+      "behavior": "Keep data readable and versioned across a supported migration or transactional failure.",
+      "rationale": "Relevant evidence covers test migrations from old, future and interrupted states and the repository boundary documented there.",
+      "applies_when": "A schema, persistent record, owner or restore boundary changes.",
+      "does_not_apply_when": "The change has no effect on state format, ownership, compatibility or restore.",
+      "triggers": [
+        "schema-migration",
+        "crash-recovery",
+        "data-store"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Exercise old schema, future schema, interrupted migration and reopen using disposable fixtures."
+      ],
+      "acceptance": "Keep data readable and versioned across a supported migration or transactional failure. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise old schema, future schema, interrupted migration and reopen using disposable fixtures.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-SQLTEST",
+        "SRC-BACKUP",
+        "SRC-BAAI"
+      ],
+      "finding_ids": [
+        "F14-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/storage.rs",
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-13 approved. Iron Web storage migrates through schema 3.",
+      "decision_refs": [
+        "database.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "AI-003",
+      "title": "Retry is not synonymous with “run again”",
+      "description": "Reuse a stable intent for an eligible repeat and reconcile unknown external effects before redelivery.",
+      "domain": "workflows",
+      "subsystem": "retry safety",
+      "behavior": "Reuse a stable intent for an eligible repeat and reconcile unknown external effects before redelivery.",
+      "rationale": "Relevant evidence covers recover a lost acknowledgment without duplicating the effect, bound retries and reconnects and the repository boundary documented there.",
+      "applies_when": "A durable or potentially consequential job is scheduled, resumed or dispatched.",
+      "does_not_apply_when": "The operation is a purely local transient UI interaction.",
+      "triggers": [
+        "retry",
+        "connector",
+        "workflow",
+        "scheduled-workflow"
+      ],
+      "depends_on": [],
+      "related": [
+        "FLOW-003",
+        "CONN-003"
+      ],
+      "platform_versions": [
+        "Planned Rust core and workflow service; provider-specific contracts"
+      ],
+      "failure_scenarios": [
+        "Drop a benign fake receipt after acceptance and confirm one external effect after restart."
+      ],
+      "acceptance": "Reuse a stable intent for an eligible repeat and reconcile unknown external effects before redelivery. Verify the scoped case on eligible fixtures.",
+      "verification": "Drop a benign fake receipt after acceptance and confirm one external effect after restart.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-HTTP",
+        "SRC-AWSID",
+        "SRC-TEMP",
+        "SRC-RETRY"
+      ],
+      "finding_ids": [
+        "F11-01",
+        "F16-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-03 and architecture C05/C06 cover duplicate and uncertain effects.",
+      "decision_refs": [
+        "database.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-001",
+      "title": "Every memory has provenance",
+      "description": "Attach source identity and scope to recalled evidence through consumption.",
+      "domain": "memory",
+      "subsystem": "source provenance",
+      "behavior": "Attach source identity and scope to recalled evidence through consumption.",
+      "rationale": "Relevant evidence covers bind provenance and scope through consumption and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-ingestion",
+        "artifact-import"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Trace a synthetic item from storage and retrieval to an acknowledged packet and source reference."
+      ],
+      "acceptance": "Attach source identity and scope to recalled evidence through consumption. Verify the scoped case on eligible fixtures.",
+      "verification": "Trace a synthetic item from storage and retrieval to an acknowledged packet and source reference.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-MEMGPT"
+      ],
+      "finding_ids": [
+        "F10-02"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/storage.rs",
+        "Iron Web 1.0/src/retrieval.rs",
+        "Iron Web 1.0/src/context.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "Architecture Part 4 makes source traceability an application concern; Iron Web retains source context.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-002",
+      "title": "Scope is enforced before retrieval",
+      "description": "Apply workspace restrictions before retrieval and at context use.",
+      "domain": "memory",
+      "subsystem": "workspace scoping",
+      "behavior": "Apply workspace restrictions before retrieval and at context use.",
+      "rationale": "Relevant evidence covers bind provenance and scope through consumption, keep state ownership and contracts explicit and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-scope",
+        "workspace",
+        "trust-boundary"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-005",
+        "DATA-003"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Index matching keys in two disposable workspaces and verify zero cross-scope hits throughout the selected API."
+      ],
+      "acceptance": "Apply workspace restrictions before retrieval and at context use. Verify the scoped case on eligible fixtures.",
+      "verification": "Index matching keys in two disposable workspaces and verify zero cross-scope hits throughout the selected API.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-MEMGPT",
+        "SRC-ADR",
+        "SRC-AWSID",
+        "SRC-APPSEC"
+      ],
+      "finding_ids": [
+        "F10-02",
+        "F14-04"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/retrieval.rs",
+        "Iron Web 1.0/src/context.rs",
+        "Iron Web 1.0/src/paths.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-02 requires scoped memory, files and indexes; Iron Web has scoped tests.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-003",
+      "title": "Updates do not silently erase history",
+      "description": "Keep superseded claims and contradiction context according to retention policy.",
+      "domain": "memory",
+      "subsystem": "correction lineage",
+      "behavior": "Keep superseded claims and contradiction context according to retention policy.",
+      "rationale": "Relevant evidence covers track valid time, record time and correction and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-correction",
+        "schema-migration"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Correct X to Y and query prior and current versions, including two simultaneous edits."
+      ],
+      "acceptance": "Keep superseded claims and contradiction context according to retention policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Correct X to Y and query prior and current versions, including two simultaneous edits.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-GENER",
+        "SRC-MEMGPT"
+      ],
+      "finding_ids": [
+        "F10-04"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/graph.rs",
+        "Iron Web 1.0/src/storage.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "Architecture Part 4 and Iron Web versioned claim paths support correction history.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-004",
+      "title": "Temporal reasoning is first-class",
+      "description": "Resolve a historical claim for the requested time and preserve its valid/record distinction.",
+      "domain": "memory",
+      "subsystem": "valid time",
+      "behavior": "Resolve a historical claim for the requested time and preserve its valid/record distinction.",
+      "rationale": "Relevant evidence covers track valid time, record time and correction and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-correction",
+        "evaluation"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Compare an as-of request before and after a corrected date with out-of-order ingestion."
+      ],
+      "acceptance": "Resolve a historical claim for the requested time and preserve its valid/record distinction. Verify the scoped case on eligible fixtures.",
+      "verification": "Compare an as-of request before and after a corrected date with out-of-order ingestion.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-GENER",
+        "SRC-MEMGPT"
+      ],
+      "finding_ids": [
+        "F10-04"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/graph.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "Wayfinder PRD temporal memory requirements and implemented graph history.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-005",
+      "title": "Deletion is semantic and physical where policy requires",
+      "description": "Revoke a source transactionally and carry the approved deletion scope to all derived copies.",
+      "domain": "memory",
+      "subsystem": "revocation and retention",
+      "behavior": "Revoke a source transactionally and carry the approved deletion scope to all derived copies.",
+      "rationale": "Relevant evidence covers logical revocation and physical erasure have different evidence and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-deletion",
+        "backup-restore",
+        "privacy"
+      ],
+      "depends_on": [],
+      "related": [
+        "DATA-002",
+        "MEM-007"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Capture a synthetic marker, revoke and check immediate search/receipt denial and expected restore retention."
+      ],
+      "acceptance": "Revoke a source transactionally and carry the approved deletion scope to all derived copies. Verify the scoped case on eligible fixtures.",
+      "verification": "Capture a synthetic marker, revoke and check immediate search/receipt denial and expected restore retention.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-NORM",
+        "SRC-FTS",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F10-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/paths.rs",
+        "Iron Web 1.0/src/storage.rs",
+        "Iron Web 1.0/src/context.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Iron Web logical revocation exists. Users' physical retention policy and backup behavior must be approved.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-006",
+      "title": "User can inspect and correct memory",
+      "description": "Present source references and update/invalidate derived state after an authorized correction.",
+      "domain": "memory",
+      "subsystem": "inspection and correction",
+      "behavior": "Present source references and update/invalidate derived state after an authorized correction.",
+      "rationale": "Relevant evidence covers track valid time, record time and correction, separate artifact revisions, working copies and exports and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-correction",
+        "assistant-state"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Exercise an ordinary corrected fact, inspect source/revision and verify recreated embedding/rank checks."
+      ],
+      "acceptance": "Present source references and update/invalidate derived state after an authorized correction. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise an ordinary corrected fact, inspect source/revision and verify recreated embedding/rank checks.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-GENER",
+        "SRC-MEMGPT",
+        "SRC-REPLACE",
+        "SRC-HAI",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F10-04",
+        "F13-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/graph.rs",
+        "Iron Web 1.0/src/retrieval.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Standalone correction/history commands exist, with future product control and derived-index coordination.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-007",
+      "title": "Untrusted content cannot become privileged instruction merely because remembered",
+      "description": "Keep retrieved untrusted text in evidence context with provenance and no privilege promotion.",
+      "domain": "memory",
+      "subsystem": "inert recalled instructions",
+      "behavior": "Keep retrieved untrusted text in evidence context with provenance and no privilege promotion.",
+      "rationale": "Relevant evidence covers keep recalled material at its original trust level, constrain authority at the effect boundary and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-ingestion",
+        "trust-boundary",
+        "agent-run"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Use harmless instruction-like markers as ordinary text and compare before/after authorization."
+      ],
+      "acceptance": "Keep retrieved untrusted text in evidence context with provenance and no privilege promotion. Verify the scoped case on eligible fixtures.",
+      "verification": "Use harmless instruction-like markers as ordinary text and compare before/after authorization.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-DOJO",
+        "SRC-OWAG",
+        "SRC-OWLLM",
+        "SRC-ASVS"
+      ],
+      "finding_ids": [
+        "F10-05",
+        "F15-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "Architecture Part 4 and WF-NFR-12 maintain trust boundaries.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-008",
+      "title": "Sensitive-memory policy exists",
+      "description": "Apply approved prohibited classes before indexing and avoid retention of secrets in semantic scope.",
+      "domain": "memory",
+      "subsystem": "sensitive filtering",
+      "behavior": "Apply approved prohibited classes before indexing and avoid retention of secrets in semantic scope.",
+      "rationale": "Relevant evidence covers keep recalled material at its original trust level, minimize data before logging or export and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-ingestion",
+        "credential",
+        "privacy"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Use synthetic token-shaped values and verify rejection, redacted logs and absence from embedding input."
+      ],
+      "acceptance": "Apply approved prohibited classes before indexing and avoid retention of secrets in semantic scope. Verify the scoped case on eligible fixtures.",
+      "verification": "Use synthetic token-shaped values and verify rejection, redacted logs and absence from embedding input.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-DOJO",
+        "SRC-OWAG",
+        "SRC-LOG",
+        "SRC-OTEL",
+        "SRC-ORIGIN"
+      ],
+      "finding_ids": [
+        "F10-05",
+        "F15-02"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Sensitive-data policy, authorized exceptions and filtering must be specified.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-009",
+      "title": "Memory has regression evaluation",
+      "description": "Measure retrieval, answer correctness, scope, time, deletion and abstention independently.",
+      "domain": "memory",
+      "subsystem": "longitudinal evaluation",
+      "behavior": "Measure retrieval, answer correctness, scope, time, deletion and abstention independently.",
+      "rationale": "Relevant evidence covers benchmark retrieval and answers separately, keep recalled material at its original trust level and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "embedding-model",
+        "evaluation"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-010",
+        "QUALITY-002"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Repeat a seeded synthetic fixture and publish denominator, version, Recall@k and separate answer grades."
+      ],
+      "acceptance": "Measure retrieval, answer correctness, scope, time, deletion and abstention independently. Verify the scoped case on eligible fixtures.",
+      "verification": "Repeat a seeded synthetic fixture and publish denominator, version, Recall@k and separate answer grades.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-LOCO",
+        "SRC-LONG",
+        "SRC-DOJO",
+        "SRC-OWAG"
+      ],
+      "finding_ids": [
+        "F10-01",
+        "F10-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/evaluation.rs",
+        "Iron Web 1.0/BENCHMARKS.md"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "The repo reports evidence retrieval only. End-to-end answer and privacy evaluations are proposed.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "MEM-010",
+      "title": "Retrieval can abstain",
+      "description": "Return explicit uncertainty when retrieved evidence is insufficient or contradictory.",
+      "domain": "memory",
+      "subsystem": "abstention",
+      "behavior": "Return explicit uncertainty when retrieved evidence is insufficient or contradictory.",
+      "rationale": "Relevant evidence covers calibrate abstention on local data and the repository boundary documented there.",
+      "applies_when": "A source, embedding, claim, scope, context packet or retention path changes.",
+      "does_not_apply_when": "Session cosmetic behavior with no memory read, write or derived representation.",
+      "triggers": [
+        "memory",
+        "memory-retrieval",
+        "model-context",
+        "evaluation"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Use known, absent and contradictory fixtures and report precision/coverage with abstentions retained."
+      ],
+      "acceptance": "Return explicit uncertainty when retrieved evidence is insufficient or contradictory. Verify the scoped case on eligible fixtures.",
+      "verification": "Use known, absent and contradictory fixtures and report precision/coverage with abstentions retained.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-BAAI",
+        "SRC-LONG"
+      ],
+      "finding_ids": [
+        "F10-06"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Calibrate around approved user experience and scope.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-memory-integrity"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DATA-001",
+      "title": "SQLite version and journal qualification",
+      "description": "Determine actual bundled version, journal mode and connection topology before choosing SQLite security or recovery changes.",
+      "domain": "data",
+      "subsystem": "SQLite version and journal qualification",
+      "behavior": "Determine actual bundled version, journal mode and connection topology before choosing SQLite security or recovery changes.",
+      "rationale": "Relevant evidence covers assess the bundled sqlite version and actual journal mode together and the repository boundary documented there.",
+      "applies_when": "A schema, persistent record, owner or restore boundary changes.",
+      "does_not_apply_when": "The change has no effect on state format, ownership, compatibility or restore.",
+      "triggers": [
+        "data-store",
+        "dependency",
+        "schema-migration",
+        "memory",
+        "backup-restore"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-017",
+        "SEC-004"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "On isolated data record sqlite_version(), journal_mode and supported-fix status alongside code and lock inspection."
+      ],
+      "acceptance": "Determine actual bundled version, journal mode and connection topology before choosing SQLite security or recovery changes. Verify the scoped case on eligible fixtures.",
+      "verification": "On isolated data record sqlite_version(), journal_mode and supported-fix status alongside code and lock inspection.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-SQLHDR",
+        "SRC-WAL",
+        "SRC-RSQL"
+      ],
+      "finding_ids": [
+        "F14-01"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [
+        "Iron Web 1.0/src/storage.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "database.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DATA-002",
+      "title": "Coherent backup and restore",
+      "description": "Snapshot the approved state boundary and qualify restoration across app, DB and assets.",
+      "domain": "data",
+      "subsystem": "coherent backup and restore",
+      "behavior": "Snapshot the approved state boundary and qualify restoration across app, DB and assets.",
+      "rationale": "Relevant evidence covers a consistent backup needs a tested restore and the repository boundary documented there.",
+      "applies_when": "A schema, persistent record, owner or restore boundary changes.",
+      "does_not_apply_when": "The change has no effect on state format, ownership, compatibility or restore.",
+      "triggers": [
+        "backup-restore",
+        "schema-migration",
+        "memory-deletion",
+        "update-rollback"
+      ],
+      "depends_on": [
+        "DESK-017"
+      ],
+      "related": [
+        "DESK-016",
+        "MEM-005"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Restore disposable old/new data and verify schema, memory scope, hashes, artifact links and credential re-entry."
+      ],
+      "acceptance": "Snapshot the approved state boundary and qualify restoration across app, DB and assets. Verify the scoped case on eligible fixtures.",
+      "verification": "Restore disposable old/new data and verify schema, memory scope, hashes, artifact links and credential re-entry.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-BACKUP",
+        "SRC-WAL",
+        "SRC-POST"
+      ],
+      "finding_ids": [
+        "F14-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-13 and architecture Part 10.",
+      "decision_refs": [
+        "database.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DATA-003",
+      "title": "Single source and revision ownership",
+      "description": "Define which core, worker, provider and renderer can report or change each durable fact.",
+      "domain": "data",
+      "subsystem": "single source and revision ownership",
+      "behavior": "Define which core, worker, provider and renderer can report or change each durable fact.",
+      "rationale": "Relevant evidence covers bind provenance and scope through consumption, keep state ownership and contracts explicit and the repository boundary documented there.",
+      "applies_when": "A schema, persistent record, owner or restore boundary changes.",
+      "does_not_apply_when": "The change has no effect on state format, ownership, compatibility or restore.",
+      "triggers": [
+        "app-data-owner",
+        "workspaces",
+        "data-store",
+        "trust-boundary"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-001",
+        "MEM-002"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Trace a stale-workspace command and a concurrent writer; verify revisions, actor and authority before write."
+      ],
+      "acceptance": "Define which core, worker, provider and renderer can report or change each durable fact. Verify the scoped case on eligible fixtures.",
+      "verification": "Trace a stale-workspace command and a concurrent writer; verify revisions, actor and authority before write.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-MEMGPT",
+        "SRC-ADR",
+        "SRC-AWSID",
+        "SRC-APPSEC"
+      ],
+      "finding_ids": [
+        "F10-02",
+        "F14-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "Architecture A13 and Parts 2–4.",
+      "decision_refs": [
+        "database.md"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DATA-004",
+      "title": "Derived data and stale caches",
+      "description": "Version derived views and indexes so conversion can be resumed or rebuilt from governed originals.",
+      "domain": "data",
+      "subsystem": "derived data and stale caches",
+      "behavior": "Version derived views and indexes so conversion can be resumed or rebuilt from governed originals.",
+      "rationale": "Relevant evidence covers track valid time, record time and correction, test migrations from old, future and interrupted states and the repository boundary documented there.",
+      "applies_when": "A schema, persistent record, owner or restore boundary changes.",
+      "does_not_apply_when": "The change has no effect on state format, ownership, compatibility or restore.",
+      "triggers": [
+        "data-store",
+        "memory",
+        "schema-migration",
+        "embedding-model"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-003",
+        "DESK-017"
+      ],
+      "platform_versions": [
+        "Iron Web 1.0.0 / rusqlite 0.32.1 as checked; future memory gateway separately"
+      ],
+      "failure_scenarios": [
+        "Replace the model metadata in a disposable fixture, fail reindex, then retry and verify no mixed profile is queried."
+      ],
+      "acceptance": "Version derived views and indexes so conversion can be resumed or rebuilt from governed originals. Verify the scoped case on eligible fixtures.",
+      "verification": "Replace the model metadata in a disposable fixture, fail reindex, then retry and verify no mixed profile is queried.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-GENER",
+        "SRC-MEMGPT",
+        "SRC-SQLTEST",
+        "SRC-BACKUP",
+        "SRC-BAAI"
+      ],
+      "finding_ids": [
+        "F10-04",
+        "F14-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/storage.rs",
+        "Iron Web 1.0/src/embedding.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "database.md"
+      ],
+      "skill_ids": [
+        "wayfinder-architecture-and-data"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "FLOW-001",
+      "title": "Timezone, recurrence and wake",
+      "description": "Define recurrence, named time zone, DST gap/fold, wake-up and missed-run policy.",
+      "domain": "workflows",
+      "subsystem": "timezone, recurrence and wake",
+      "behavior": "Define recurrence, named time zone, DST gap/fold, wake-up and missed-run policy.",
+      "rationale": "Relevant evidence covers specify clock and schedule semantics and the repository boundary documented there.",
+      "applies_when": "A durable or potentially consequential job is scheduled, resumed or dispatched.",
+      "does_not_apply_when": "The operation is a purely local transient UI interaction.",
+      "triggers": [
+        "scheduled-workflow",
+        "sleep-resume",
+        "workflow"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-011",
+        "AI-003"
+      ],
+      "platform_versions": [
+        "Planned Rust core and workflow service; provider-specific contracts"
+      ],
+      "failure_scenarios": [
+        "Exercise spring-forward gap, fall-back fold and offline catch-up against the agreed occurrence semantics."
+      ],
+      "acceptance": "Define recurrence, named time zone, DST gap/fold, wake-up and missed-run policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise spring-forward gap, fall-back fold and offline catch-up against the agreed occurrence semantics.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-DST",
+        "SRC-SCHED"
+      ],
+      "finding_ids": [
+        "F11-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "database.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "FLOW-002",
+      "title": "Bounded queue and revision",
+      "description": "Bind runs to published revisions and enforce the documented five pending slots per automation.",
+      "domain": "workflows",
+      "subsystem": "bounded queue and revision",
+      "behavior": "Bind runs to published revisions and enforce the documented five pending slots per automation.",
+      "rationale": "Relevant evidence covers pin a version and bound a queue and the repository boundary documented there.",
+      "applies_when": "A durable or potentially consequential job is scheduled, resumed or dispatched.",
+      "does_not_apply_when": "The operation is a purely local transient UI interaction.",
+      "triggers": [
+        "scheduled-workflow",
+        "workflow",
+        "resource-limit",
+        "concurrency"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-001",
+        "FLOW-001"
+      ],
+      "platform_versions": [
+        "Planned Rust core and workflow service; provider-specific contracts"
+      ],
+      "failure_scenarios": [
+        "Queue five and offer a sixth. Confirm grandfathered in-flight revision and explicit overflow outcome."
+      ],
+      "acceptance": "Bind runs to published revisions and enforce the documented five pending slots per automation. Verify the scoped case on eligible fixtures.",
+      "verification": "Queue five and offer a sixth. Confirm grandfathered in-flight revision and explicit overflow outcome.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-SCHED",
+        "SRC-TEMP"
+      ],
+      "finding_ids": [
+        "F11-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "database.md records five pending slots and published revision identity.",
+      "decision_refs": [
+        "database.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "FLOW-003",
+      "title": "Partial, cancelled and compensated runs",
+      "description": "Distinguish interrupted, failed, committed and uncertain steps. Treat compensation as a separately approved effect.",
+      "domain": "workflows",
+      "subsystem": "partial, cancelled and compensated runs",
+      "behavior": "Distinguish interrupted, failed, committed and uncertain steps. Treat compensation as a separately approved effect.",
+      "rationale": "Relevant evidence covers cancellation, timeout and compensation have separate outcomes and the repository boundary documented there.",
+      "applies_when": "A durable or potentially consequential job is scheduled, resumed or dispatched.",
+      "does_not_apply_when": "The operation is a purely local transient UI interaction.",
+      "triggers": [
+        "workflow",
+        "retry",
+        "cancel",
+        "external-effect",
+        "crash-recovery"
+      ],
+      "depends_on": [
+        "AI-003"
+      ],
+      "related": [
+        "AI-002"
+      ],
+      "platform_versions": [
+        "Planned Rust core and workflow service; provider-specific contracts"
+      ],
+      "failure_scenarios": [
+        "Recover a mock workflow with a saved draft and unknown effect, then reconcile without duplicating or silently undoing it."
+      ],
+      "acceptance": "Distinguish interrupted, failed, committed and uncertain steps. Treat compensation as a separately approved effect. Verify the scoped case on eligible fixtures.",
+      "verification": "Recover a mock workflow with a saved draft and unknown effect, then reconcile without duplicating or silently undoing it.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-TEMP",
+        "SRC-RETRY",
+        "SRC-AWSID"
+      ],
+      "finding_ids": [
+        "F11-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "Architecture C05/C06 and WF-NFR-03/WF-NFR-07.",
+      "decision_refs": [
+        "database.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

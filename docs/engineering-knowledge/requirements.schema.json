@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wayfinder engineering requirements",
+  "type": "object",
+  "required": [
+    "version",
+    "task",
+    "requirements"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "task": {
+      "type": "string",
+      "pattern": "^WF-2[2-6]$"
+    },
+    "requirements": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "domain",
+          "subsystem",
+          "behavior",
+          "rationale",
+          "applies_when",
+          "does_not_apply_when",
+          "triggers",
+          "depends_on",
+          "related",
+          "platform_versions",
+          "failure_scenarios",
+          "acceptance",
+          "verification",
+          "priority",
+          "risk",
+          "source_ids",
+          "finding_ids",
+          "implementation_status",
+          "implementation_paths",
+          "test_status",
+          "test_paths",
+          "decision_authority",
+          "approval_status",
+          "approval_basis",
+          "decision_refs",
+          "skill_ids",
+          "last_reviewed"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Z][A-Z0-9]+-[0-9]{3}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 4
+          },
+          "description": {
+            "type": "string",
+            "minLength": 4
+          },
+          "domain": {
+            "type": "string",
+            "enum": [
+              "desktop",
+              "human-ai",
+              "runtime",
+              "security",
+              "memory",
+              "workflows",
+              "data",
+              "connections",
+              "artifacts",
+              "operations",
+              "delivery",
+              "quality"
+            ]
+          },
+          "subsystem": {
+            "type": "string",
+            "minLength": 3
+          },
+          "behavior": {
+            "type": "string",
+            "minLength": 10
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 10
+          },
+          "applies_when": {
+            "type": "string",
+            "minLength": 4
+          },
+          "does_not_apply_when": {
+            "type": "string",
+            "minLength": 4
+          },
+          "triggers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "depends_on": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "related": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "platform_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "failure_scenarios": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          },
+          "acceptance": {
+            "type": "string",
+            "minLength": 10
+          },
+          "verification": {
+            "type": "string",
+            "minLength": 10
+          },
+          "priority": {
+            "type": "string",
+            "enum": [
+              "P0",
+              "P1",
+              "P2"
+            ]
+          },
+          "risk": {
+            "type": "string",
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ]
+          },
+          "source_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^SRC-[A-Z0-9]+$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^F[0-9]{2}-[0-9]{2}$"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "implementation_status": {
+            "type": "string",
+            "enum": [
+              "IMPLEMENTED",
+              "PARTIAL",
+              "MISSING",
+              "PLANNED",
+              "UNKNOWN",
+              "NOT_APPLICABLE",
+              "CONTRADICTION"
+            ]
+          },
+          "implementation_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "test_status": {
+            "type": "string",
+            "enum": [
+              "existing-check",
+              "proposed-check",
+              "unknown-check"
+            ]
+          },
+          "test_paths": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "decision_authority": {
+            "type": "string",
+            "enum": [
+              "mandatory-baseline",
+              "platform-conditional",
+              "feature-dependent",
+              "agentic-system",
+              "optional-improvement",
+              "founder-decision"
+            ]
+          },
+          "approval_status": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "standard-conditional",
+              "proposed",
+              "pending-founder",
+              "denied",
+              "superseded"
+            ]
+          },
+          "approval_basis": {
+            "type": "string",
+            "minLength": 10
+          },
+          "decision_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "skill_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "last_reviewed": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    }
+  }
+}

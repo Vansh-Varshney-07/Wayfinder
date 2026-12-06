@@ -1,0 +1,736 @@
+{
+  "version": 1,
+  "task": "WF-26",
+  "requirements": [
+    {
+      "id": "DESK-015",
+      "title": "Signed, verifiable updates",
+      "description": "Verify publisher identity, digest and release freshness prior to installation.",
+      "domain": "delivery",
+      "subsystem": "signed updates",
+      "behavior": "Verify publisher identity, digest and release freshness prior to installation.",
+      "rationale": "Relevant evidence covers installer and update authenticity are channel-specific, trace dependencies, licenses and build provenance and the repository boundary documented there.",
+      "applies_when": "An install, release, update, dependency or restore step for a supported target is in scope.",
+      "does_not_apply_when": "The work has no change to package content, dependency or delivery behavior.",
+      "triggers": [
+        "signed-update",
+        "installer",
+        "dependency",
+        "release"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Windows packaging channel pending; platform-conditional"
+      ],
+      "failure_scenarios": [
+        "Attempt to select a package with the wrong signer or stale metadata in a disposable environment."
+      ],
+      "acceptance": "Verify publisher identity, digest and release freshness prior to installation. Verify the scoped case on eligible fixtures.",
+      "verification": "Attempt to select a package with the wrong signer or stale metadata in a disposable environment.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-MSIGN",
+        "SRC-TUF",
+        "SRC-SLSA",
+        "SRC-GITPIN",
+        "SRC-SPDX",
+        "SRC-NBUL"
+      ],
+      "finding_ids": [
+        "F17-01",
+        "F17-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Applicable MSIX signing and selected channel dictate trust.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "DESK-016",
+      "title": "Define update rollback",
+      "description": "Recover a known-good application and compatible records after a failed update.",
+      "domain": "delivery",
+      "subsystem": "compatible rollback",
+      "behavior": "Recover a known-good application and compatible records after a failed update.",
+      "rationale": "Relevant evidence covers rollback requires compatible application and data and the repository boundary documented there.",
+      "applies_when": "An install, release, update, dependency or restore step for a supported target is in scope.",
+      "does_not_apply_when": "The work has no change to package content, dependency or delivery behavior.",
+      "triggers": [
+        "update-rollback",
+        "schema-migration",
+        "release"
+      ],
+      "depends_on": [
+        "DATA-002"
+      ],
+      "related": [],
+      "platform_versions": [
+        "Windows packaging channel pending; platform-conditional"
+      ],
+      "failure_scenarios": [
+        "Restore an old/new fixture pair, compare schema/data/links and reopen on the supported binary."
+      ],
+      "acceptance": "Recover a known-good application and compatible records after a failed update. Verify the scoped case on eligible fixtures.",
+      "verification": "Restore an old/new fixture pair, compare schema/data/links and reopen on the supported binary.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-MUPDATE",
+        "SRC-BACKUP",
+        "SRC-POST"
+      ],
+      "finding_ids": [
+        "F17-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "ARCHITECTURE.md Part 10 and WF-NFR-13 define app/data recovery expectations.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "OPS-001",
+      "title": "Measured responsiveness",
+      "description": "Establish reference Windows and workload measurements for startup, interaction, worker delay and idle/peak resource use.",
+      "domain": "operations",
+      "subsystem": "measured responsiveness",
+      "behavior": "Establish reference Windows and workload measurements for startup, interaction, worker delay and idle/peak resource use.",
+      "rationale": "Relevant evidence covers measure user-visible paths and resource pressure together and the repository boundary documented there.",
+      "applies_when": "The change can affect system performance, availability or observable operations.",
+      "does_not_apply_when": "A static edit with no runtime resource, failure or diagnostic impact.",
+      "triggers": [
+        "performance",
+        "resource-limit",
+        "new-window",
+        "embedding-model"
+      ],
+      "depends_on": [],
+      "related": [
+        "QUALITY-001"
+      ],
+      "platform_versions": [
+        "Windows release hardware and separate Linux/amd64 Iron Web container"
+      ],
+      "failure_scenarios": [
+        "Measure cold/warm p50/p95/p99 with a defined sample and record OS, GPU, memory, input and display details."
+      ],
+      "acceptance": "Establish reference Windows and workload measurements for startup, interaction, worker delay and idle/peak resource use. Verify the scoped case on eligible fixtures.",
+      "verification": "Measure cold/warm p50/p95/p99 with a defined sample and record OS, GPU, memory, input and display details.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-WPR",
+        "SRC-THREAT"
+      ],
+      "finding_ids": [
+        "F16-01"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-10 requires measured baseline; values are open.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "OPS-002",
+      "title": "Retry pressure and overload",
+      "description": "Bound retry time and attempts across orchestration and service layers with safe read/write distinction.",
+      "domain": "operations",
+      "subsystem": "retry pressure and overload",
+      "behavior": "Bound retry time and attempts across orchestration and service layers with safe read/write distinction.",
+      "rationale": "Relevant evidence covers bound retries and reconnects and the repository boundary documented there.",
+      "applies_when": "The change can affect system performance, availability or observable operations.",
+      "does_not_apply_when": "A static edit with no runtime resource, failure or diagnostic impact.",
+      "triggers": [
+        "retry",
+        "resource-limit",
+        "concurrency",
+        "connector",
+        "offline"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-003"
+      ],
+      "platform_versions": [
+        "Windows release hardware and separate Linux/amd64 Iron Web container"
+      ],
+      "failure_scenarios": [
+        "Under mock overload, record call count per layer, preserved cancellation and a stable intent after unknown outcome."
+      ],
+      "acceptance": "Bound retry time and attempts across orchestration and service layers with safe read/write distinction. Verify the scoped case on eligible fixtures.",
+      "verification": "Under mock overload, record call count per layer, preserved cancellation and a stable intent after unknown outcome.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-RETRY",
+        "SRC-AWSID",
+        "SRC-TEMP"
+      ],
+      "finding_ids": [
+        "F16-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "OPS-003",
+      "title": "Failure containment and recovery",
+      "description": "Contain worker, device and storage failures while protecting process ownership and compatible committed state.",
+      "domain": "operations",
+      "subsystem": "failure containment and recovery",
+      "behavior": "Contain worker, device and storage failures while protecting process ownership and compatible committed state.",
+      "rationale": "Relevant evidence covers recover from storage, worker and device failures and the repository boundary documented there.",
+      "applies_when": "The change can affect system performance, availability or observable operations.",
+      "does_not_apply_when": "A static edit with no runtime resource, failure or diagnostic impact.",
+      "triggers": [
+        "crash-recovery",
+        "concurrency",
+        "data-store",
+        "resource-limit"
+      ],
+      "depends_on": [],
+      "related": [
+        "DATA-002",
+        "FLOW-003"
+      ],
+      "platform_versions": [
+        "Windows release hardware and separate Linux/amd64 Iron Web container"
+      ],
+      "failure_scenarios": [
+        "Unavailability of a model, worker or writable state in isolated fixtures yields intelligible recovery after cleanup."
+      ],
+      "acceptance": "Contain worker, device and storage failures while protecting process ownership and compatible committed state. Verify the scoped case on eligible fixtures.",
+      "verification": "Unavailability of a model, worker or writable state in isolated fixtures yields intelligible recovery after cleanup.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-SQLTEST",
+        "SRC-POST",
+        "SRC-ORT"
+      ],
+      "finding_ids": [
+        "F16-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "Iron Web 1.0/src/storage.rs",
+        "Iron Web 1.0/Dockerfile"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "Iron Web 1.0/src/tests.rs"
+      ],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-07 and WF-NFR-08.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "OPS-004",
+      "title": "Telemetry and incident diagnosis",
+      "description": "Capture enough scoped identifiers for incident diagnosis and only approved attributes under a retention policy.",
+      "domain": "operations",
+      "subsystem": "telemetry and incident diagnosis",
+      "behavior": "Capture enough scoped identifiers for incident diagnosis and only approved attributes under a retention policy.",
+      "rationale": "Relevant evidence covers keep traces useful at a privacy boundary and the repository boundary documented there.",
+      "applies_when": "The change can affect system performance, availability or observable operations.",
+      "does_not_apply_when": "A static edit with no runtime resource, failure or diagnostic impact.",
+      "triggers": [
+        "telemetry",
+        "privacy",
+        "crash-recovery",
+        "release"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-002"
+      ],
+      "platform_versions": [
+        "Windows release hardware and separate Linux/amd64 Iron Web container"
+      ],
+      "failure_scenarios": [
+        "Trace a synthetic event across boundaries and check reconciliation, redaction and volume under offline buffering."
+      ],
+      "acceptance": "Capture enough scoped identifiers for incident diagnosis and only approved attributes under a retention policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Trace a synthetic event across boundaries and check reconciliation, redaction and volume under offline buffering.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OTEL",
+        "SRC-OSEM",
+        "SRC-LOG"
+      ],
+      "finding_ids": [
+        "F16-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-workflow-reliability"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "REL-001",
+      "title": "Install and update compatibility",
+      "description": "Qualify supported Windows builds, architecture, trusted package identity and prerequisites.",
+      "domain": "delivery",
+      "subsystem": "install and update compatibility",
+      "behavior": "Qualify supported Windows builds, architecture, trusted package identity and prerequisites.",
+      "rationale": "Relevant evidence covers installer and update authenticity are channel-specific, define cleanup, channel and recovery ownership and the repository boundary documented there.",
+      "applies_when": "An install, release, update, dependency or restore step for a supported target is in scope.",
+      "does_not_apply_when": "The work has no change to package content, dependency or delivery behavior.",
+      "triggers": [
+        "installer",
+        "release",
+        "update-rollback",
+        "dependency"
+      ],
+      "depends_on": [
+        "DESK-015"
+      ],
+      "related": [
+        "DESK-016"
+      ],
+      "platform_versions": [
+        "Windows packaging channel pending; platform-conditional"
+      ],
+      "failure_scenarios": [
+        "Exercise install, failure and reinstall as a standard user with a documented environment and clean test profile."
+      ],
+      "acceptance": "Qualify supported Windows builds, architecture, trusted package identity and prerequisites. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise install, failure and reinstall as a standard user with a documented environment and clean test profile.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-MSIGN",
+        "SRC-TUF",
+        "SRC-MUPDATE",
+        "SRC-ORIGIN"
+      ],
+      "finding_ids": [
+        "F17-01",
+        "F17-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-13 and WF-NFR-15 require support and restore evidence.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "REL-002",
+      "title": "Build provenance and licensing",
+      "description": "Record source, locked dependencies, model/image digests, notices and identity of the specific distributed build.",
+      "domain": "delivery",
+      "subsystem": "build provenance and licensing",
+      "behavior": "Record source, locked dependencies, model/image digests, notices and identity of the specific distributed build.",
+      "rationale": "Relevant evidence covers trace dependencies, licenses and build provenance and the repository boundary documented there.",
+      "applies_when": "An install, release, update, dependency or restore step for a supported target is in scope.",
+      "does_not_apply_when": "The work has no change to package content, dependency or delivery behavior.",
+      "triggers": [
+        "release",
+        "dependency",
+        "signed-update",
+        "supply-chain"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-004"
+      ],
+      "platform_versions": [
+        "Windows packaging channel pending; platform-conditional"
+      ],
+      "failure_scenarios": [
+        "Trace an artifact from expected revision to publisher, input versions and license records."
+      ],
+      "acceptance": "Record source, locked dependencies, model/image digests, notices and identity of the specific distributed build. Verify the scoped case on eligible fixtures.",
+      "verification": "Trace an artifact from expected revision to publisher, input versions and license records.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-SLSA",
+        "SRC-GITPIN",
+        "SRC-SPDX",
+        "SRC-NBUL"
+      ],
+      "finding_ids": [
+        "F17-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/Build.ps1",
+        ".github/workflows/wayfinder.yml",
+        "Iron Web 1.0/Dockerfile"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "REL-003",
+      "title": "Cleanup and uninstall policy",
+      "description": "Document approved behavior for surviving local data, external exports and revoked credentials during removal.",
+      "domain": "delivery",
+      "subsystem": "cleanup and uninstall policy",
+      "behavior": "Document approved behavior for surviving local data, external exports and revoked credentials during removal.",
+      "rationale": "Relevant evidence covers define cleanup, channel and recovery ownership and the repository boundary documented there.",
+      "applies_when": "An install, release, update, dependency or restore step for a supported target is in scope.",
+      "does_not_apply_when": "The work has no change to package content, dependency or delivery behavior.",
+      "triggers": [
+        "installer",
+        "release",
+        "privacy",
+        "update-rollback"
+      ],
+      "depends_on": [],
+      "related": [
+        "REL-001",
+        "SEC-002"
+      ],
+      "platform_versions": [
+        "Windows packaging channel pending; platform-conditional"
+      ],
+      "failure_scenarios": [
+        "Run uninstall/reinstall in a disposable profile and verify agreed retention and access behavior."
+      ],
+      "acceptance": "Document approved behavior for surviving local data, external exports and revoked credentials during removal. Verify the scoped case on eligible fixtures.",
+      "verification": "Run uninstall/reinstall in a disposable profile and verify agreed retention and access behavior.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-MSIGN",
+        "SRC-MUPDATE",
+        "SRC-TUF",
+        "SRC-ORIGIN"
+      ],
+      "finding_ids": [
+        "F17-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "QUALITY-001",
+      "title": "Evidence-based regression",
+      "description": "Run appropriate deterministic checks for touched paths and retain observed evidence and skips.",
+      "domain": "quality",
+      "subsystem": "evidence-based regression",
+      "behavior": "Run appropriate deterministic checks for touched paths and retain observed evidence and skips.",
+      "rationale": "Relevant evidence covers use short verifiable slices and proportionate tests, distinguish a proposed gate from an enforced gate and the repository boundary documented there.",
+      "applies_when": "The change modifies behavior, test evidence or release claims.",
+      "does_not_apply_when": "The named check is out of scope for the affected fixture or client.",
+      "triggers": [
+        "verification",
+        "dependency",
+        "data-store",
+        "release"
+      ],
+      "depends_on": [],
+      "related": [],
+      "platform_versions": [
+        "Codex CLI 0.166.0, current Windows CI and task-specific tests"
+      ],
+      "failure_scenarios": [
+        "Compare changed crate/feature to current CI scope and reproduce the named checks when available."
+      ],
+      "acceptance": "Run appropriate deterministic checks for touched paths and retain observed evidence and skips. Verify the scoped case on eligible fixtures.",
+      "verification": "Compare changed crate/feature to current CI scope and reproduce the named checks when available.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-DORA",
+        "SRC-SPEC",
+        "SRC-EVAL",
+        "SRC-SSDF",
+        "SRC-GITPIN"
+      ],
+      "finding_ids": [
+        "F18-02",
+        "F18-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        ".github/workflows/wayfinder.yml"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        ".github/workflows/wayfinder.yml"
+      ],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "Master §7 and active authorized governance workflow, alongside existing CI.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "QUALITY-002",
+      "title": "Agent outcomes and replay",
+      "description": "Grade state, citation and effects independently of an agent transcript on high-value journeys.",
+      "domain": "quality",
+      "subsystem": "agent outcomes and replay",
+      "behavior": "Grade state, citation and effects independently of an agent transcript on high-value journeys.",
+      "rationale": "Relevant evidence covers evaluate state and evidence alongside transcripts, ai productivity evidence depends on population and task and the repository boundary documented there.",
+      "applies_when": "The change modifies behavior, test evidence or release claims.",
+      "does_not_apply_when": "The named check is out of scope for the affected fixture or client.",
+      "triggers": [
+        "evaluation",
+        "agent-run",
+        "memory",
+        "assistant-state"
+      ],
+      "depends_on": [],
+      "related": [
+        "MEM-009"
+      ],
+      "platform_versions": [
+        "Codex CLI 0.166.0, current Windows CI and task-specific tests"
+      ],
+      "failure_scenarios": [
+        "Take repeat trials with a fixed fixture and measure correctness, latency, unauthorized acts and review workload."
+      ],
+      "acceptance": "Grade state, citation and effects independently of an agent transcript on high-value journeys. Verify the scoped case on eligible fixtures.",
+      "verification": "Take repeat trials with a fixed fixture and measure correctness, latency, unauthorized acts and review workload.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EVAL",
+        "SRC-HAI",
+        "SRC-METR",
+        "SRC-CUI",
+        "SRC-METH2"
+      ],
+      "finding_ids": [
+        "F07-03",
+        "F18-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "QUALITY-003",
+      "title": "Authority and instruction discovery",
+      "description": "Route consequential decisions to owners, and distinguish client-readable instructions from deterministic or human gates.",
+      "domain": "quality",
+      "subsystem": "authority and instruction discovery",
+      "behavior": "Route consequential decisions to owners, and distinguish client-readable instructions from deterministic or human gates.",
+      "rationale": "Relevant evidence covers write consequential decisions where they can be found, instruction discovery is client-specific, distinguish a proposed gate from an enforced gate and the repository boundary documented there.",
+      "applies_when": "The change modifies behavior, test evidence or release claims.",
+      "does_not_apply_when": "The named check is out of scope for the affected fixture or client.",
+      "triggers": [
+        "new-decision",
+        "policy-change",
+        "verification",
+        "dependency"
+      ],
+      "depends_on": [],
+      "related": [
+        "QUALITY-001"
+      ],
+      "platform_versions": [
+        "Codex CLI 0.166.0, current Windows CI and task-specific tests"
+      ],
+      "failure_scenarios": [
+        "For a proposed dependency gather instruction scope, approved authority, verification evidence and recorded decision."
+      ],
+      "acceptance": "Route consequential decisions to owners, and distinguish client-readable instructions from deterministic or human gates. Verify the scoped case on eligible fixtures.",
+      "verification": "For a proposed dependency gather instruction scope, approved authority, verification evidence and recorded decision.",
+      "priority": "P1",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-ADR",
+        "SRC-SSDF",
+        "SRC-DORA",
+        "SRC-CODEX",
+        "SRC-COPILOT",
+        "SRC-SKILLS",
+        "SRC-CSKILL",
+        "SRC-EVAL",
+        "SRC-GITPIN"
+      ],
+      "finding_ids": [
+        "F18-03",
+        "F18-04",
+        "F18-05"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "QUALITY-004",
+      "title": "Artifact validity and grounded citations",
+      "description": "Verify advertised formats with selected readers and tie externally sourced claims to recorded references.",
+      "domain": "quality",
+      "subsystem": "artifact validity and grounded citations",
+      "behavior": "Verify advertised formats with selected readers and tie externally sourced claims to recorded references.",
+      "rationale": "Relevant evidence covers evaluate state and evidence alongside transcripts, separate artifact revisions, working copies and exports and the repository boundary documented there.",
+      "applies_when": "The change modifies behavior, test evidence or release claims.",
+      "does_not_apply_when": "The named check is out of scope for the affected fixture or client.",
+      "triggers": [
+        "artifact-export",
+        "evaluation",
+        "research-result"
+      ],
+      "depends_on": [
+        "ART-004"
+      ],
+      "related": [
+        "QUALITY-002"
+      ],
+      "platform_versions": [
+        "Codex CLI 0.166.0, current Windows CI and task-specific tests"
+      ],
+      "failure_scenarios": [
+        "Open each supported test artifact and check format content and reproducible source locators."
+      ],
+      "acceptance": "Verify advertised formats with selected readers and tie externally sourced claims to recorded references. Verify the scoped case on eligible fixtures.",
+      "verification": "Open each supported test artifact and check format content and reproducible source locators.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-EVAL",
+        "SRC-HAI",
+        "SRC-REPLACE",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F07-03",
+        "F13-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-05 and WF-NFR-06.",
+      "decision_refs": [
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

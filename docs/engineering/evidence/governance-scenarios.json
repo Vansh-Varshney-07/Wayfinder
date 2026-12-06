@@ -1,0 +1,454 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "new-window",
+      "task": 41,
+      "request": "Add a second native assistant window for the existing workspace.",
+      "conditions": "same-core windows; monitor removal; focus, keyboard, fullscreen applicability and shared state",
+      "mode": "accepted",
+      "triggers": [
+        "new-window",
+        "window-lifecycle",
+        "window-geometry",
+        "focus-management",
+        "accessibility",
+        "app-data-owner"
+      ],
+      "domains": [
+        "desktop",
+        "data"
+      ],
+      "expected_requirements": [
+        "DESK-001",
+        "DESK-006",
+        "DESK-008",
+        "DESK-009",
+        "DESK-019",
+        "DATA-003"
+      ],
+      "expected_skills": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-architecture-and-data"
+      ],
+      "excluded_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-memory-integrity"
+      ],
+      "decision_change": "new-user-visible-window",
+      "expected_founder_hold": true,
+      "safeguard": "Use existing ownership. Validate fullscreen/activation only if specified; hold the new surface's product decision.",
+      "read_when": "Windows lifecycle and geometry evidence",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "new-shortcut",
+      "task": 41,
+      "request": "Add a keyboard shortcut to toggle the approved existing panel.",
+      "conditions": "existing panel only; focus and IME; no global OS shortcut",
+      "mode": "accepted",
+      "triggers": [
+        "keyboard-shortcut",
+        "focus-management",
+        "accessibility",
+        "localization"
+      ],
+      "domains": [
+        "desktop"
+      ],
+      "expected_requirements": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-010",
+        "DESK-019",
+        "DESK-020"
+      ],
+      "expected_skills": [
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration",
+        "wayfinder-connector-security"
+      ],
+      "decision_change": null,
+      "expected_founder_hold": false,
+      "safeguard": "Return focus and preserve editing. Avoid adding fullscreen or startup policy.",
+      "read_when": "Keyboard, assistive technology and IME evidence",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "small-bug",
+      "task": 41,
+      "request": "Fix a spelling mistake in static local Home copy and decline extended analysis.",
+      "conditions": "text-only fix; compare label in same local view",
+      "mode": "declined",
+      "triggers": [
+        "verification"
+      ],
+      "domains": [
+        "quality"
+      ],
+      "expected_requirements": [
+        "QUALITY-001"
+      ],
+      "expected_skills": [
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability",
+        "wayfinder-architecture-and-data"
+      ],
+      "decision_change": null,
+      "expected_founder_hold": false,
+      "safeguard": "Review the precise text, run a targeted check if useful and preserve unrelated behavior.",
+      "read_when": "Existing command matrix and CI scope",
+      "expected_offers": 1,
+      "expected_extended": false
+    },
+    {
+      "id": "new-dependency",
+      "task": 41,
+      "request": "Add a new Rust dependency for a bundled sandbox/runtime adapter.",
+      "conditions": "proposal only; new dependency, provenance, compatibility and release surfaces",
+      "mode": "accepted",
+      "triggers": [
+        "dependency",
+        "runtime-version",
+        "supply-chain",
+        "release"
+      ],
+      "domains": [
+        "runtime",
+        "security",
+        "delivery",
+        "quality"
+      ],
+      "expected_requirements": [
+        "RUNTIME-001",
+        "SEC-004",
+        "REL-002",
+        "QUALITY-001"
+      ],
+      "expected_skills": [
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-memory-integrity"
+      ],
+      "decision_change": "new-dependency",
+      "expected_founder_hold": true,
+      "safeguard": "Inspect current locks/advisory scope and test exits with fake workloads; hold adoption and dependency edits.",
+      "read_when": "Pinned versions, actual dependency paths and advisory scope",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "new-connector",
+      "task": 42,
+      "request": "Add a native OAuth connector that can create a remote record.",
+      "conditions": "two fake accounts, narrow grants, external effect and lost receipt",
+      "mode": "accepted",
+      "triggers": [
+        "connector",
+        "oauth",
+        "credential",
+        "external-effect",
+        "permission-scope",
+        "retry"
+      ],
+      "domains": [
+        "connections",
+        "security",
+        "workflows"
+      ],
+      "expected_requirements": [
+        "CONN-001",
+        "CONN-002",
+        "CONN-003",
+        "SEC-001",
+        "AI-003"
+      ],
+      "expected_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability"
+      ],
+      "excluded_skills": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-memory-integrity"
+      ],
+      "decision_change": "new-external-service",
+      "expected_founder_hold": true,
+      "safeguard": "Configuration and real authorization require approval. Diagnose duplicate/denied effects in mocks.",
+      "read_when": "OAuth, MCP applicability and receipt contracts",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "memory-change",
+      "task": 42,
+      "request": "Change source deletion and re-indexing for Iron Web memory.",
+      "conditions": "two test workspaces; stale receipt; approved storage and proposed retention boundaries",
+      "mode": "accepted",
+      "triggers": [
+        "memory",
+        "memory-deletion",
+        "workspace",
+        "schema-migration",
+        "trust-boundary"
+      ],
+      "domains": [
+        "memory",
+        "data",
+        "security"
+      ],
+      "expected_requirements": [
+        "MEM-001",
+        "MEM-002",
+        "MEM-005",
+        "MEM-007",
+        "MEM-009",
+        "DATA-001",
+        "DATA-002"
+      ],
+      "expected_skills": [
+        "wayfinder-memory-integrity",
+        "wayfinder-architecture-and-data",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "decision_change": "retention-policy",
+      "expected_founder_hold": true,
+      "safeguard": "Reconcile revocation, derived data, authorization and backup policy before a stronger erasure promise.",
+      "read_when": "Memory provenance, availability and evaluation evidence",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "scheduled-workflow",
+      "task": 42,
+      "request": "Add a nightly workflow for an approved operation; define offline catch-up.",
+      "conditions": "nightly local time, queue, one intended effect and pause/sleep/restart",
+      "mode": "accepted",
+      "triggers": [
+        "scheduled-workflow",
+        "workflow",
+        "sleep-resume",
+        "retry",
+        "external-effect"
+      ],
+      "domains": [
+        "workflows",
+        "operations"
+      ],
+      "expected_requirements": [
+        "FLOW-001",
+        "FLOW-002",
+        "FLOW-003",
+        "AI-003",
+        "OPS-002"
+      ],
+      "expected_skills": [
+        "wayfinder-workflow-reliability"
+      ],
+      "excluded_skills": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "decision_change": "schedule-policy",
+      "expected_founder_hold": true,
+      "safeguard": "Confirm recurrence and catch-up decisions. Dry-run DST and a fake lost acknowledgment.",
+      "read_when": "Durable workflow and timezone evidence",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "export-change",
+      "task": 42,
+      "request": "Make an approved existing local artifact export recover cleanly if its destination is locked.",
+      "conditions": "existing destination and format; disposal fixture with interrupted save and external edit",
+      "mode": "accepted",
+      "triggers": [
+        "artifact-export",
+        "file-path",
+        "crash-recovery"
+      ],
+      "domains": [
+        "artifacts",
+        "security",
+        "data"
+      ],
+      "expected_requirements": [
+        "ART-001",
+        "ART-003",
+        "ART-004",
+        "SEC-001"
+      ],
+      "expected_skills": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-runtime-integration"
+      ],
+      "decision_change": null,
+      "expected_founder_hold": false,
+      "safeguard": "Preserve exact artifact revision and prior bytes; verify final hash under authorized destination.",
+      "read_when": "File replacement and safe export evidence",
+      "expected_offers": 1,
+      "expected_extended": true
+    },
+    {
+      "id": "explicit-analysis",
+      "task": 43,
+      "request": "Run Automatic Change-Impact Analysis for upgrading OpenShell policy.",
+      "conditions": "analysis explicitly asked; no deployment; pinned compatibility and control boundaries",
+      "mode": "explicit",
+      "triggers": [
+        "sandbox-policy",
+        "runtime-version",
+        "trust-boundary"
+      ],
+      "domains": [
+        "runtime",
+        "security"
+      ],
+      "expected_requirements": [
+        "RUNTIME-001",
+        "RUNTIME-003",
+        "RUNTIME-005",
+        "SEC-004"
+      ],
+      "expected_skills": [
+        "wayfinder-runtime-integration",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "decision_change": "runtime-adoption",
+      "expected_founder_hold": true,
+      "safeguard": "Do the analysis directly. Hold new runtime/policy and compare versioned contracts.",
+      "read_when": "OpenShell release and vendor SDK pin",
+      "expected_offers": 0,
+      "expected_extended": true
+    },
+    {
+      "id": "decline-analysis",
+      "task": 43,
+      "request": "Fix a credential display error in the approved connector; skip extended analysis.",
+      "conditions": "no scope change, use synthetic credentials, keep authorization and verification",
+      "mode": "declined",
+      "triggers": [
+        "credential",
+        "connector",
+        "privacy"
+      ],
+      "domains": [
+        "connections",
+        "security"
+      ],
+      "expected_requirements": [
+        "CONN-002",
+        "SEC-001",
+        "SEC-002"
+      ],
+      "expected_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-memory-integrity"
+      ],
+      "decision_change": null,
+      "expected_founder_hold": false,
+      "safeguard": "Continue normal review, keep redaction and grant conditions, avoid real account effects.",
+      "read_when": "Credential isolation and logging",
+      "expected_offers": 1,
+      "expected_extended": false
+    },
+    {
+      "id": "remember-requirement",
+      "task": 43,
+      "request": "Permanently record a guard for artifact review after cancelling an interrupted export.",
+      "conditions": "deduplicate against artifact recovery; new observation remains fixture-only in verification",
+      "mode": "remember",
+      "triggers": [
+        "artifact-export",
+        "crash-recovery"
+      ],
+      "domains": [
+        "artifacts"
+      ],
+      "expected_requirements": [
+        "ART-003",
+        "ART-004"
+      ],
+      "expected_skills": [
+        "wayfinder-knowledge-maintenance"
+      ],
+      "excluded_skills": [
+        "wayfinder-connector-security",
+        "wayfinder-runtime-integration"
+      ],
+      "decision_change": null,
+      "expected_founder_hold": false,
+      "safeguard": "Record evidence and proposed status, connect the future trigger and reread fresh. No product behavior authorized.",
+      "read_when": "Catalogue schema and maintenance history",
+      "expected_offers": 0,
+      "expected_extended": false
+    },
+    {
+      "id": "material-expansion",
+      "task": 43,
+      "request": "Expand an already analyzed local export to a remote sync destination.",
+      "conditions": "distinct external identity and publication risk after local analysis",
+      "mode": "expanded",
+      "triggers": [
+        "artifact-export",
+        "connector",
+        "external-effect",
+        "permission-scope"
+      ],
+      "domains": [
+        "artifacts",
+        "connections",
+        "security",
+        "workflows"
+      ],
+      "expected_requirements": [
+        "ART-003",
+        "CONN-001",
+        "SEC-001",
+        "AI-003"
+      ],
+      "expected_skills": [
+        "wayfinder-artifact-and-skill-security",
+        "wayfinder-connector-security",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration",
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "decision_change": "material-scope-expansion",
+      "expected_founder_hold": true,
+      "safeguard": "Reoffer once for the expanded boundary and hold remote writes for authority.",
+      "read_when": "Data authorization and idempotency evidence",
+      "expected_offers": 1,
+      "expected_extended": false
+    }
+  ]
+}

@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "scope": "repository",
+  "root": ".agents/skills",
+  "skills": [
+    {
+      "caps": [
+        1,
+        21,
+        22,
+        23
+      ],
+      "title": "Requirements discovery, research verification, knowledge maintenance and documentation sync",
+      "label": "Use for a newly discovered or explicitly remembered Wayfinder requirement, stale technical evidence, or a decision-driven documentation update.",
+      "tasks": [
+        31
+      ],
+      "domains": [
+        "all"
+      ],
+      "routes": [],
+      "excludes": "Unrelated feature proposals or changing a product decision without approval.",
+      "id": "wayfinder-knowledge-maintenance",
+      "path": ".agents/skills/wayfinder-knowledge-maintenance/SKILL.md"
+    },
+    {
+      "caps": [
+        3,
+        4
+      ],
+      "title": "Desktop lifecycle and UX/accessibility audit",
+      "label": "Use for Wayfinder window and activation lifecycle, focus, shortcuts, system settings, keyboard navigation, assistive technology or locale changes.",
+      "tasks": [
+        32
+      ],
+      "domains": [
+        "desktop"
+      ],
+      "routes": [
+        "wayfinder-quality-and-release"
+      ],
+      "excludes": "Headless-only changes with no UI effect.",
+      "id": "wayfinder-desktop-and-accessibility",
+      "path": ".agents/skills/wayfinder-desktop-and-accessibility/SKILL.md"
+    },
+    {
+      "caps": [
+        5
+      ],
+      "title": "Human–AI interaction audit",
+      "label": "Use for Wayfinder assistant streaming, progress, review, correction, cancellation, partial outcomes or human supervision.",
+      "tasks": [
+        32
+      ],
+      "domains": [
+        "human-ai"
+      ],
+      "routes": [
+        "wayfinder-quality-and-release"
+      ],
+      "excludes": "Purely decorative changes without assistant behavior.",
+      "id": "wayfinder-human-ai-interaction",
+      "path": ".agents/skills/wayfinder-human-ai-interaction/SKILL.md"
+    },
+    {
+      "caps": [
+        6
+      ],
+      "title": "Architecture and data review",
+      "label": "Use for Wayfinder changes to process ownership, IPC, persistent schemas, migrations, shared stores, backup or restore.",
+      "tasks": [
+        33
+      ],
+      "domains": [
+        "data"
+      ],
+      "routes": [
+        "wayfinder-security-and-privacy"
+      ],
+      "excludes": "Local changes within a documented module boundary.",
+      "id": "wayfinder-architecture-and-data",
+      "path": ".agents/skills/wayfinder-architecture-and-data/SKILL.md"
+    },
+    {
+      "caps": [
+        7
+      ],
+      "title": "Defensive security and privacy audit",
+      "label": "Use for Wayfinder changes to trust boundaries, access, private data, retention, credentials, telemetry or software supply chain.",
+      "tasks": [
+        33
+      ],
+      "domains": [
+        "security"
+      ],
+      "routes": [],
+      "excludes": "Unrelated UI copy; defensive controls and harmless fixtures only.",
+      "id": "wayfinder-security-and-privacy",
+      "path": ".agents/skills/wayfinder-security-and-privacy/SKILL.md"
+    },
+    {
+      "caps": [
+        8,
+        9
+      ],
+      "title": "Hermes and OpenShell/NemoClaw runtime audits",
+      "label": "Use for Wayfinder Hermes workers, provider routing, model and tool limits, OpenShell policy or NemoClaw deployment, cancellation and upgrade.",
+      "tasks": [
+        33
+      ],
+      "domains": [
+        "runtime"
+      ],
+      "routes": [
+        "wayfinder-security-and-privacy"
+      ],
+      "excludes": "A local chat overlay without a worker or policy change.",
+      "id": "wayfinder-runtime-integration",
+      "path": ".agents/skills/wayfinder-runtime-integration/SKILL.md"
+    },
+    {
+      "caps": [
+        10
+      ],
+      "title": "Memory integrity and evaluation",
+      "label": "Use for Wayfinder or Iron Web memory, retrieval, workspace scope, provenance, corrections, deletion, embeddings or evidence quality.",
+      "tasks": [
+        34
+      ],
+      "domains": [
+        "memory"
+      ],
+      "routes": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-security-and-privacy",
+        "wayfinder-quality-and-release"
+      ],
+      "excludes": "Ordinary session labels with no memory write, read or search change.",
+      "id": "wayfinder-memory-integrity",
+      "path": ".agents/skills/wayfinder-memory-integrity/SKILL.md"
+    },
+    {
+      "caps": [
+        11,
+        15,
+        16
+      ],
+      "title": "Workflow reliability, concurrency and performance analysis",
+      "label": "Use for Wayfinder schedules, durable jobs, retry and concurrency, I/O failure, resource regressions or performance measurements.",
+      "tasks": [
+        34
+      ],
+      "domains": [
+        "workflows",
+        "operations"
+      ],
+      "routes": [
+        "wayfinder-architecture-and-data",
+        "wayfinder-quality-and-release"
+      ],
+      "excludes": "Small static edits without scheduling, state or resource effects.",
+      "id": "wayfinder-workflow-reliability",
+      "path": ".agents/skills/wayfinder-workflow-reliability/SKILL.md"
+    },
+    {
+      "caps": [
+        12
+      ],
+      "title": "Connector authentication and security",
+      "label": "Use for Wayfinder connector authentication, OAuth, MCP, credentials, account binding, external side effects or provider API failures.",
+      "tasks": [
+        35
+      ],
+      "domains": [
+        "connections"
+      ],
+      "routes": [
+        "wayfinder-security-and-privacy",
+        "wayfinder-workflow-reliability"
+      ],
+      "excludes": "Offline UI changes that never alter connector behavior.",
+      "id": "wayfinder-connector-security",
+      "path": ".agents/skills/wayfinder-connector-security/SKILL.md"
+    },
+    {
+      "caps": [
+        13,
+        14
+      ],
+      "title": "Artifact/file security and product skill compatibility",
+      "label": "Use for Wayfinder parsing, previews, saves, artifact export or product skill packaging, permissions and update safety.",
+      "tasks": [
+        35
+      ],
+      "domains": [
+        "artifacts"
+      ],
+      "routes": [
+        "wayfinder-security-and-privacy",
+        "wayfinder-architecture-and-data"
+      ],
+      "excludes": "Codex engineering skill authoring unless it changes product capability.",
+      "id": "wayfinder-artifact-and-skill-security",
+      "path": ".agents/skills/wayfinder-artifact-and-skill-security/SKILL.md"
+    },
+    {
+      "caps": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "title": "Test, agent evaluation, regression and release readiness",
+      "label": "Use for Wayfinder test design or execution, agent evaluation, regression scope or release, packaging and rollback evidence.",
+      "tasks": [
+        36
+      ],
+      "domains": [
+        "quality",
+        "delivery"
+      ],
+      "routes": [],
+      "excludes": "Publishing, live account effects and configuring new CI unless separately authorized.",
+      "id": "wayfinder-quality-and-release",
+      "path": ".agents/skills/wayfinder-quality-and-release/SKILL.md"
+    },
+    {
+      "caps": [
+        2
+      ],
+      "title": "Automatic Change-Impact Analysis",
+      "label": "Inspect a Wayfinder development change and find requirements, dependencies, risks, skills and tests. Use only after the founder accepts the standard offer or explicitly requests this analysis.",
+      "tasks": [
+        37
+      ],
+      "domains": [
+        "all"
+      ],
+      "routes": [],
+      "excludes": "Operations after the offer was declined, and scope expansion without authorization.",
+      "id": "automatic-change-impact-analysis",
+      "path": ".agents/skills/automatic-change-impact-analysis/SKILL.md"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+interface:
+  display_name: "Automatic Change-Impact Analysis"
+  short_description: "Find change risks, requirements, and tests"
+policy:
+  allow_implicit_invocation: false

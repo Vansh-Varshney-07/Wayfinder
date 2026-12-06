@@ -1,0 +1,830 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "finding_id": "F06-01",
+      "path": "extended/desktop-and-ux.md#f06-01",
+      "source_ids": [
+        "SRC-WIN"
+      ],
+      "requirement_ids": [
+        "DESK-001",
+        "DESK-002",
+        "DESK-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F06-02",
+      "path": "extended/desktop-and-ux.md#f06-02",
+      "source_ids": [
+        "SRC-DPI",
+        "SRC-EFRAME"
+      ],
+      "requirement_ids": [
+        "DESK-006"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F06-03",
+      "path": "extended/desktop-and-ux.md#f06-03",
+      "source_ids": [
+        "SRC-EFEATURE",
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-APG",
+        "SRC-A11YAUD",
+        "SRC-ARIA",
+        "SRC-ACT"
+      ],
+      "requirement_ids": [
+        "DESK-008",
+        "DESK-009",
+        "DESK-019"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F06-04",
+      "path": "extended/desktop-and-ux.md#f06-04",
+      "source_ids": [
+        "SRC-EGIME",
+        "SRC-APPLE",
+        "SRC-LINUX",
+        "SRC-KEYWIN"
+      ],
+      "requirement_ids": [
+        "DESK-007",
+        "DESK-010",
+        "DESK-020"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F06-05",
+      "path": "extended/desktop-and-ux.md#f06-05",
+      "source_ids": [
+        "SRC-MICAP",
+        "SRC-WIN"
+      ],
+      "requirement_ids": [
+        "DESK-003",
+        "DESK-004",
+        "DESK-011",
+        "DESK-013",
+        "DESK-014"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F06-06",
+      "path": "extended/desktop-and-ux.md#f06-06",
+      "source_ids": [
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-SELF",
+        "SRC-A11YAUD"
+      ],
+      "requirement_ids": [
+        "DESK-009",
+        "DESK-019",
+        "UX-001",
+        "UX-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F07-01",
+      "path": "extended/human-ai-and-orchestration.md#f07-01",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-EVAL"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-009"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F07-02",
+      "path": "extended/human-ai-and-orchestration.md#f07-02",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-EVAL",
+        "SRC-HERMES"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "AI-004",
+        "RUNTIME-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F07-03",
+      "path": "extended/human-ai-and-orchestration.md#f07-03",
+      "source_ids": [
+        "SRC-EVAL",
+        "SRC-HAI"
+      ],
+      "requirement_ids": [
+        "QUALITY-002",
+        "QUALITY-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F07-04",
+      "path": "extended/human-ai-and-orchestration.md#f07-04",
+      "source_ids": [
+        "SRC-AGENT",
+        "SRC-COST",
+        "SRC-HMAIN"
+      ],
+      "requirement_ids": [
+        "AI-005",
+        "AI-006",
+        "AI-007",
+        "RUNTIME-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F07-05",
+      "path": "extended/human-ai-and-orchestration.md#f07-05",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-OWLLM",
+        "SRC-EVAL"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "AI-009",
+        "AI-010",
+        "SEC-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F08-01",
+      "path": "extended/hermes-and-framework-contracts.md#f08-01",
+      "source_ids": [
+        "SRC-HERMES",
+        "SRC-HMAIN"
+      ],
+      "requirement_ids": [
+        "RUNTIME-001",
+        "RUNTIME-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F08-02",
+      "path": "extended/hermes-and-framework-contracts.md#f08-02",
+      "source_ids": [
+        "SRC-HMAIN",
+        "SRC-AGENT"
+      ],
+      "requirement_ids": [
+        "AI-007",
+        "RUNTIME-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F08-03",
+      "path": "extended/hermes-and-framework-contracts.md#f08-03",
+      "source_ids": [
+        "SRC-HERMES",
+        "SRC-HISS",
+        "SRC-HTEST"
+      ],
+      "requirement_ids": [
+        "AI-002",
+        "RUNTIME-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F08-04",
+      "path": "extended/hermes-and-framework-contracts.md#f08-04",
+      "source_ids": [
+        "SRC-HRLS",
+        "SRC-HERMES",
+        "SRC-ORT",
+        "SRC-EFEATURE"
+      ],
+      "requirement_ids": [
+        "AI-006",
+        "RUNTIME-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F09-01",
+      "path": "extended/openshell-and-nemoclaw.md#f09-01",
+      "source_ids": [
+        "SRC-NEMO",
+        "SRC-NRLS",
+        "SRC-OSLOCK",
+        "SRC-OSPIN",
+        "SRC-OSREL"
+      ],
+      "requirement_ids": [
+        "DESK-012",
+        "RUNTIME-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F09-02",
+      "path": "extended/openshell-and-nemoclaw.md#f09-02",
+      "source_ids": [
+        "SRC-OSPOL",
+        "SRC-OSPIN",
+        "SRC-NBUL"
+      ],
+      "requirement_ids": [
+        "RUNTIME-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F09-03",
+      "path": "extended/openshell-and-nemoclaw.md#f09-03",
+      "source_ids": [
+        "SRC-NEMOINF",
+        "SRC-OSPOL",
+        "SRC-OWLLM"
+      ],
+      "requirement_ids": [
+        "RUNTIME-003",
+        "SEC-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F09-04",
+      "path": "extended/openshell-and-nemoclaw.md#f09-04",
+      "source_ids": [
+        "SRC-OSREL",
+        "SRC-NEMOMIG",
+        "SRC-NEMOV0"
+      ],
+      "requirement_ids": [
+        "RUNTIME-005"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-01",
+      "path": "extended/memory.md#f10-01",
+      "source_ids": [
+        "SRC-LOCO",
+        "SRC-LONG"
+      ],
+      "requirement_ids": [
+        "MEM-009"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-02",
+      "path": "extended/memory.md#f10-02",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-MEMGPT"
+      ],
+      "requirement_ids": [
+        "DATA-003",
+        "MEM-001",
+        "MEM-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-03",
+      "path": "extended/memory.md#f10-03",
+      "source_ids": [
+        "SRC-NORM",
+        "SRC-FTS",
+        "SRC-BACKUP"
+      ],
+      "requirement_ids": [
+        "MEM-005"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-04",
+      "path": "extended/memory.md#f10-04",
+      "source_ids": [
+        "SRC-LONG",
+        "SRC-GENER",
+        "SRC-MEMGPT"
+      ],
+      "requirement_ids": [
+        "DATA-004",
+        "MEM-003",
+        "MEM-004",
+        "MEM-006"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-05",
+      "path": "extended/memory.md#f10-05",
+      "source_ids": [
+        "SRC-DOJO",
+        "SRC-OWAG"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "MEM-007",
+        "MEM-008",
+        "MEM-009"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F10-06",
+      "path": "extended/memory.md#f10-06",
+      "source_ids": [
+        "SRC-BAAI",
+        "SRC-LONG"
+      ],
+      "requirement_ids": [
+        "MEM-010"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F11-01",
+      "path": "extended/workflows.md#f11-01",
+      "source_ids": [
+        "SRC-HTTP",
+        "SRC-AWSID",
+        "SRC-TEMP"
+      ],
+      "requirement_ids": [
+        "AI-001",
+        "AI-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F11-02",
+      "path": "extended/workflows.md#f11-02",
+      "source_ids": [
+        "SRC-DST",
+        "SRC-SCHED"
+      ],
+      "requirement_ids": [
+        "FLOW-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F11-03",
+      "path": "extended/workflows.md#f11-03",
+      "source_ids": [
+        "SRC-SCHED",
+        "SRC-TEMP"
+      ],
+      "requirement_ids": [
+        "FLOW-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F11-04",
+      "path": "extended/workflows.md#f11-04",
+      "source_ids": [
+        "SRC-TEMP",
+        "SRC-RETRY",
+        "SRC-AWSID"
+      ],
+      "requirement_ids": [
+        "FLOW-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F12-01",
+      "path": "extended/connections.md#f12-01",
+      "source_ids": [
+        "SRC-OAUTH",
+        "SRC-BCP"
+      ],
+      "requirement_ids": [
+        "CONN-001",
+        "DESK-018"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F12-02",
+      "path": "extended/connections.md#f12-02",
+      "source_ids": [
+        "SRC-BCP",
+        "SRC-DRAFT",
+        "SRC-ORIGIN",
+        "SRC-LOG"
+      ],
+      "requirement_ids": [
+        "CONN-002",
+        "SEC-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F12-03",
+      "path": "extended/connections.md#f12-03",
+      "source_ids": [
+        "SRC-MCP",
+        "SRC-MCPSEC",
+        "SRC-OAUTH"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F12-04",
+      "path": "extended/connections.md#f12-04",
+      "source_ids": [
+        "SRC-MCPNEW",
+        "SRC-MCPVER",
+        "SRC-HTTP",
+        "SRC-RETRY"
+      ],
+      "requirement_ids": [
+        "CONN-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F13-01",
+      "path": "extended/artifacts-and-product-skills.md#f13-01",
+      "source_ids": [
+        "SRC-UPLOAD"
+      ],
+      "requirement_ids": [
+        "ART-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F13-02",
+      "path": "extended/artifacts-and-product-skills.md#f13-02",
+      "source_ids": [
+        "SRC-WEBVIEW",
+        "SRC-APPSEC",
+        "SRC-UPLOAD"
+      ],
+      "requirement_ids": [
+        "ART-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F13-03",
+      "path": "extended/artifacts-and-product-skills.md#f13-03",
+      "source_ids": [
+        "SRC-REPLACE",
+        "SRC-BACKUP"
+      ],
+      "requirement_ids": [
+        "ART-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F13-04",
+      "path": "extended/artifacts-and-product-skills.md#f13-04",
+      "source_ids": [
+        "SRC-SKILLS",
+        "SRC-OWAG",
+        "SRC-SLSA"
+      ],
+      "requirement_ids": [
+        "ART-005"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F13-05",
+      "path": "extended/artifacts-and-product-skills.md#f13-05",
+      "source_ids": [
+        "SRC-REPLACE",
+        "SRC-HAI",
+        "SRC-BACKUP"
+      ],
+      "requirement_ids": [
+        "AI-010",
+        "ART-004",
+        "DESK-005",
+        "MEM-006",
+        "QUALITY-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F14-01",
+      "path": "extended/architecture-and-data.md#f14-01",
+      "source_ids": [
+        "SRC-SQLHDR",
+        "SRC-WAL",
+        "SRC-RSQL"
+      ],
+      "requirement_ids": [
+        "DATA-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F14-02",
+      "path": "extended/architecture-and-data.md#f14-02",
+      "source_ids": [
+        "SRC-BACKUP",
+        "SRC-WAL",
+        "SRC-POST"
+      ],
+      "requirement_ids": [
+        "DATA-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F14-03",
+      "path": "extended/architecture-and-data.md#f14-03",
+      "source_ids": [
+        "SRC-SQLTEST",
+        "SRC-BACKUP",
+        "SRC-BAAI"
+      ],
+      "requirement_ids": [
+        "DATA-004",
+        "DESK-005",
+        "DESK-017"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F14-04",
+      "path": "extended/architecture-and-data.md#f14-04",
+      "source_ids": [
+        "SRC-ADR",
+        "SRC-AWSID",
+        "SRC-APPSEC"
+      ],
+      "requirement_ids": [
+        "DATA-003",
+        "MEM-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F15-01",
+      "path": "extended/security-and-privacy.md#f15-01",
+      "source_ids": [
+        "SRC-OWAG",
+        "SRC-OWLLM",
+        "SRC-ASVS"
+      ],
+      "requirement_ids": [
+        "AI-008",
+        "DESK-018",
+        "MEM-007",
+        "SEC-001",
+        "SEC-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F15-02",
+      "path": "extended/security-and-privacy.md#f15-02",
+      "source_ids": [
+        "SRC-LOG",
+        "SRC-OTEL",
+        "SRC-ORIGIN"
+      ],
+      "requirement_ids": [
+        "MEM-008",
+        "SEC-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F15-03",
+      "path": "extended/security-and-privacy.md#f15-03",
+      "source_ids": [
+        "SRC-SSDF",
+        "SRC-SLSA",
+        "SRC-NBUL",
+        "SRC-GITPIN",
+        "SRC-VDB"
+      ],
+      "requirement_ids": [
+        "SEC-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F15-04",
+      "path": "extended/security-and-privacy.md#f15-04",
+      "source_ids": [
+        "SRC-RMF",
+        "SRC-NISTGEN",
+        "SRC-ASVS",
+        "SRC-OWAG"
+      ],
+      "requirement_ids": [
+        "SEC-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F16-01",
+      "path": "extended/reliability-and-performance.md#f16-01",
+      "source_ids": [
+        "SRC-WPR",
+        "SRC-THREAT"
+      ],
+      "requirement_ids": [
+        "OPS-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F16-02",
+      "path": "extended/reliability-and-performance.md#f16-02",
+      "source_ids": [
+        "SRC-RETRY",
+        "SRC-AWSID",
+        "SRC-TEMP"
+      ],
+      "requirement_ids": [
+        "AI-003",
+        "DESK-011",
+        "DESK-012",
+        "OPS-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F16-03",
+      "path": "extended/reliability-and-performance.md#f16-03",
+      "source_ids": [
+        "SRC-SQLTEST",
+        "SRC-POST",
+        "SRC-ORT"
+      ],
+      "requirement_ids": [
+        "OPS-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F16-04",
+      "path": "extended/reliability-and-performance.md#f16-04",
+      "source_ids": [
+        "SRC-OTEL",
+        "SRC-OSEM",
+        "SRC-LOG"
+      ],
+      "requirement_ids": [
+        "OPS-004",
+        "SEC-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F17-01",
+      "path": "extended/distribution-and-maintenance.md#f17-01",
+      "source_ids": [
+        "SRC-MSIGN",
+        "SRC-TUF"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F17-02",
+      "path": "extended/distribution-and-maintenance.md#f17-02",
+      "source_ids": [
+        "SRC-MUPDATE",
+        "SRC-BACKUP",
+        "SRC-POST"
+      ],
+      "requirement_ids": [
+        "DESK-016"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F17-03",
+      "path": "extended/distribution-and-maintenance.md#f17-03",
+      "source_ids": [
+        "SRC-SLSA",
+        "SRC-GITPIN",
+        "SRC-SPDX",
+        "SRC-NBUL"
+      ],
+      "requirement_ids": [
+        "DESK-015",
+        "REL-002",
+        "SEC-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F17-04",
+      "path": "extended/distribution-and-maintenance.md#f17-04",
+      "source_ids": [
+        "SRC-MSIGN",
+        "SRC-MUPDATE",
+        "SRC-TUF",
+        "SRC-ORIGIN"
+      ],
+      "requirement_ids": [
+        "REL-001",
+        "REL-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F18-01",
+      "path": "extended/development-methodology.md#f18-01",
+      "source_ids": [
+        "SRC-METR",
+        "SRC-CUI",
+        "SRC-METH2"
+      ],
+      "requirement_ids": [
+        "QUALITY-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F18-02",
+      "path": "extended/development-methodology.md#f18-02",
+      "source_ids": [
+        "SRC-DORA",
+        "SRC-SPEC",
+        "SRC-EVAL"
+      ],
+      "requirement_ids": [
+        "QUALITY-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F18-03",
+      "path": "extended/development-methodology.md#f18-03",
+      "source_ids": [
+        "SRC-ADR",
+        "SRC-SSDF",
+        "SRC-DORA"
+      ],
+      "requirement_ids": [
+        "QUALITY-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F18-04",
+      "path": "extended/development-methodology.md#f18-04",
+      "source_ids": [
+        "SRC-CODEX",
+        "SRC-COPILOT",
+        "SRC-SKILLS",
+        "SRC-CSKILL"
+      ],
+      "requirement_ids": [
+        "QUALITY-003"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F18-05",
+      "path": "extended/development-methodology.md#f18-05",
+      "source_ids": [
+        "SRC-SSDF",
+        "SRC-EVAL",
+        "SRC-GITPIN"
+      ],
+      "requirement_ids": [
+        "QUALITY-001",
+        "QUALITY-003"
+      ],
+      "stage": "linked"
+    }
+  ]
+}

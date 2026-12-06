@@ -1,0 +1,451 @@
+{
+  "version": 1,
+  "task": "WF-25",
+  "requirements": [
+    {
+      "id": "CONN-001",
+      "title": "Native OAuth authorization",
+      "description": "Use the external browser and applicable public-native PKCE/redirect behavior when native OAuth is adopted.",
+      "domain": "connections",
+      "subsystem": "native OAuth authorization",
+      "behavior": "Use the external browser and applicable public-native PKCE/redirect behavior when native OAuth is adopted.",
+      "rationale": "Relevant evidence covers native authorization in an external browser and the repository boundary documented there.",
+      "applies_when": "An external connector, account, capability or protocol effect is in approved scope.",
+      "does_not_apply_when": "The work does not contact or configure an external resource.",
+      "triggers": [
+        "connector",
+        "oauth",
+        "credential",
+        "external-effect"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-018",
+        "SEC-001"
+      ],
+      "platform_versions": [
+        "Applicable Windows OAuth provider and MCP 2026-07-28 only if selected"
+      ],
+      "failure_scenarios": [
+        "Use a mock service for declined consent, transient loopback ports and mismatched state."
+      ],
+      "acceptance": "Use the external browser and applicable public-native PKCE/redirect behavior when native OAuth is adopted. Verify the scoped case on eligible fixtures.",
+      "verification": "Use a mock service for declined consent, transient loopback ports and mismatched state.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-OAUTH",
+        "SRC-BCP"
+      ],
+      "finding_ids": [
+        "F12-01"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "CONN-002",
+      "title": "Token ownership and lifecycle",
+      "description": "Bind stored credentials to provider/account/workspace and honor applicable refresh protection and revocation.",
+      "domain": "connections",
+      "subsystem": "token ownership and lifecycle",
+      "behavior": "Bind stored credentials to provider/account/workspace and honor applicable refresh protection and revocation.",
+      "rationale": "Relevant evidence covers refresh and storage bind to account and workspace and the repository boundary documented there.",
+      "applies_when": "An external connector, account, capability or protocol effect is in approved scope.",
+      "does_not_apply_when": "The work does not contact or configure an external resource.",
+      "triggers": [
+        "connector",
+        "credential",
+        "oauth",
+        "privacy"
+      ],
+      "depends_on": [
+        "CONN-001"
+      ],
+      "related": [
+        "SEC-002"
+      ],
+      "platform_versions": [
+        "Applicable Windows OAuth provider and MCP 2026-07-28 only if selected"
+      ],
+      "failure_scenarios": [
+        "Exercise two mock accounts, rotation or sender constraint, concurrent refresh and expired scope without exposing tokens."
+      ],
+      "acceptance": "Bind stored credentials to provider/account/workspace and honor applicable refresh protection and revocation. Verify the scoped case on eligible fixtures.",
+      "verification": "Exercise two mock accounts, rotation or sender constraint, concurrent refresh and expired scope without exposing tokens.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-BCP",
+        "SRC-DRAFT",
+        "SRC-ORIGIN",
+        "SRC-LOG"
+      ],
+      "finding_ids": [
+        "F12-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "CONN-003",
+      "title": "MCP audience and protocol",
+      "description": "Negotiate compatible MCP revision, validate resource/audience and correlate multiple rounds to the same effect.",
+      "domain": "connections",
+      "subsystem": "MCP audience and protocol",
+      "behavior": "Negotiate compatible MCP revision, validate resource/audience and correlate multiple rounds to the same effect.",
+      "rationale": "Relevant evidence covers validate resource and audience at the mcp boundary, version negotiation, multi-round input and partial failure and the repository boundary documented there.",
+      "applies_when": "An external connector, account, capability or protocol effect is in approved scope.",
+      "does_not_apply_when": "The work does not contact or configure an external resource.",
+      "triggers": [
+        "connector",
+        "mcp",
+        "permission-scope",
+        "provider"
+      ],
+      "depends_on": [
+        "SEC-001"
+      ],
+      "related": [
+        "CONN-002",
+        "AI-003"
+      ],
+      "platform_versions": [
+        "Applicable Windows OAuth provider and MCP 2026-07-28 only if selected"
+      ],
+      "failure_scenarios": [
+        "Use fake peers with wrong audience, old version, denied tool and input-required plus lost response."
+      ],
+      "acceptance": "Negotiate compatible MCP revision, validate resource/audience and correlate multiple rounds to the same effect. Verify the scoped case on eligible fixtures.",
+      "verification": "Use fake peers with wrong audience, old version, denied tool and input-required plus lost response.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-MCP",
+        "SRC-MCPSEC",
+        "SRC-OAUTH",
+        "SRC-MCPNEW",
+        "SRC-MCPVER",
+        "SRC-HTTP",
+        "SRC-RETRY"
+      ],
+      "finding_ids": [
+        "F12-03",
+        "F12-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-connector-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "ART-001",
+      "title": "Safe file intake",
+      "description": "Resolve permitted file access at use, validate actual format and bound resource consumption.",
+      "domain": "artifacts",
+      "subsystem": "safe file intake",
+      "behavior": "Resolve permitted file access at use, validate actual format and bound resource consumption.",
+      "rationale": "Relevant evidence covers intake validates the actual file and the repository boundary documented there.",
+      "applies_when": "The feature handles files, file revisions, previews, exports or product skill packages.",
+      "does_not_apply_when": "No artifact access, renderer, persistent file or product skill behavior changes.",
+      "triggers": [
+        "artifact-import",
+        "file-parser",
+        "file-path",
+        "resource-limit"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-001"
+      ],
+      "platform_versions": [
+        "Windows Win32 and future Tauri 2; parser/version selected per format"
+      ],
+      "failure_scenarios": [
+        "Choose a folder fixture, then check empty, renamed, mislabeled and oversized local files while preserving original bytes."
+      ],
+      "acceptance": "Resolve permitted file access at use, validate actual format and bound resource consumption. Verify the scoped case on eligible fixtures.",
+      "verification": "Choose a folder fixture, then check empty, renamed, mislabeled and oversized local files while preserving original bytes.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-UPLOAD"
+      ],
+      "finding_ids": [
+        "F13-01"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/native.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-04 and WF-NFR-12 define file integrity and security.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "ART-002",
+      "title": "Preview isolation",
+      "description": "Constrain renderer access, origin and commands; preview should respect applicable content and network policy.",
+      "domain": "artifacts",
+      "subsystem": "preview isolation",
+      "behavior": "Constrain renderer access, origin and commands; preview should respect applicable content and network policy.",
+      "rationale": "Relevant evidence covers render untrusted previews within their own boundary and the repository boundary documented there.",
+      "applies_when": "The feature handles files, file revisions, previews, exports or product skill packages.",
+      "does_not_apply_when": "No artifact access, renderer, persistent file or product skill behavior changes.",
+      "triggers": [
+        "artifact-preview",
+        "file-parser",
+        "trust-boundary",
+        "new-window"
+      ],
+      "depends_on": [
+        "ART-001"
+      ],
+      "related": [
+        "SEC-001"
+      ],
+      "platform_versions": [
+        "Windows Win32 and future Tauri 2; parser/version selected per format"
+      ],
+      "failure_scenarios": [
+        "Preview a benign file with an external reference and record allowed resources, disabled native calls and recovery."
+      ],
+      "acceptance": "Constrain renderer access, origin and commands; preview should respect applicable content and network policy. Verify the scoped case on eligible fixtures.",
+      "verification": "Preview a benign file with an external reference and record allowed resources, disabled native calls and recovery.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-WEBVIEW",
+        "SRC-APPSEC",
+        "SRC-UPLOAD"
+      ],
+      "finding_ids": [
+        "F13-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "ART-003",
+      "title": "Safe export completion",
+      "description": "Verify exact destination and artifact revision, replacing a working file safely with a visible result.",
+      "domain": "artifacts",
+      "subsystem": "safe export completion",
+      "behavior": "Verify exact destination and artifact revision, replacing a working file safely with a visible result.",
+      "rationale": "Relevant evidence covers safe export and conflict-aware saves and the repository boundary documented there.",
+      "applies_when": "The feature handles files, file revisions, previews, exports or product skill packages.",
+      "does_not_apply_when": "No artifact access, renderer, persistent file or product skill behavior changes.",
+      "triggers": [
+        "artifact-export",
+        "file-path",
+        "external-effect",
+        "crash-recovery"
+      ],
+      "depends_on": [
+        "SEC-001"
+      ],
+      "related": [
+        "AI-003"
+      ],
+      "platform_versions": [
+        "Windows Win32 and future Tauri 2; parser/version selected per format"
+      ],
+      "failure_scenarios": [
+        "Use held-open, changed, cross-volume and disk-constrained disposable files. Verify source and prior export survive failed attempts."
+      ],
+      "acceptance": "Verify exact destination and artifact revision, replacing a working file safely with a visible result. Verify the scoped case on eligible fixtures.",
+      "verification": "Use held-open, changed, cross-volume and disk-constrained disposable files. Verify source and prior export survive failed attempts.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-REPLACE",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F13-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "WF-NFR-04 and architecture Part 6.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "Wayfinder_PRD_v1.0.md"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "ART-004",
+      "title": "Versioned drafts and conflicts",
+      "description": "Keep revisions, working copies and export receipts distinguishable, including external modification.",
+      "domain": "artifacts",
+      "subsystem": "versioned drafts and conflicts",
+      "behavior": "Keep revisions, working copies and export receipts distinguishable, including external modification.",
+      "rationale": "Relevant evidence covers separate artifact revisions, working copies and exports and the repository boundary documented there.",
+      "applies_when": "The feature handles files, file revisions, previews, exports or product skill packages.",
+      "does_not_apply_when": "No artifact access, renderer, persistent file or product skill behavior changes.",
+      "triggers": [
+        "artifact-edit",
+        "artifact-export",
+        "autosave",
+        "backup-restore"
+      ],
+      "depends_on": [
+        "ART-001"
+      ],
+      "related": [
+        "ART-003",
+        "DESK-005"
+      ],
+      "platform_versions": [
+        "Windows Win32 and future Tauri 2; parser/version selected per format"
+      ],
+      "failure_scenarios": [
+        "Open two edits from one base, interrupt autosave, then verify the surviving revision and a scoped conflict resolution."
+      ],
+      "acceptance": "Keep revisions, working copies and export receipts distinguishable, including external modification. Verify the scoped case on eligible fixtures.",
+      "verification": "Open two edits from one base, interrupt autosave, then verify the surviving revision and a scoped conflict resolution.",
+      "priority": "P0",
+      "risk": "medium",
+      "source_ids": [
+        "SRC-REPLACE",
+        "SRC-HAI",
+        "SRC-BACKUP"
+      ],
+      "finding_ids": [
+        "F13-05"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "Architecture Part 6 versioning, drafts and exports.",
+      "decision_refs": [
+        "ARCHITECTURE.md"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "ART-005",
+      "title": "Product skill authenticity and isolation",
+      "description": "Verify each package's provenance, compatibility and requested resources. Treat updates as new permission reviews when needed.",
+      "domain": "artifacts",
+      "subsystem": "product skill authenticity and isolation",
+      "behavior": "Verify each package's provenance, compatibility and requested resources. Treat updates as new permission reviews when needed.",
+      "rationale": "Relevant evidence covers treat a product skill as code or instructions with provenance and the repository boundary documented there.",
+      "applies_when": "The feature handles files, file revisions, previews, exports or product skill packages.",
+      "does_not_apply_when": "No artifact access, renderer, persistent file or product skill behavior changes.",
+      "triggers": [
+        "product-skill",
+        "dependency",
+        "permission-scope",
+        "trust-boundary"
+      ],
+      "depends_on": [],
+      "related": [
+        "SEC-001",
+        "SEC-004"
+      ],
+      "platform_versions": [
+        "Windows Win32 and future Tauri 2; parser/version selected per format"
+      ],
+      "failure_scenarios": [
+        "In a metadata-only fixture preview an update with broader scope and verify its inherited grant cannot expand."
+      ],
+      "acceptance": "Verify each package's provenance, compatibility and requested resources. Treat updates as new permission reviews when needed. Verify the scoped case on eligible fixtures.",
+      "verification": "In a metadata-only fixture preview an update with broader scope and verify its inherited grant cannot expand.",
+      "priority": "P0",
+      "risk": "high",
+      "source_ids": [
+        "SRC-SKILLS",
+        "SRC-OWAG",
+        "SRC-SLSA"
+      ],
+      "finding_ids": [
+        "F13-04"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "founder-decision",
+      "approval_status": "pending-founder",
+      "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
+      "decision_refs": [
+        "ARCHITECTURE.md",
+        "TASKS.md"
+      ],
+      "skill_ids": [
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

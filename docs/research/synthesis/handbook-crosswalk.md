@@ -1,0 +1,48 @@
+# Supplied handbook crosswalk
+
+H line anchors refer to the unchanged [archived source](../original/deep-research-report.md). These dispositions describe applicability and test gaps. The same original IDs are preserved in the engineering knowledge catalogue.
+
+| Original ID | H line | Original subject | Disposition | Findings |
+| --- | --- | --- | --- | --- |
+| DESK-001 | 78 | Define process/instance/window semantics. | Approved per-root Rust core ownership. Implement owner acquisition before opening mutable data. | [F06-01](../extended/desktop-and-ux.md#f06-01) |
+| DESK-002 | 79 | Resolve second-launch races atomically. | Partial authority only. Durable deduplication, exact acknowledgment and intended activation payloads are open. | [F06-01](../extended/desktop-and-ux.md#f06-01) |
+| DESK-003 | 80 | Route deep links/file activations to the existing process. | Conditional on registering deep links/file activation and routing scoped targets. | [F06-01](../extended/desktop-and-ux.md#f06-01), [F06-05](../extended/desktop-and-ux.md#f06-05) |
+| DESK-004 | 81 | Define close, quit, minimize and tray independently. | Compare close, explicit quit, background task state and persisted recovery. | [F06-05](../extended/desktop-and-ux.md#f06-05) |
+| DESK-005 | 82 | Save durable state continuously, not just on graceful quit. | Local theme persistence exists. Job/artifact checkpoints and data recovery remain separate. | [F14-03](../extended/architecture-and-data.md#f14-03), [F13-05](../extended/artifacts-and-product-skills.md#f13-05) |
+| DESK-006 | 83 | Restore windows safely. | Initial centering exists. Restore, DPI and removed-display behavior require tests. | [F06-02](../extended/desktop-and-ux.md#f06-02) |
+| DESK-007 | 84 | Full-screen is a semantic command. | Conditional on feature and platform. Command and shortcut remain separately selectable. | [F06-04](../extended/desktop-and-ux.md#f06-04) |
+| DESK-008 | 85 | Preserve focus correctly. | Keyboard focus and accessible roles need explicit evidence for overlays/pickers. | [F06-03](../extended/desktop-and-ux.md#f06-03) |
+| DESK-009 | 86 | Complete keyboard operation. | P0 journey acceptance requires keyboard execution, accessible names and visible focus. | [F06-03](../extended/desktop-and-ux.md#f06-03), [F06-06](../extended/desktop-and-ux.md#f06-06) |
+| DESK-010 | 87 | Do not hijack system/common shortcuts. | Audit local shortcuts; avoid conflicts with existing editing and platform conventions. | [F06-04](../extended/desktop-and-ux.md#f06-04) |
+| DESK-011 | 88 | Handle sleep/resume and network transitions. | Separate resume from replay; reconcile an interrupted external outcome. | [F06-05](../extended/desktop-and-ux.md#f06-05), [F16-02](../extended/reliability-and-performance.md#f16-02) |
+| DESK-012 | 89 | Handle offline mode explicitly. | Test network loss at each boundary, preserving applicable local operations. | [F16-02](../extended/reliability-and-performance.md#f16-02), [F09-01](../extended/openshell-and-nemoclaw.md#f09-01) |
+| DESK-013 | 90 | Startup/login behaviour is opt-in and visible. | PRD §15 records a default conflict. Treat default and OS registration policy as held. | [F06-05](../extended/desktop-and-ux.md#f06-05) |
+| DESK-014 | 91 | Notifications survive app state variations. | Conditional on a supported notification surface. Verify stale target and activation identity. | [F06-05](../extended/desktop-and-ux.md#f06-05) |
+| DESK-015 | 92 | Signed, verifiable updates. | Conditional on release channel; signing, freshness and provenance are independent evidence. | [F17-01](../extended/distribution-and-maintenance.md#f17-01), [F17-03](../extended/distribution-and-maintenance.md#f17-03) |
+| DESK-016 | 93 | Define update rollback. | Architecture Part 10 pairs known-good application and compatible data. | [F17-02](../extended/distribution-and-maintenance.md#f17-02) |
+| DESK-017 | 94 | Data migrations are crash-safe and versioned. | Iron Web has a transactional migration and test; future app schema needs distinct recovery fixtures. | [F14-03](../extended/architecture-and-data.md#f14-03) |
+| DESK-018 | 95 | OS permissions are requested just in time. | Request action-specific authority at use. Platform consent and app authorization remain distinct. | [F15-01](../extended/security-and-privacy.md#f15-01), [F12-01](../extended/connections.md#f12-01) |
+| DESK-019 | 96 | Accessibility has release acceptance criteria. | Capture native assistive technology evidence and manual journey checks. | [F06-03](../extended/desktop-and-ux.md#f06-03), [F06-06](../extended/desktop-and-ux.md#f06-06) |
+| DESK-020 | 97 | Localisation tolerates expansion/RTL/IME. | winit separates compose/commit. Check RTL, expansion, layout and editing. | [F06-04](../extended/desktop-and-ux.md#f06-04) |
+| AI-001 | 129 | Every generation/job has a stable execution ID and explicit state. | Use stable task/effect IDs, report only actual progress and reconcile after reconnect. | [F07-01](../extended/human-ai-and-orchestration.md#f07-01), [F11-01](../extended/workflows.md#f11-01) |
+| AI-002 | 130 | Cancellation propagates to model, tools and child work where safely possible. | Acknowledge interrupt, stop descendants where qualified and preserve known or uncertain effects. | [F07-02](../extended/human-ai-and-orchestration.md#f07-02), [F08-03](../extended/hermes-and-framework-contracts.md#f08-03) |
+| AI-003 | 131 | Retry is not synonymous with “run again”. | Safe reads, idempotent repeat, reconciliation and explicit new authorization have different rules. | [F11-01](../extended/workflows.md#f11-01), [F16-02](../extended/reliability-and-performance.md#f16-02) |
+| AI-004 | 132 | Streaming supports partial failure. | Keep partial results visible, label truncation and avoid duplicate dispatch. | [F07-02](../extended/human-ai-and-orchestration.md#f07-02) |
+| AI-005 | 133 | Provider/model limits are explicit. | State context limits and explicit overflow or safe recovery policy. | [F07-04](../extended/human-ai-and-orchestration.md#f07-04) |
+| AI-006 | 134 | Provider configuration is capability-based. | Capability-based provider profiles and checked unsupported inputs. | [F07-04](../extended/human-ai-and-orchestration.md#f07-04), [F08-04](../extended/hermes-and-framework-contracts.md#f08-04) |
+| AI-007 | 135 | Cost/quota limits exist before autonomous loops. | Founder-owned resource and paid-cost budgets. Configure a host limit explicitly. | [F07-04](../extended/human-ai-and-orchestration.md#f07-04), [F08-02](../extended/hermes-and-framework-contracts.md#f08-02) |
+| AI-008 | 136 | Tool results are untrusted input. | Preserve provenance/trust and separately authorize effects. | [F07-05](../extended/human-ai-and-orchestration.md#f07-05), [F15-01](../extended/security-and-privacy.md#f15-01), [F10-05](../extended/memory.md#f10-05) |
+| AI-009 | 137 | User can distinguish proposed action from executed action. | Differentiate proposed, awaiting approval, committed, failed and uncertain. | [F07-01](../extended/human-ai-and-orchestration.md#f07-01), [F07-05](../extended/human-ai-and-orchestration.md#f07-05) |
+| AI-010 | 138 | Important AI output remains editable/reversible where feasible. | Permit correction to drafts and cited evidence. Changed consequential parameters need review. | [F07-05](../extended/human-ai-and-orchestration.md#f07-05), [F13-05](../extended/artifacts-and-product-skills.md#f13-05) |
+| MEM-001 | 216 | Every memory has provenance. | Scoped source references exist; preserve through eventual gateway and UI. | [F10-02](../extended/memory.md#f10-02) |
+| MEM-002 | 217 | Scope is enforced before retrieval. | Workspace filters and tests exist in Iron Web. Validate crossing the application boundary. | [F10-02](../extended/memory.md#f10-02), [F14-04](../extended/architecture-and-data.md#f14-04) |
+| MEM-003 | 218 | Updates do not silently erase history. | Graph stores temporal correction lineage. Derived data/user handling need integration evidence. | [F10-04](../extended/memory.md#f10-04) |
+| MEM-004 | 219 | Temporal reasoning is first-class. | Verify as-of and record time separately, including out-of-order evidence. | [F10-04](../extended/memory.md#f10-04) |
+| MEM-005 | 220 | Deletion is semantic and physical where policy requires. | Logical revoke exists. Policy must address indexes, caches, exports and backups. | [F10-03](../extended/memory.md#f10-03) |
+| MEM-006 | 221 | User can inspect and correct memory. | CLI offers correction. User inspection and recomputation via the product remain planned. | [F10-04](../extended/memory.md#f10-04), [F13-05](../extended/artifacts-and-product-skills.md#f13-05) |
+| MEM-007 | 222 | Untrusted content cannot become privileged instruction merely because remembered. | Authority cannot be promoted by recall. Test provenance through context and decision gates. | [F10-05](../extended/memory.md#f10-05), [F15-01](../extended/security-and-privacy.md#f15-01) |
+| MEM-008 | 223 | Sensitive-memory policy exists. | Secret classes and filtering before embedding need product approval and tested enforcement. | [F10-05](../extended/memory.md#f10-05), [F15-02](../extended/security-and-privacy.md#f15-02) |
+| MEM-009 | 224 | Memory has regression evaluation. | Current LoCoMo report is retrieval-only. Add separate scenario, answer and abstention graders. | [F10-01](../extended/memory.md#f10-01), [F10-05](../extended/memory.md#f10-05) |
+| MEM-010 | 225 | Retrieval can abstain. | Calibrate local selectivity and evaluate answer-level abstention. | [F10-06](../extended/memory.md#f10-06) |
+
+For unnumbered obligations, use the [coverage matrix](../coverage-matrix.md) and [synthesis](research-synthesis.md).
