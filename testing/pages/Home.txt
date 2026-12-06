@@ -1,3 +1,5 @@
 Home
 
 Check the greeting, clock, eight dashboard cards, card expansion and return, and Ctrl+K. Open Chat, write a draft, switch workspaces, then return and confirm the draft stays in its original workspace.
+
+On Windows, press F11 from Home and again from Activity to enter and exit fullscreen. Confirm the previous window size returns and the current page stays selected. Hold F11 to check it toggles once per press. With the chat draft focused, toggle fullscreen and confirm you can continue editing the draft.

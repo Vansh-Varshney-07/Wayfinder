@@ -1,5 +1,10 @@
 # Engineering knowledge history
 
+## 2026-12-06 · Windows F11 fullscreen
+
+- Updated `DESK-007` from a missing, pending behavior to the requested Windows F11 toggle. The root shell dispatches the native fullscreen command using the current viewport state. F06-04 remains the research reference.
+- Added a regression at the shell render entry point and documented the native window, page and draft checks in `testing/pages/Home.txt`.
+
 ## 2026-12-06 · Initial catalogue
 
 - Preserved every DESK, AI and MEM ID from the supplied handbook. Added distinct requirements derived from verified findings and confirmed product or architecture references.

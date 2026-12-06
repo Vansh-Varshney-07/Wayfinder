@@ -41,6 +41,25 @@ fn main() -> eframe::Result {
     )
 }
 
+#[cfg(windows)]
+fn handle_window_shortcuts(ctx: &egui::Context) {
+    let fullscreen = ctx.input(|input| {
+        let toggle = input.events.iter().any(|event| {
+            matches!(event, egui::Event::Key {
+                key: egui::Key::F11,
+                pressed: true,
+                repeat: false,
+                modifiers,
+                ..
+            } if modifiers.is_none())
+        });
+        toggle.then(|| !input.viewport().fullscreen.unwrap_or_default())
+    });
+    if let Some(fullscreen) = fullscreen {
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(fullscreen));
+    }
+}
+
 fn bold(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("Inter Bold".into()))
 }
@@ -486,6 +505,9 @@ impl Shell {
     }
 
     fn render(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
+        #[cfg(windows)]
+        handle_window_shortcuts(ctx);
+
         if let Some(until) = self.startup_until {
             let remaining = until.saturating_duration_since(Instant::now());
             if !remaining.is_zero() {
@@ -804,13 +826,11 @@ fn profile_icon(ui: &Ui, center: Pos2, tint: Color32) {
 mod tests {
     use super::*;
 
-    #[test]
-    fn redesigned_navigation_opens_menus_and_returns_home() {
-        let ctx = egui::Context::default();
-        configure_ui(&ctx);
-        Theme::Amethyst.apply(&ctx);
+    fn test_shell(ctx: &egui::Context) -> Shell {
+        configure_ui(ctx);
+        Theme::Amethyst.apply(ctx);
         ctx.style_mut(|style| style.animation_time = 0.0);
-        let mut shell = Shell {
+        Shell {
             logo: ctx.load_texture(
                 "test logo",
                 ColorImage::filled([1, 1], Color32::WHITE),
@@ -828,7 +848,56 @@ mod tests {
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn f11_toggles_fullscreen_once_per_press() {
+        let ctx = egui::Context::default();
+        let mut shell = test_shell(&ctx);
+        shell.current = "Activity";
+        let mut frame = |fullscreen, pressed, modifiers| {
+            let mut input = egui::RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1200.0, 800.0))),
+                events: vec![egui::Event::Key {
+                    key: egui::Key::F11,
+                    physical_key: None,
+                    pressed,
+                    repeat: false,
+                    modifiers,
+                }],
+                ..Default::default()
+            };
+            input
+                .viewports
+                .get_mut(&egui::ViewportId::ROOT)
+                .unwrap()
+                .fullscreen = Some(fullscreen);
+            let output = ctx.run(input, |ctx| shell.render(ctx, None));
+            output.viewport_output[&egui::ViewportId::ROOT]
+                .commands
+                .iter()
+                .filter_map(|command| match command {
+                    egui::ViewportCommand::Fullscreen(fullscreen) => Some(*fullscreen),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
         };
+        let none = egui::Modifiers::NONE;
+        assert_eq!(frame(false, true, none), [true]);
+        assert!(frame(true, true, none).is_empty());
+        assert!(frame(true, false, none).is_empty());
+        assert_eq!(frame(true, true, none), [false]);
+        assert!(frame(false, false, none).is_empty());
+        assert!(frame(false, true, egui::Modifiers::SHIFT).is_empty());
+        assert_eq!(shell.current, "Activity");
+    }
+
+    #[test]
+    fn redesigned_navigation_opens_menus_and_returns_home() {
+        let ctx = egui::Context::default();
+        let mut shell = test_shell(&ctx);
         let frame = |shell: &mut Shell, events| {
             ctx.run(
                 egui::RawInput {

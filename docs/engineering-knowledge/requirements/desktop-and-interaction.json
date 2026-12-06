@@ -322,13 +322,13 @@
     {
       "id": "DESK-007",
       "title": "Full-screen is a semantic command",
-      "description": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit.",
+      "description": "Expose the native fullscreen toggle through the Windows desktop F11 shortcut.",
       "domain": "desktop",
       "subsystem": "fullscreen",
-      "behavior": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit.",
+      "behavior": "An unmodified F11 press enters or leaves fullscreen in the active Wayfinder window.",
       "rationale": "Relevant evidence covers fullscreen, composition and editing shortcuts and the repository boundary documented there.",
-      "applies_when": "Desktop exposes the relevant window, controls or OS integration.",
-      "does_not_apply_when": "The change has no affected interactive or lifecycle surface.",
+      "applies_when": "The Windows desktop shell owns the focused window.",
+      "does_not_apply_when": "Another application owns focus or the build targets a platform with a different shortcut contract.",
       "triggers": [
         "fullscreen",
         "keyboard-shortcut",
@@ -340,10 +340,10 @@
         "Windows, eframe 0.33.3, winit 0.30.13"
       ],
       "failure_scenarios": [
-        "Enter and exit using the platform-approved route, with Escape behavior and current content observable."
+        "Holding F11 causes repeated toggles, or leaving fullscreen loses the current page, draft, or prior window placement."
       ],
-      "acceptance": "Bind fullscreen to a semantic command on supported surfaces and provide accessible exit. Verify the scoped case on eligible fixtures.",
-      "verification": "Enter and exit using the platform-approved route, with Escape behavior and current content observable.",
+      "acceptance": "One plain F11 press toggles fullscreen across pages. Another press restores the window. Key repeat, key release and modified F11 leave the mode alone. Escape follows the active control's existing behavior.",
+      "verification": "Run f11_toggles_fullscreen_once_per_press. On Windows check native bounds before and after the toggle, then check page selection and draft editing with the manual Home procedure.",
       "priority": "P0",
       "risk": "high",
       "source_ids": [
@@ -355,16 +355,21 @@
       "finding_ids": [
         "F06-04"
       ],
-      "implementation_status": "MISSING",
-      "implementation_paths": [],
-      "test_status": "proposed-check",
-      "test_paths": [],
+      "implementation_status": "IMPLEMENTED",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "existing-check",
+      "test_paths": [
+        "apps/wayfinder/desktop/src/main.rs",
+        "testing/pages/Home.txt"
+      ],
       "decision_authority": "platform-conditional",
-      "approval_status": "pending-founder",
-      "approval_basis": "Fullscreen and supported platforms require a product decision.",
+      "approval_status": "approved",
+      "approval_basis": "The 2026-12-06 Wayfinder request identifies F11 fullscreen as expected behavior on the current Windows desktop.",
       "decision_refs": [
-        "design.md",
-        "TASKS.md"
+        "README.md",
+        "docs/engineering-knowledge/knowledge-changelog.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
