@@ -1,0 +1,5 @@
+Workspaces
+
+Open the grid icon. With a new data directory, expect No workspace available and Create a new +. Create Research and Design, switch between them, and check the Home scope. Try an empty or duplicate name. Restart and confirm both workspaces and the active selection are restored.
+
+Use disposable workspaces only. Open Delete beside Research, enter a wrong name, and confirm Delete permanently stays disabled. Cancel and check Research is still listed. With Design selected, delete Research by entering its exact name. Check only Design remains selected, and Research no longer appears in Global Activity. Try to delete the selected workspace while another exists and check that the dialog asks you to switch first. Delete the last empty workspace and restart. Expect No workspace available.

@@ -271,6 +271,8 @@ The current Rust Home slice opens on the dashboard and remembers the sidebar sta
 
 Home is the main task dashboard and entry point for chat, global search/discovery and task initiation. It is not intended to be only a blank chat screen. It should connect the user to Workspaces, Activity, Artifacts, Automations, Agents, Skills and other management pages without duplicating their full management interfaces.
 
+On launch, the existing window shows the Wayfinder landing screen for about two seconds, then opens Home. The toolbar grid icon opens the workspace picker. An empty picker shows **No workspace available** and **Create a new +**. Selecting a workspace returns to Home. **Connections** sits alongside **General settings** inside Settings. Clicking unused sidebar space or its divider toggles the sidebar.
+
 New chats/tasks use the explicitly active workspace. Existing tasks remain in their original workspace when the active workspace changes.
 
 ### Dashboard composition
@@ -770,6 +772,8 @@ Original question wording and selected answers from the conversation. Answer lab
 ## Page 3 Activity
 
 **Status** Behavior approved. All 40 selected answers retained.
+
+The desktop's first Activity slice provides Global Activity and Workspace Activity, searchable timelines and a compact table. It shows recorded workspace creation and selection events. Task steps, approvals, and recovery actions depend on the task runtime and permission model.
 
 ### Views and navigation
 

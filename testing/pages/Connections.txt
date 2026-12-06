@@ -1,0 +1,5 @@
+Connections
+
+Open Settings, then Connections. Check the local workspace database status separately from the provider list. Expect No connections configured until providers are added. Provider setup and credentials are future coverage.
+
+Current desktop check: switch to Tool Dependencies and use Tool groups to open Tools. Manage connections returns to the Connections section in Settings.

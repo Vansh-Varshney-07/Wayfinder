@@ -1,0 +1,3 @@
+Home
+
+Check the greeting, clock, eight dashboard cards, card expansion and return, and Ctrl+K. Open Chat, write a draft, switch workspaces, then return and confirm the draft stays in its original workspace.

@@ -1,9 +1,15 @@
 #![cfg_attr(all(target_os = "windows", not(test)), windows_subsystem = "windows")]
 
+mod activity;
 mod brand;
 mod home;
 mod native;
+mod pages;
 mod theme;
+mod workspace_store;
+mod workspaces;
+
+use std::time::{Duration, Instant};
 
 use theme::{Theme, palette};
 
@@ -76,6 +82,10 @@ struct Shell {
     theme: Theme,
     theme_changed_at: Option<f64>,
     profile_name: String,
+    workspaces: workspaces::Workspaces,
+    activity: activity::Activity,
+    connections_settings: bool,
+    startup_until: Option<Instant>,
     dashboard: home::DashboardSnapshot,
     home: home::Home,
     current: &'static str,
@@ -106,6 +116,12 @@ impl Shell {
                 .storage
                 .and_then(|storage| storage.get_string("profile_name"))
                 .unwrap_or_default(),
+            workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::start(
+                cc.egui_ctx.clone(),
+            )),
+            activity: activity::Activity::default(),
+            connections_settings: false,
+            startup_until: Some(Instant::now() + Duration::from_secs(2)),
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
@@ -170,22 +186,18 @@ impl Shell {
                 let grip_tint = if grip.hovered() || grip.dragged() || grip.has_focus() {
                     p.accent
                 } else {
-                    p.muted
+                    p.border
                 };
                 ui.painter().vline(
                     grip_rect.right() - 1.0,
                     ui.max_rect().y_range(),
-                    Stroke::new(1.0_f32, p.selected),
+                    Stroke::new(1.0_f32, p.border),
                 );
-                let direction = if self.sidebar_open { -1.0 } else { 1.0 };
-                ui.painter().add(Shape::line(
-                    vec![
-                        edge + vec2(-direction * 2.0, -5.0),
-                        edge + vec2(direction * 2.0, 0.0),
-                        edge + vec2(-direction * 2.0, 5.0),
-                    ],
-                    Stroke::new(1.5_f32, grip_tint),
-                ));
+                ui.painter().vline(
+                    grip_rect.right() - 2.0,
+                    grip_rect.y_range(),
+                    Stroke::new(2.0_f32, grip_tint),
+                );
 
                 let (rect, brand) =
                     ui.allocate_exact_size(vec2(ui.available_width(), 54.0), Sense::click());
@@ -254,6 +266,24 @@ impl Shell {
                         }
                     }
                 }
+                let bottom_controls = 2.0 * (row + ui.spacing().item_spacing.y);
+                let blank = Rect::from_min_max(
+                    ui.cursor().min,
+                    pos2(
+                        ui.max_rect().right(),
+                        ui.max_rect().bottom() - bottom_controls,
+                    ),
+                );
+                if blank.is_positive()
+                    && ui
+                        .interact(blank, ui.id().with("sidebar background"), Sense::click())
+                        .on_hover_cursor(egui::CursorIcon::PointingHand)
+                        .on_hover_text(label)
+                        .clicked()
+                {
+                    self.sidebar_open = !self.sidebar_open;
+                    ctx.request_repaint();
+                }
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     for label in ["Settings", "Security"] {
                         if nav(ui, label, self.current == label, show_labels, false, row).clicked()
@@ -292,52 +322,22 @@ impl Shell {
                     }
                     ui.add_space(6.0);
 
-                    let workspace = ui.add_sized(
-                        [136.0, height],
-                        Button::new("").fill(p.control).corner_radius(20),
+                    let active = self.workspaces.active_name();
+                    let tooltip = active.map_or_else(
+                        || "Switch workspace".to_owned(),
+                        |name| format!("Switch workspace · {name}"),
                     );
+                    let workspace = ui
+                        .add_sized(
+                            [height, height],
+                            Button::new("").fill(p.control).corner_radius(20),
+                        )
+                        .on_hover_text(tooltip.clone());
                     workspace.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Workspace")
+                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &tooltip)
                     });
-                    let center = workspace.rect.center();
-                    workspace_icon(ui, center - vec2(49.0, 0.0), p.accent_ink);
-                    ui.painter().text(
-                        center - vec2(34.0, 0.0),
-                        Align2::LEFT_CENTER,
-                        "Workspace",
-                        FontId::proportional(14.0),
-                        p.text,
-                    );
-                    chevron(
-                        ui,
-                        workspace.rect.right_center() - vec2(14.0, 0.0),
-                        true,
-                        p.text,
-                    );
-                    egui::Popup::menu(&workspace)
-                        .align(egui::RectAlign::BOTTOM_END)
-                        .show(|ui| {
-                            ui.vertical(|ui| {
-                                let workspace = ui.add_sized(
-                                    [152.0, 34.0],
-                                    Button::new("Workspace").selected(self.current == "Workspace"),
-                                );
-                                ui.separator();
-                                let connections = ui.add_sized(
-                                    [152.0, 34.0],
-                                    Button::new("Connections")
-                                        .selected(self.current == "Connections"),
-                                );
-                                if workspace.clicked() || connections.clicked() {
-                                    self.current = if workspace.clicked() {
-                                        "Workspace"
-                                    } else {
-                                        "Connections"
-                                    };
-                                    ui.close();
-                                }
-                            });
-                        });
+                    workspace_icon(ui, workspace.rect.center(), p.accent_ink);
+                    self.workspaces.popup(&workspace);
                     ui.add_space(7.0);
 
                     Frame::new()
@@ -397,15 +397,107 @@ impl Shell {
                     if self.current == "Home" {
                         ui.add_space(8.0);
                         if ui.available_width() > 0.0 {
-                            self.home
-                                .search_input(ui, 275.0_f32.min(ui.available_width()));
+                            let home = self
+                                .workspaces
+                                .active_home()
+                                .map_or(&mut self.home, |(_, home, _)| home);
+                            home.search_input(ui, 275.0_f32.min(ui.available_width()));
                         }
                     }
                 });
             });
     }
 
+    fn landing(&self, ctx: &egui::Context) {
+        let p = palette(ctx);
+        egui::CentralPanel::default()
+            .frame(Frame::new().fill(p.canvas))
+            .show(ctx, |ui| {
+                let center = ui.max_rect().center();
+                let painter = ui.painter();
+                painter.circle_filled(center - vec2(0.0, 18.0), 65.0, p.control);
+                painter.image(
+                    self.logo.id(),
+                    Rect::from_center_size(center - vec2(0.0, 18.0), vec2(86.0, 86.0)),
+                    Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)),
+                    Color32::WHITE,
+                );
+                painter.text(
+                    center + vec2(0.0, 77.0),
+                    Align2::CENTER_CENTER,
+                    "Wayfinder",
+                    bold(36.0),
+                    p.text,
+                );
+                painter.text(
+                    center + vec2(0.0, 113.0),
+                    Align2::CENTER_CENTER,
+                    "Starting…",
+                    FontId::proportional(14.0),
+                    p.muted,
+                );
+            });
+    }
+
+    fn settings(&mut self, ui: &mut Ui) {
+        let p = palette(ui.ctx());
+        ui.heading(RichText::new("Settings").font(bold(28.0)));
+        ui.add_space(10.0);
+        ui.horizontal(|ui| {
+            ui.selectable_value(&mut self.connections_settings, false, "General settings");
+            ui.selectable_value(&mut self.connections_settings, true, "Connections");
+        });
+        ui.add_space(13.0);
+        if self.connections_settings {
+            if let Some(destination) = pages::show(ui, "Connections", &self.workspaces) {
+                self.current = destination;
+            }
+        } else {
+            ui.heading("Appearance");
+            ui.horizontal(|ui| {
+                for mode in [Theme::Moonlight, Theme::Amethyst] {
+                    if ui
+                        .selectable_label(self.theme == mode, mode.label())
+                        .clicked()
+                        && self.theme != mode
+                    {
+                        self.theme = mode;
+                        self.theme_changed_at = Some(ui.input(|input| input.time));
+                        ui.ctx().request_repaint();
+                    }
+                }
+            });
+            ui.separator();
+            ui.horizontal_wrapped(|ui| {
+                for page in ["Data", "Browser Sessions", "Security"] {
+                    if ui.button(page).clicked() {
+                        self.current = page;
+                    }
+                }
+            });
+            ui.add_space(10.0);
+            ui.heading("Shortcuts");
+            ui.label("Ctrl+K opens search on Home.");
+            ui.heading("About");
+            ui.label(
+                RichText::new(concat!("Wayfinder ", env!("CARGO_PKG_VERSION"))).color(p.muted),
+            );
+        }
+    }
+
     fn render(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
+        if let Some(until) = self.startup_until {
+            let remaining = until.saturating_duration_since(Instant::now());
+            if !remaining.is_zero() {
+                self.landing(ctx);
+                ctx.request_repaint_after(remaining);
+                return;
+            }
+            self.startup_until = None;
+        }
+        if self.workspaces.poll() {
+            self.current = "Home";
+        }
         let before = self.theme;
         self.sidebar(ctx);
         self.header(ctx);
@@ -418,28 +510,49 @@ impl Shell {
             )
             .show(ctx, |ui| {
                 if self.current == "Home" {
-                    self.home.show(
-                        ui,
-                        self.logo.id(),
-                        &self.dashboard,
-                        window,
-                        &self.profile_name,
-                    );
-                } else {
-                    ui.heading(RichText::new(self.current).font(bold(28.0)));
-                    if self.current == "Profile" {
-                        ui.add_space(12.0);
-                        let label = ui.label("Display name");
-                        ui.add(
-                            egui::TextEdit::singleline(&mut self.profile_name)
-                                .desired_width(280.0)
-                                .char_limit(48)
-                                .hint_text("Name shown in your Home greeting"),
-                        )
-                        .labelled_by(label.id);
+                    if let Some((name, home, dashboard)) = self.workspaces.active_home() {
+                        home.show(
+                            ui,
+                            self.logo.id(),
+                            dashboard,
+                            window,
+                            &self.profile_name,
+                            Some(name),
+                        );
+                    } else {
+                        self.home.show(
+                            ui,
+                            self.logo.id(),
+                            &self.dashboard,
+                            window,
+                            &self.profile_name,
+                            None,
+                        );
                     }
+                } else if self.current == "Settings" {
+                    self.settings(ui);
+                } else if self.current == "Activity" {
+                    self.activity.show(ui, &self.workspaces);
+                } else if self.current == "Profile" {
+                    ui.heading(RichText::new("Profile").font(bold(28.0)));
+                    ui.add_space(12.0);
+                    let label = ui.label("Display name");
+                    ui.add(
+                        egui::TextEdit::singleline(&mut self.profile_name)
+                            .desired_width(280.0)
+                            .char_limit(48)
+                            .hint_text("Name shown in your Home greeting"),
+                    )
+                    .labelled_by(label.id);
+                } else if self.current == "Connections" {
+                    self.connections_settings = true;
+                    self.current = "Settings";
+                    self.settings(ui);
+                } else if let Some(destination) = pages::show(ui, self.current, &self.workspaces) {
+                    self.current = destination;
                 }
             });
+        self.workspaces.create_dialog(ctx);
         if let Some(start) = self.theme_changed_at {
             let duration = f64::from(ctx.style().animation_time);
             let elapsed = ctx.input(|input| input.time) - start;
@@ -708,6 +821,10 @@ mod tests {
             theme: Theme::Amethyst,
             theme_changed_at: None,
             profile_name: String::new(),
+            workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::in_memory()),
+            activity: activity::Activity::default(),
+            connections_settings: false,
+            startup_until: None,
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
@@ -722,7 +839,13 @@ mod tests {
                 |ctx| shell.render(ctx, None),
             )
         };
+        shell.startup_until = Some(Instant::now() + Duration::from_secs(2));
+        let landing = frame(&mut shell, vec![]);
+        assert!(contains_label(&landing, "Starting…"));
+        assert!(!contains_label(&landing, "Running Tasks"));
+        shell.startup_until = Some(Instant::now());
         let initial = frame(&mut shell, vec![]);
+        assert!(!contains_label(&initial, "Starting…"));
         let click = |shell: &mut Shell, pos| {
             let _ = frame(shell, vec![egui::Event::PointerMoved(pos)]);
             for pressed in [true, false] {
@@ -746,7 +869,7 @@ mod tests {
         let dashboard = click(&mut shell, label_center(&card, "← Dashboard"));
         let _ = label_center(&dashboard, "Robot");
 
-        let collapsed = click(&mut shell, pos2(221.0, 400.0));
+        let collapsed = click(&mut shell, pos2(115.0, 440.0));
         assert!(!shell.sidebar_open);
         assert!(!contains_label(&collapsed, "Artifacts"));
         let restored = click(&mut shell, pos2(51.0, 400.0));
@@ -779,10 +902,59 @@ mod tests {
         click(&mut shell, pos2(51.0, 400.0));
         assert!(shell.sidebar_open);
 
-        let menu = click(&mut shell, pos2(1045.0, 29.0));
-        assert!(menu.shapes.iter().filter(|shape| matches!(&shape.shape, Shape::Text(text) if text.galley.text() == "Workspace")).count() >= 2);
-        click(&mut shell, label_center(&menu, "Connections"));
-        assert_eq!(shell.current, "Connections");
+        let menu = click(&mut shell, pos2(1116.0, 29.0));
+        assert!(contains_label(&menu, "No workspace available"));
+        assert!(!contains_label(&menu, "Connections"));
+        let dialog = click(&mut shell, label_center(&menu, "Create a new +"));
+        assert!(contains_label(&dialog, "New workspace"));
+        let typed = frame(&mut shell, vec![egui::Event::Text("Research".into())]);
+        click(&mut shell, label_center(&typed, "Create workspace"));
+        assert_eq!(shell.workspaces.active_name(), Some("Research"));
+        let menu = click(&mut shell, pos2(1116.0, 29.0));
+        click(&mut shell, label_center(&menu, "Create a new +"));
+        let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
+        click(&mut shell, label_center(&typed, "Create workspace"));
+        assert_eq!(shell.workspaces.active_name(), Some("Design"));
+        let menu = click(&mut shell, pos2(1116.0, 29.0));
+        click(&mut shell, label_center(&menu, "Research"));
+        assert_eq!(shell.workspaces.active_name(), Some("Research"));
+
+        let dashboard = frame(&mut shell, vec![]);
+        let global = click(&mut shell, label_center(&dashboard, "Activity"));
+        assert!(contains_label(&global, "Global Activity"));
+        assert!(contains_label(&global, "Workspace created"));
+        let scoped = click(&mut shell, label_center(&global, "Workspace Activity"));
+        assert!(contains_label(&scoped, "Research"));
+        let _ = click(&mut shell, label_center(&scoped, "Table"));
+
+        let menu = click(&mut shell, pos2(1116.0, 29.0));
+        let delete_buttons: Vec<_> = menu
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                Shape::Text(text) if text.galley.text() == "Delete" => {
+                    Some(text.visual_bounding_rect().center())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(delete_buttons.len(), 2);
+        let target = delete_buttons
+            .into_iter()
+            .min_by(|left, right| {
+                let design_y = label_center(&menu, "Design").y;
+                (left.y - design_y)
+                    .abs()
+                    .total_cmp(&(right.y - design_y).abs())
+            })
+            .unwrap();
+        let dialog = click(&mut shell, target);
+        assert!(contains_label(&dialog, "Delete workspace"));
+        let _ = frame(&mut shell, vec![]);
+        let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
+        click(&mut shell, label_center(&typed, "Delete permanently"));
+        assert_eq!(shell.workspaces.count(), 1);
+        assert_eq!(shell.workspaces.active_name(), Some("Research"));
 
         let closed = frame(&mut shell, vec![]);
         assert!(!contains_label(&closed, "Tools"));
@@ -795,7 +967,9 @@ mod tests {
         assert_eq!(shell.current, "Profile");
         let settings = click(&mut shell, label_center(&profile, "Settings"));
         assert_eq!(shell.current, "Settings");
-        click(&mut shell, label_center(&settings, "Wayfinder"));
+        let connections = click(&mut shell, label_center(&settings, "Connections"));
+        assert!(contains_label(&connections, "No connections configured."));
+        click(&mut shell, label_center(&connections, "Wayfinder"));
         assert_eq!(shell.current, "Home");
 
         let theme_position = |mode: Theme| {

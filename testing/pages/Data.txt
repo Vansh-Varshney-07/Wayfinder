@@ -1,0 +1,5 @@
+Data
+
+Future route. When implemented, verify authorized export, deletion review and recovery on disposable data.
+
+Current desktop check: Settings > General settings > Data opens Overview with local database status, active workspace count, and number of recent events loaded. Open each section and check its availability message. View activity opens the live Activity page.

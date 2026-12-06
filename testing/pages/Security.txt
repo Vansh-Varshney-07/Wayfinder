@@ -1,0 +1,5 @@
+Security
+
+Select Security near the bottom of the sidebar. Expect its heading. Grants, approvals and holds are future coverage.
+
+Current desktop check: switch between Overview, Permissions, Approvals, and Security Events. View activity opens Activity.

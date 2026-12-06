@@ -180,7 +180,17 @@ Before choosing a specialized engine, record the target workload and hardware, t
 
 ## Foundation schema
 
-The first migration will cover the logical records below. Proposed types are opaque immutable `TEXT` IDs, UTC Unix milliseconds as `INTEGER`, finite status values as checked `TEXT`, and byte digests as `BLOB`. Versioned payloads carry a schema version and are validated by Rust. Keep fields used for scope, routing, ordering, or uniqueness in typed columns. Use stable cursor ordering on timestamp plus ID or on a per-parent sequence. Enable foreign keys for every connection.
+### Home and workspace migration
+
+The Home slice has a versioned SQLite migration at [0001_home_workspaces.sql](apps/wayfinder/desktop/db/migrations/0001_home_workspaces.sql) and parameterized queries for [the picker](apps/wayfinder/desktop/db/queries/list_workspaces.sql), [task cards](apps/wayfinder/desktop/db/queries/home_tasks.sql), and [recent activity](apps/wayfinder/desktop/db/queries/home_recent_activity.sql). The migration starts with an empty registry and a single null selection row. It defines workspace, conversation, message, attachment, task, and activity tables. It also rejects cross-workspace references and prevents archiving an active selection until the selection changes.
+
+Apply version 1 only from an empty, exclusively owned app database with foreign keys enabled. The transaction sets the version only after creating the schema. Future Rust database code must normalize workspace name keys, supply stable IDs, serialize create-and-select and archive-and-reselect transactions, and validate workspace eligibility and page limits before executing the queries. Task and activity reads bind the authorized workspace explicitly. Attachment rows carry an opaque resource reference. The resource owner must revalidate access before opening a file.
+
+The desktop now opens `workspaces.sqlite3` under the current user's local Wayfinder data directory. One Rust database worker acquires an exclusive file lock before opening the database. It checks integrity and schema version before applying version 1, enables foreign keys, and uses WAL with full synchronization. The desktop pins bundled SQLite 3.51.3 through rusqlite 0.39.0. Workspace creation, activation, and their Activity events commit together. The selected workspace, registry, and events survive restart. Task previews and recent activity read the selected workspace through the same worker. Conversations, chat drafts, connector authentication, and scheduler records are separate integrations. This build uses a plain local database. SQLCipher and the recovery and restore flow still need qualification.
+
+The Activity page shows up to 250 recent events per feed. Global Activity reads locally available records across active workspaces. Workspace Activity uses the saved active workspace as its filter. Both present the same redacted event summaries. Browsing the global feed does not change workspace selection.
+
+The broader app foundation includes the logical records below. Proposed types are opaque immutable `TEXT` IDs, UTC Unix milliseconds as `INTEGER`, finite status values as checked `TEXT`, and byte digests as `BLOB`. Versioned payloads carry a schema version and are validated by Rust. Keep fields used for scope, routing, ordering, or uniqueness in typed columns. Use stable cursor ordering on timestamp plus ID or on a per-parent sequence. Enable foreign keys for every connection.
 
 | Record | Identity and core fields | Constraints and access paths |
 | --- | --- | --- |

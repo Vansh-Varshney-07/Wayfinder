@@ -1,0 +1,3 @@
+Tools
+
+Open Agents, then Tools. Expect its heading. Tool setup and execution are future coverage.

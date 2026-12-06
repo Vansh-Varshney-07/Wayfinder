@@ -161,6 +161,7 @@ impl Home {
         snapshot: &DashboardSnapshot,
         window: Option<&eframe::Frame>,
         profile_name: &str,
+        workspace_name: Option<&str>,
     ) {
         let bounds = ui.available_rect_before_wrap();
         let p = palette(ui.ctx());
@@ -185,6 +186,9 @@ impl Home {
         if !clock.is_empty() {
             ui.label(RichText::new(clock).size(13.0).color(p.muted));
         }
+        if let Some(workspace) = workspace_name {
+            ui.label(RichText::new(workspace).size(13.0).color(p.accent_ink));
+        }
 
         ui.add_space(if compact { 6.0 } else { 15.0 });
         let composer_height = if compact { 43.0 } else { 58.0 };
@@ -208,7 +212,7 @@ impl Home {
         ui.add_space(10.0);
         self.composer(ui, composer_height, window);
         if self.chat_open {
-            self.chat(ui.ctx(), window);
+            self.chat(ui.ctx(), window, workspace_name);
         }
     }
 
@@ -604,7 +608,12 @@ impl Home {
             });
     }
 
-    fn chat(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
+    fn chat(
+        &mut self,
+        ctx: &egui::Context,
+        window: Option<&eframe::Frame>,
+        workspace: Option<&str>,
+    ) {
         let theme = palette(ctx);
         let screen = ctx.content_rect();
         let width = (screen.width() * 0.60)
@@ -613,7 +622,7 @@ impl Home {
         let height = (screen.height() * 0.60)
             .max(300.0)
             .min(screen.height() - 36.0);
-        let response = egui::Modal::new(egui::Id::new("home chat"))
+        let response = egui::Modal::new(egui::Id::new(("home chat", workspace)))
             .frame(panel(theme).shadow(theme.shadow))
             .show(ctx, |ui| {
                 ui.set_width(width);
@@ -626,9 +635,12 @@ impl Home {
                     });
                 });
                 ui.label(
-                    RichText::new("No workspace selected  ·  Local conversation")
-                        .size(12.0)
-                        .color(theme.muted),
+                    RichText::new(format!(
+                        "{}  ·  Local conversation",
+                        workspace.unwrap_or("No workspace selected")
+                    ))
+                    .size(12.0)
+                    .color(theme.muted),
                 );
                 ui.separator();
                 ScrollArea::vertical()
@@ -1066,7 +1078,7 @@ mod tests {
             egui::CentralPanel::default()
                 .frame(Frame::new().inner_margin(Margin::symmetric(20, 10)))
                 .show(ctx, |ui| {
-                    home.show(ui, logo.id(), &DashboardSnapshot::default(), None, "")
+                    home.show(ui, logo.id(), &DashboardSnapshot::default(), None, "", None)
                 });
         };
         let _ = ctx.run(input(), &mut render);

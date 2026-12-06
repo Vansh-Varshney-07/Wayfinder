@@ -16,6 +16,8 @@ if ($ToolchainBin) {
     $gnuRust = Join-Path $rustupDir 'toolchains/stable-x86_64-pc-windows-gnu/bin'
     $cargo = Join-Path $gnuRust 'cargo.exe'
     $env:RUSTC = Join-Path $gnuRust 'rustc.exe'
+    $imports = Join-Path $gnuRust '../lib/rustlib/x86_64-pc-windows-gnu/lib/self-contained'
+    $env:LIBRARY_PATH = (Resolve-Path -LiteralPath $imports).Path
 }
 
 & $cargo @cargoArgs

@@ -1,0 +1,3 @@
+Landing
+
+Open Run-Wayfinder.cmd. Expect the themed Wayfinder logo for about two seconds, then Home in the same window. Verify returning to Home later skips the startup screen.

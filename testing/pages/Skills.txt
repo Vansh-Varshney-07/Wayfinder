@@ -1,0 +1,3 @@
+Skills
+
+Open Agents, then Skills. Expect its heading. Skill installation and permissions are future coverage.

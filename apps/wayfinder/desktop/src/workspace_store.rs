@@ -1,0 +1,506 @@
+use std::{
+    fs::{self, File, OpenOptions},
+    path::{Path, PathBuf},
+    sync::mpsc::{self, Receiver, SyncSender},
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
+
+use eframe::egui::Context;
+use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+
+type StoreResult<T> = Result<T, Box<dyn std::error::Error>>;
+const ACTIVITY_LIMIT: i64 = 250;
+
+pub struct WorkspaceRow {
+    pub id: String,
+    pub name: String,
+    pub selected: bool,
+}
+
+pub struct ActivityEvent {
+    pub id: String,
+    pub workspace: String,
+    pub kind: String,
+    pub summary: String,
+    pub when: String,
+}
+
+pub struct TaskRow {
+    pub title: String,
+    pub state: String,
+    pub stage: Option<String>,
+}
+
+#[derive(Default)]
+pub struct Snapshot {
+    pub workspaces: Vec<WorkspaceRow>,
+    pub global_activity: Vec<ActivityEvent>,
+    pub workspace_activity: Vec<ActivityEvent>,
+    pub tasks: Vec<TaskRow>,
+}
+
+pub enum Request {
+    Create(String),
+    Select(String),
+    Delete { id: String, confirmation: String },
+}
+
+#[derive(Debug)]
+struct DeletionError(&'static str);
+
+impl std::fmt::Display for DeletionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+
+impl std::error::Error for DeletionError {}
+
+pub type Reply = Result<Snapshot, String>;
+
+pub struct StoreClient {
+    requests: SyncSender<Request>,
+    replies: Receiver<Reply>,
+    #[cfg(test)]
+    memory: Option<Store>,
+    #[cfg(test)]
+    test_reply: Option<Reply>,
+}
+
+impl StoreClient {
+    pub fn start(ctx: Context) -> Self {
+        let (requests, receiver) = mpsc::sync_channel(1);
+        let (sender, replies) = mpsc::sync_channel(1);
+        std::thread::spawn(move || {
+            let publish = |reply| {
+                let sent = sender.send(reply).is_ok();
+                ctx.request_repaint();
+                sent
+            };
+            let mut store = match app_path().and_then(|root| Store::open(&root)) {
+                Ok(store) => store,
+                Err(error) => {
+                    eprintln!("Wayfinder workspace storage: {error}");
+                    let _ = publish(Err("Could not open workspace data. Close other Wayfinder windows and restart. Existing records were kept.".into()));
+                    return;
+                }
+            };
+            if !publish(store.snapshot().map_err(report)) {
+                return;
+            }
+            while let Ok(request) = receiver.recv() {
+                if !publish(store.apply(request).map_err(report)) {
+                    break;
+                }
+            }
+        });
+        Self {
+            requests,
+            replies,
+            #[cfg(test)]
+            memory: None,
+            #[cfg(test)]
+            test_reply: None,
+        }
+    }
+
+    pub fn send(&mut self, request: Request) -> Result<(), &'static str> {
+        #[cfg(test)]
+        if let Some(store) = self.memory.as_mut() {
+            self.test_reply = Some(store.apply(request).map_err(report));
+            return Ok(());
+        }
+        self.requests
+            .try_send(request)
+            .map_err(|_| "Workspace storage is unavailable. Restart Wayfinder and try again.")
+    }
+
+    pub fn poll(&mut self) -> Option<Reply> {
+        #[cfg(test)]
+        if let Some(reply) = self.test_reply.take() {
+            return Some(reply);
+        }
+        match self.replies.try_recv() {
+            Ok(reply) => Some(reply),
+            Err(mpsc::TryRecvError::Empty) => None,
+            Err(mpsc::TryRecvError::Disconnected) => Some(Err(
+                "Workspace storage is unavailable. Restart Wayfinder and try again.".into(),
+            )),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn in_memory() -> Self {
+        let (requests, _) = mpsc::sync_channel(1);
+        let (_, replies) = mpsc::sync_channel(1);
+        let store = Store {
+            db: Connection::open_in_memory().unwrap(),
+            _owner: None,
+        };
+        store.initialize().unwrap();
+        Self {
+            requests,
+            replies,
+            test_reply: Some(store.snapshot().map_err(report)),
+            memory: Some(store),
+        }
+    }
+}
+
+struct Store {
+    db: Connection,
+    _owner: Option<File>,
+}
+
+impl Store {
+    fn open(root: &Path) -> StoreResult<Self> {
+        fs::create_dir_all(root)?;
+        let owner = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(root.join("workspace-store.lock"))?;
+        owner.try_lock()?;
+        let store = Self {
+            db: Connection::open(root.join("workspaces.sqlite3"))?,
+            _owner: Some(owner),
+        };
+        store.initialize()?;
+        Ok(store)
+    }
+
+    fn initialize(&self) -> StoreResult<()> {
+        self.db.busy_timeout(Duration::from_secs(2))?;
+        self.db.pragma_update(None, "foreign_keys", true)?;
+        let version: i64 = self
+            .db
+            .pragma_query_value(None, "user_version", |row| row.get(0))?;
+        if version > 1 {
+            return Err("Workspace schema is newer than this build".into());
+        }
+        let integrity: String = self
+            .db
+            .query_row("PRAGMA quick_check(1)", [], |row| row.get(0))?;
+        if integrity != "ok" {
+            return Err("Workspace database failed its integrity check".into());
+        }
+        if self._owner.is_some() {
+            let journal: String = self
+                .db
+                .query_row("PRAGMA journal_mode=WAL", [], |row| row.get(0))?;
+            if journal != "wal" {
+                return Err("Workspace database could not enable WAL".into());
+            }
+            self.db.pragma_update(None, "synchronous", "FULL")?;
+        }
+        if version == 0 {
+            self.db
+                .execute_batch(include_str!("../db/migrations/0001_home_workspaces.sql"))?;
+        }
+        Ok(())
+    }
+
+    fn snapshot(&self) -> StoreResult<Snapshot> {
+        read_snapshot(&self.db)
+    }
+
+    fn apply(&mut self, request: Request) -> StoreResult<Snapshot> {
+        let tx = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+        let id = match request {
+            Request::Create(name) => {
+                let name = name.trim();
+                if name.is_empty()
+                    || name.chars().count() > 48
+                    || name.chars().any(char::is_control)
+                {
+                    return Err("Enter a workspace name between 1 and 48 characters.".into());
+                }
+                let id: String = tx.query_row(
+                    "INSERT INTO workspace (id, name, name_key, created_at_ms) VALUES (lower(hex(randomblob(16))), ?, ?, ?) RETURNING id",
+                    params![name, name.to_lowercase(), now],
+                    |row| row.get(0),
+                )?;
+                record(&tx, &id, "workspace_created", "Workspace created", now)?;
+                id
+            }
+            Request::Select(id) => id,
+            Request::Delete { id, confirmation } => {
+                delete_workspace(&tx, &id, &confirmation)?;
+                let snapshot = read_snapshot(&tx)?;
+                tx.commit()?;
+                return Ok(snapshot);
+            }
+        };
+        let active: Option<String> = tx.query_row(
+            "SELECT workspace_id FROM home_selection WHERE singleton = 1",
+            [],
+            |row| row.get(0),
+        )?;
+        if active.as_deref() != Some(id.as_str()) {
+            tx.execute(
+                "UPDATE home_selection SET workspace_id = ? WHERE singleton = 1",
+                [&id],
+            )?;
+            record(&tx, &id, "workspace_selected", "Workspace selected", now)?;
+        }
+        let snapshot = read_snapshot(&tx)?;
+        tx.commit()?;
+        Ok(snapshot)
+    }
+}
+
+fn delete_workspace(db: &Connection, id: &str, confirmation: &str) -> StoreResult<()> {
+    let name: Option<String> = db
+        .query_row(
+            "SELECT name FROM workspace WHERE id = ? AND state = 'active'",
+            [id],
+            |row| row.get(0),
+        )
+        .optional()?;
+    if name.as_deref() != Some(confirmation) {
+        return Err(DeletionError(
+            "The workspace name has changed or the workspace is unavailable.",
+        )
+        .into());
+    }
+    let has_content: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id = ?1)
+             OR EXISTS(SELECT 1 FROM conversation WHERE workspace_id = ?1)",
+        [id],
+        |row| row.get(0),
+    )?;
+    if has_content {
+        return Err(DeletionError(
+            "This workspace contains tasks or conversations and cannot be deleted in this build.",
+        )
+        .into());
+    }
+    let must_switch: bool = db.query_row(
+        "SELECT EXISTS(SELECT 1 FROM home_selection WHERE workspace_id = ?1)
+            AND EXISTS(SELECT 1 FROM workspace WHERE id <> ?1 AND state = 'active')",
+        [id],
+        |row| row.get(0),
+    )?;
+    if must_switch {
+        return Err(
+            DeletionError("Switch to another workspace before deleting the current one.").into(),
+        );
+    }
+    db.execute(
+        "UPDATE home_selection SET workspace_id = NULL WHERE workspace_id = ?",
+        [id],
+    )?;
+    db.execute("DELETE FROM activity_event WHERE workspace_id = ?", [id])?;
+    db.execute("DELETE FROM workspace WHERE id = ?", [id])?;
+    Ok(())
+}
+
+fn app_path() -> StoreResult<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .filter(|path| !path.is_empty())
+        .ok_or("No local application data directory is available")?;
+    Ok(PathBuf::from(base).join("Wayfinder"))
+}
+
+fn record(db: &Connection, id: &str, kind: &str, summary: &str, now: i64) -> rusqlite::Result<()> {
+    db.execute(
+        "INSERT INTO activity_event (workspace_id, id, kind, redacted_summary, recorded_at_ms) VALUES (?, lower(hex(randomblob(16))), ?, ?, ?)",
+        params![id, kind, summary, now],
+    )?;
+    Ok(())
+}
+
+fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
+    let workspaces = db
+        .prepare(include_str!("../db/queries/list_workspaces.sql"))?
+        .query_map([], |row| {
+            Ok(WorkspaceRow {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                selected: row.get(2)?,
+            })
+        })?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let global_activity = events(db, None)?;
+    let selected = workspaces.iter().find(|row| row.selected);
+    let mut tasks = Vec::new();
+    let mut workspace_activity = Vec::new();
+    if let Some(workspace) = selected {
+        workspace_activity = events(db, Some(&workspace.id))?;
+        let mut query = db.prepare(include_str!("../db/queries/home_tasks.sql"))?;
+        for state in ["running", "needs_attention", "completed"] {
+            let rows = query.query_map(params![workspace.id, state, 100], |row| {
+                Ok(TaskRow {
+                    title: row.get(1)?,
+                    state: row.get(2)?,
+                    stage: row.get(3)?,
+                })
+            })?;
+            tasks.extend(rows.collect::<rusqlite::Result<Vec<_>>>()?);
+        }
+    }
+    Ok(Snapshot {
+        workspaces,
+        global_activity,
+        workspace_activity,
+        tasks,
+    })
+}
+
+fn events(db: &Connection, workspace: Option<&str>) -> rusqlite::Result<Vec<ActivityEvent>> {
+    let mut query = db.prepare(
+        "SELECT w.name, e.kind, e.redacted_summary,
+                coalesce(strftime('%Y-%m-%d %H:%M:%S', e.recorded_at_ms / 1000, 'unixepoch', 'localtime'), 'Time unavailable'), e.workspace_id || ':' || e.id
+         FROM activity_event e JOIN workspace w ON w.id = e.workspace_id AND w.state = 'active'
+         WHERE (?1 IS NULL OR e.workspace_id = ?1)
+         ORDER BY e.recorded_at_ms DESC, e.rowid DESC LIMIT ?2",
+    )?;
+    query
+        .query_map(params![workspace, ACTIVITY_LIMIT], |row| {
+            Ok(ActivityEvent {
+                workspace: row.get(0)?,
+                kind: row.get(1)?,
+                summary: row.get(2)?,
+                when: row.get(3)?,
+                id: row.get(4)?,
+            })
+        })?
+        .collect()
+}
+
+fn report(error: Box<dyn std::error::Error>) -> String {
+    if let Some(error) = error.downcast_ref::<DeletionError>() {
+        return error.to_string();
+    }
+    if let Some(rusqlite::Error::SqliteFailure(code, _)) = error.downcast_ref::<rusqlite::Error>()
+        && code.extended_code == rusqlite::ffi::SQLITE_CONSTRAINT_UNIQUE
+    {
+        return "A workspace with this name already exists.".into();
+    }
+    eprintln!("Wayfinder workspace storage: {error}");
+    "Could not update workspace data. Try again.".into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deletion_checks_confirmation_selection_and_content() {
+        let mut client = StoreClient::in_memory();
+        let store = client.memory.as_mut().unwrap();
+        let alpha = store
+            .apply(Request::Create("Alpha".into()))
+            .unwrap()
+            .workspaces
+            .remove(0);
+        let beta = store
+            .apply(Request::Create("Beta".into()))
+            .unwrap()
+            .workspaces
+            .into_iter()
+            .find(|row| row.selected)
+            .unwrap();
+        let delete = |row: &WorkspaceRow, confirmation: &str| Request::Delete {
+            id: row.id.clone(),
+            confirmation: confirmation.into(),
+        };
+        assert!(store.apply(delete(&alpha, "alpha")).is_err());
+        assert!(store.apply(delete(&beta, "Beta")).is_err());
+        store
+            .db
+            .execute(
+                "INSERT INTO conversation VALUES (?, 'c', 'Example', 0)",
+                [&alpha.id],
+            )
+            .unwrap();
+        assert!(store.apply(delete(&alpha, "Alpha")).is_err());
+        assert_eq!(store.snapshot().unwrap().global_activity.len(), 4);
+        store
+            .db
+            .execute(
+                "DELETE FROM conversation WHERE workspace_id = ?",
+                [&alpha.id],
+            )
+            .unwrap();
+        let remaining = store.apply(delete(&alpha, "Alpha")).unwrap();
+        assert_eq!(remaining.workspaces.len(), 1);
+        assert!(remaining.workspaces[0].selected);
+        assert_eq!(remaining.global_activity.len(), 2);
+        assert!(
+            remaining
+                .global_activity
+                .iter()
+                .all(|event| event.workspace == "Beta")
+        );
+        let empty = store.apply(delete(&beta, "Beta")).unwrap();
+        assert!(empty.workspaces.is_empty());
+        assert!(empty.global_activity.is_empty());
+    }
+
+    #[test]
+    fn workspace_selection_and_scoped_activity_survive_reopen() {
+        let root = std::env::temp_dir().join(format!(
+            "wayfinder-workspace-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let mut store = Store::open(&root).unwrap();
+        assert!(Store::open(&root).is_err());
+        let initial = store.snapshot().unwrap();
+        assert!(initial.workspaces.is_empty());
+        let alpha = store.apply(Request::Create("Alpha".into())).unwrap();
+        let alpha_id = alpha.workspaces[0].id.clone();
+        let beta = store.apply(Request::Create("Beta".into())).unwrap();
+        assert_eq!(beta.workspace_activity.len(), 2);
+        assert!(
+            beta.workspace_activity
+                .iter()
+                .all(|event| event.workspace == "Beta")
+        );
+        assert!(store.apply(Request::Create(" alpha ".into())).is_err());
+        assert!(store.apply(Request::Select("missing".into())).is_err());
+        store.apply(Request::Select(alpha_id.clone())).unwrap();
+        let times = store.apply(Request::Select(alpha_id.clone())).unwrap();
+        assert_eq!(times.workspace_activity.len(), 3);
+        drop(store);
+
+        let store = Store::open(&root).unwrap();
+        let reopened = store.snapshot().unwrap();
+        assert_eq!(
+            reopened
+                .workspaces
+                .iter()
+                .find(|row| row.selected)
+                .unwrap()
+                .id,
+            alpha_id
+        );
+        assert_eq!(reopened.global_activity.len(), 5);
+        assert!(
+            reopened
+                .workspace_activity
+                .iter()
+                .all(|event| event.workspace == "Alpha")
+        );
+        assert_eq!(
+            store
+                .db
+                .query_row("SELECT sqlite_version()", [], |row| row.get::<_, String>(0))
+                .unwrap(),
+            "3.51.3"
+        );
+        drop(store);
+        fs::remove_file(root.join("workspaces.sqlite3")).unwrap();
+        fs::remove_file(root.join("workspace-store.lock")).unwrap();
+        fs::remove_dir(root).unwrap();
+    }
+}

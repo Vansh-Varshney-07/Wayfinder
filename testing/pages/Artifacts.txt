@@ -1,0 +1,3 @@
+Artifacts
+
+Select Artifacts from expanded and icon-only navigation. Expect the Artifacts heading. Creation, previews and export are future coverage.

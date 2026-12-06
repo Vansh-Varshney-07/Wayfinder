@@ -1,0 +1,3 @@
+Profile
+
+Open the circular Profile control. Set a display name, return Home, and confirm the greeting uses it.

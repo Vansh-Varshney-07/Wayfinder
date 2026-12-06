@@ -1,0 +1,5 @@
+Activity
+
+Create two workspaces and switch between them. Open Activity and confirm Global Activity shows recorded workspace events for both. Select Workspace Activity and confirm it shows only the current workspace. Try search and Timeline/Table. Restart and confirm the saved events remain. Task steps, approvals, and live execution are future coverage.
+
+Filter Global Activity by Workspace created and Workspace selected. Combine an event type with a workspace-name search, check the no-match message, and use Clear filters. Expand a timeline event and check its workspace, recorded time, and type against Table view. Switch between scopes and confirm the current workspace scope does not show events from other workspaces.

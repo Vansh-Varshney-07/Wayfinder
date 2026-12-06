@@ -1,0 +1,3 @@
+Sidebar
+
+Click unused sidebar space or the divider to collapse. Click the rail or divider to expand. Confirm navigation links still navigate, Agents still expands, and the sidebar retains its preference after restart.

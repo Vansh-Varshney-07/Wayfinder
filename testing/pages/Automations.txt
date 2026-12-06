@@ -1,0 +1,3 @@
+Automations
+
+Select Automations. Expect the Automations heading. Schedule and trigger execution are future coverage.

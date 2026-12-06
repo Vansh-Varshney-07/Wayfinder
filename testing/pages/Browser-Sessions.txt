@@ -1,0 +1,5 @@
+Browser Sessions
+
+Future route. When implemented, verify explicit session selection, sign-in handoff and correct session scope.
+
+Current desktop check: Settings > General settings > Browser Sessions opens Saved sessions with the current workspace context and browser runtime availability.

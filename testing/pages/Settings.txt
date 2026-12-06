@@ -1,0 +1,3 @@
+Settings
+
+Open Settings. General settings shows appearance controls. Switch themes and open Connections. Confirm the toolbar workspace picker never lists Connections.
