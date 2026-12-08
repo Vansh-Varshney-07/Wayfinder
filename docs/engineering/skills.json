@@ -236,10 +236,102 @@
       "domains": [
         "all"
       ],
-      "routes": [],
+      "routes": [
+        "wayfinder-ui-ux"
+      ],
       "excludes": "Operations after the offer was declined, and scope expansion without authorization.",
       "id": "automatic-change-impact-analysis",
       "path": ".agents/skills/automatic-change-impact-analysis/SKILL.md"
+    },
+    {
+      "caps": [],
+      "title": "Wayfinder visual, cognitive and interaction design review",
+      "label": "Use when a Wayfinder task changes user-facing hierarchy, component states, token use or UI copy.",
+      "tasks": [
+        "UIUX-17"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "routes": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-knowledge-maintenance"
+      ],
+      "excludes": "Headless changes with no user-facing behavior. Consequential redesign, autonomy, or policy decisions without matching founder approval.",
+      "id": "wayfinder-ui-ux",
+      "path": ".agents/skills/wayfinder-ui-ux/SKILL.md"
+    },
+    {
+      "caps": [],
+      "title": "Wayfinder desktop UI/UX guideline maintenance",
+      "label": "Use for user-requested, agent-applied, or discovered manual changes to the desktop interface or user-facing behavior.",
+      "tasks": [],
+      "domains": [
+        "ui-ux"
+      ],
+      "routes": [
+        "wayfinder-ui-ux",
+        "wayfinder-knowledge-maintenance"
+      ],
+      "excludes": "Headless work without an effect on user-facing behavior.",
+      "id": "wayfinder-ui-ux-guidelines",
+      "path": ".agents/skills/wayfinder-ui-ux-guidelines/SKILL.md"
+    }
+  ],
+  "ui_ux_capabilities": [
+    {
+      "id": 1,
+      "skill_id": "wayfinder-knowledge-maintenance"
+    },
+    {
+      "id": 2,
+      "skill_id": "wayfinder-ui-ux"
+    },
+    {
+      "id": 3,
+      "skill_id": "wayfinder-ui-ux"
+    },
+    {
+      "id": 4,
+      "skill_id": "wayfinder-ui-ux"
+    },
+    {
+      "id": 5,
+      "skill_id": "wayfinder-desktop-and-accessibility"
+    },
+    {
+      "id": 6,
+      "skill_id": "wayfinder-desktop-and-accessibility"
+    },
+    {
+      "id": 7,
+      "skill_id": "wayfinder-human-ai-interaction"
+    },
+    {
+      "id": 8,
+      "skill_id": "wayfinder-ui-ux"
+    },
+    {
+      "id": 9,
+      "skill_id": "wayfinder-ui-ux"
+    },
+    {
+      "id": 10,
+      "skill_id": "wayfinder-quality-and-release"
+    },
+    {
+      "id": 11,
+      "skill_id": "wayfinder-quality-and-release"
+    },
+    {
+      "id": 12,
+      "skill_id": "wayfinder-knowledge-maintenance"
+    },
+    {
+      "id": 13,
+      "skill_id": "wayfinder-knowledge-maintenance"
     }
   ]
 }

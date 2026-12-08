@@ -45,7 +45,7 @@ impl Theme {
         visuals.window_fill = palette.surface;
         visuals.panel_fill = palette.canvas;
         visuals.window_stroke = Stroke::new(1.0_f32, palette.border);
-        visuals.window_corner_radius = CornerRadius::same(13);
+        visuals.window_corner_radius = CornerRadius::same(12);
         visuals.popup_shadow = palette.shadow;
         visuals.extreme_bg_color = palette.surface;
         visuals.faint_bg_color = palette.subtle;
@@ -92,44 +92,42 @@ impl Theme {
     fn palette(self) -> Palette {
         match self {
             Self::Moonlight => Palette {
-                canvas: rgb(0xe0e0e2),
-                silver: rgb(0xc0c0c0),
-                sidebar: rgb(0xe5e5e5),
-                surface: rgb(0xf7f7f7),
-                subtle: rgb(0xededee),
-                control: rgb(0xf0f0f1),
-                hover: rgb(0xf0e1e3),
-                text: rgb(0x2a2a2a),
-                muted: rgb(0x555555),
-                border: rgb(0xa8a8a8),
-                selected: rgb(0xf1dce1),
-                primary: rgb(0x303037),
+                canvas: rgb(0xececf0),
+                silver: rgb(0xc9c8d5),
+                sidebar: rgb(0xe6e6eb),
+                surface: rgb(0xfcfcfd),
+                subtle: rgb(0xf0f0f4),
+                control: rgb(0xf6f6f8),
+                hover: rgb(0xe9e8ee),
+                text: rgb(0x23232d),
+                muted: rgb(0x565669),
+                border: rgb(0xd4d3dd),
+                selected: rgb(0xf4dfe5),
+                primary: rgb(0x393445),
                 on_primary: rgb(0xffffff),
-                accent: rgb(0xc32b44),
-                accent_ink: rgb(0xa61b35),
-                attention: rgb(0xa61b35),
-                ornament: rgb(0x786699),
-                shadow: shadow(29),
+                accent: rgb(0xb92544),
+                accent_ink: rgb(0xa21f3b),
+                attention: rgb(0xa21f3b),
+                shadow: shadow(36),
             },
             Self::Amethyst => Palette {
-                canvas: rgb(0x050505),
-                silver: rgb(0x1c1027),
-                sidebar: rgb(0x0b0b0b),
-                surface: rgb(0x151515),
-                subtle: rgb(0x1d1b21),
-                control: rgb(0x201c27),
-                hover: rgb(0x292035),
-                text: rgb(0xf2f2f2),
-                muted: rgb(0xa5a5a5),
-                border: rgb(0x292929),
-                selected: rgb(0x3b0a6b),
-                primary: rgb(0x3b0a6b),
+                canvas: rgb(0x101014),
+                silver: rgb(0x342047),
+                sidebar: rgb(0x17171d),
+                surface: rgb(0x1d1d25),
+                subtle: rgb(0x22212c),
+                control: rgb(0x272631),
+                hover: rgb(0x2e2b3a),
+                text: rgb(0xf4f2f8),
+                muted: rgb(0xafaebf),
+                border: rgb(0x343340),
+                selected: rgb(0x322346),
+                primary: rgb(0x6437a2),
                 on_primary: rgb(0xf8f4ff),
                 accent: rgb(0x00e5ff),
                 accent_ink: rgb(0x76e4f0),
                 attention: rgb(0xf3a8b5),
-                ornament: rgb(0x9c65dc),
-                shadow: shadow(105),
+                shadow: shadow(110),
             },
         }
     }
@@ -153,7 +151,6 @@ pub struct Palette {
     pub accent: Color32,
     pub accent_ink: Color32,
     pub attention: Color32,
-    pub ornament: Color32,
     pub shadow: Shadow,
 }
 
@@ -185,6 +182,14 @@ mod tests {
         for theme in [Theme::Moonlight, Theme::Amethyst] {
             assert_eq!(Theme::from_preference(Some(theme.preference())), theme);
             let p = theme.palette();
+            let contrast = |fg, bg| {
+                let luminance = |color: Color32| {
+                    let color = egui::Rgba::from(color);
+                    color.r() * 0.2126 + color.g() * 0.7152 + color.b() * 0.0722
+                };
+                let (a, b) = (luminance(fg), luminance(bg));
+                (a.max(b) + 0.05) / (a.min(b) + 0.05)
+            };
             for (fg, bg) in [
                 (p.text, p.canvas),
                 (p.text, p.sidebar),
@@ -192,13 +197,16 @@ mod tests {
                 (p.text, p.selected),
                 (p.on_primary, p.primary),
                 (p.accent_ink, p.surface),
+                (p.muted, p.sidebar),
+                (p.muted, p.subtle),
+                (p.attention, p.surface),
             ] {
-                let luminance = |color: Color32| {
-                    let color = egui::Rgba::from(color);
-                    color.r() * 0.2126 + color.g() * 0.7152 + color.b() * 0.0722
-                };
-                let (a, b) = (luminance(fg), luminance(bg));
-                assert!((a.max(b) + 0.05) / (a.min(b) + 0.05) >= 4.5);
+                assert!(contrast(fg, bg) >= 4.5);
+            }
+            for bg in [
+                p.canvas, p.sidebar, p.surface, p.control, p.hover, p.selected,
+            ] {
+                assert!(contrast(p.accent, bg) >= 3.0);
             }
         }
     }

@@ -6,6 +6,8 @@ description: >-
 
 # Human–AI interaction audit
 
+Use [UI/UX knowledge](../../../docs/engineering-knowledge/requirements/ui-ux.json) and [Human–AI evidence](../../../docs/research/extended/ui-ux-human-ai.md) for truthful progress, non-disruptive streaming and reliance. Check the observed request, approved consequence, executed effect and reconciliation independently. Use synthetic state fixtures. Apply existing founder authority to consequential changes in autonomy, scope or privacy.
+
 ## Inspect the user's view and underlying state
 
 Use [desktop and assistant requirements](../../../docs/engineering-knowledge/requirements/desktop-and-interaction.json), [human–AI findings](../../../docs/research/extended/human-ai-and-orchestration.md), the PRD and authorized workflow scope. Current Home messages are local. For an integrated run trace proposal, review, execution, receipt, uncertainty, correction and recovery to durable state and the UI.

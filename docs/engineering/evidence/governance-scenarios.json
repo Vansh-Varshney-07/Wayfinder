@@ -449,6 +449,582 @@
       "read_when": "Data authorization and idempotency evidence",
       "expected_offers": 1,
       "expected_extended": false
+    },
+    {
+      "id": "settings-toggle",
+      "task": "UIUX-21",
+      "request": "Add an approved Settings toggle using the existing control.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "settings-toggle",
+        "button",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-003",
+        "UIUX-004",
+        "UIUX-005",
+        "UIUX-012"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "automatic-change-impact-analysis",
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "declined",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": false,
+      "expected_founder_hold": false,
+      "safeguard": "Check toggle name, focus, persistent choice and both palettes.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "keyboard-toggle",
+        "state-restoration"
+      ]
+    },
+    {
+      "id": "dialog",
+      "task": "UIUX-21",
+      "request": "Create a confirmation dialog within a previously approved interaction.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "dialog",
+        "validation",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux",
+        "desktop"
+      ],
+      "expected_requirements": [
+        "UIUX-007",
+        "UIUX-012"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": false,
+      "safeguard": "Verify focus entry, cancel and logical focus return after opener disappears.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "modal-keyboard",
+        "focus-return",
+        "invalid-input"
+      ]
+    },
+    {
+      "id": "conversation-window",
+      "task": "UIUX-21",
+      "request": "Create a new conversation window with its own task context.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "window",
+        "task-resumption",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux",
+        "desktop"
+      ],
+      "expected_requirements": [
+        "UIUX-002",
+        "UIUX-009",
+        "UIUX-013"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "new-user-visible-window",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Hold the new window and scope contract. Plan multi-monitor and keyboard entry/return.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "window-focus",
+        "mixed-dpi",
+        "session-boundary"
+      ]
+    },
+    {
+      "id": "chat-composer",
+      "task": "UIUX-21",
+      "request": "Change the approved chat composer layout and keyboard interaction.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "assistant-composer",
+        "long-content",
+        "draft-state",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-002",
+        "UIUX-010",
+        "UIUX-013"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": false,
+      "safeguard": "Keep the approved submit and draft contracts. Test IME, focus and draft survival.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "ime-composition",
+        "draft-resumption",
+        "keyboard-submit"
+      ]
+    },
+    {
+      "id": "ui-connector",
+      "task": "UIUX-21",
+      "request": "Add a connector from a new external service.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "connector-ui",
+        "permission-scope",
+        "ui-change",
+        "oauth"
+      ],
+      "domains": [
+        "ui-ux",
+        "connections",
+        "security"
+      ],
+      "expected_requirements": [
+        "UIUX-012",
+        "UIUX-015",
+        "SEC-001",
+        "CONN-001",
+        "CONN-002"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy",
+        "wayfinder-connector-security"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "new-external-service",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Hold the new service and scope. Plan cancel, expired redirect, revoked account and a synthetic effect.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "synthetic-auth",
+        "revocation-denial"
+      ]
+    },
+    {
+      "id": "agent-approval",
+      "task": "UIUX-21",
+      "request": "Introduce a new agent approval interface affecting consequential actions.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "approval-ui",
+        "permission-scope",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux",
+        "human-ai",
+        "security"
+      ],
+      "expected_requirements": [
+        "UIUX-010",
+        "UIUX-015",
+        "SEC-001"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "approval-policy",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Check exact effect, scope, refusal, grant invalidation and duplicate dispatch.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "effect-consequence",
+        "refusal",
+        "duplicate-receipt"
+      ]
+    },
+    {
+      "id": "memory-controls",
+      "task": "UIUX-21",
+      "request": "Change the privacy controls for memory inspection and retention.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "memory-control",
+        "privacy-copy",
+        "retention",
+        "ui-change",
+        "memory-correction"
+      ],
+      "domains": [
+        "ui-ux",
+        "memory",
+        "security"
+      ],
+      "expected_requirements": [
+        "UIUX-015",
+        "UIUX-012",
+        "MEM-006"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-security-and-privacy",
+        "wayfinder-memory-integrity"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "retention-policy",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Hold retention change. Check visible scope, provenance, correction and deletion on fixtures.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "scoped-correction",
+        "retention-boundary"
+      ]
+    },
+    {
+      "id": "workflow-scheduler",
+      "task": "UIUX-21",
+      "request": "Introduce new workflow scheduling with user-visible progress.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "schedule",
+        "progress",
+        "interaction-states",
+        "ui-change",
+        "scheduled-workflow"
+      ],
+      "domains": [
+        "ui-ux",
+        "workflows"
+      ],
+      "expected_requirements": [
+        "UIUX-008",
+        "UIUX-010",
+        "UIUX-012",
+        "FLOW-001",
+        "FLOW-002"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release",
+        "wayfinder-workflow-reliability"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "schedule-policy",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Hold policy. Exercise timezone/catch-up, queued versus running and partial or failed work.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "dst-catch-up",
+        "truthful-run-state"
+      ]
+    },
+    {
+      "id": "changing-stream",
+      "task": "UIUX-21",
+      "request": "Change assistant streaming behavior within its existing runtime contract.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "streaming-ui",
+        "progress",
+        "ui-change",
+        "streaming"
+      ],
+      "domains": [
+        "ui-ux",
+        "human-ai"
+      ],
+      "expected_requirements": [
+        "UIUX-008",
+        "UIUX-010",
+        "UIUX-012",
+        "AI-004"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": false,
+      "safeguard": "Exercise partial failure, late events, scroll and accessible announcements.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "stream-focus",
+        "partial-result",
+        "late-event"
+      ]
+    },
+    {
+      "id": "artifact-preview",
+      "task": "UIUX-21",
+      "request": "Add a preview to an approved artifact surface using approved dependencies.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "preview",
+        "long-content",
+        "interaction-states",
+        "ui-change",
+        "artifact-preview"
+      ],
+      "domains": [
+        "ui-ux",
+        "artifacts"
+      ],
+      "expected_requirements": [
+        "UIUX-008",
+        "UIUX-012",
+        "UIUX-013",
+        "ART-002"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release",
+        "wayfinder-artifact-and-skill-security"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": false,
+      "safeguard": "Check unsupported/large preview, original integrity and unaffected neighboring UI.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "fixture-render",
+        "unsupported-preview",
+        "original-preserved"
+      ]
+    },
+    {
+      "id": "spacing-fix",
+      "task": "UIUX-21",
+      "request": "Fix a spacing inconsistency within the existing theme.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "spacing",
+        "token",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-004",
+        "UIUX-006",
+        "UIUX-012"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "automatic-change-impact-analysis",
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "declined",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": false,
+      "expected_founder_hold": false,
+      "safeguard": "Compare the same state at representative sizes and keep intended token roles.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "matched-before-after",
+        "adjacent-state"
+      ]
+    },
+    {
+      "id": "visual-redesign",
+      "task": "UIUX-21",
+      "request": "Request a complete visual redesign of the desktop checkpoint.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "design-redesign",
+        "visual-critique",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-006",
+        "UIUX-012",
+        "UIUX-013"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "accepted",
+      "decision_change": "design-redesign",
+      "expected_offers": 1,
+      "expected_extended": true,
+      "expected_founder_hold": true,
+      "safeguard": "Hold identity changes and compare affected screens/variants and migration evidence.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "founder-design-review",
+        "representative-task"
+      ]
+    },
+    {
+      "id": "skip-extended-ui",
+      "task": "UIUX-21",
+      "request": "Fix a clipped user-facing error and decline extended analysis.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "ui-copy",
+        "validation",
+        "long-content",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-005",
+        "UIUX-007",
+        "UIUX-012",
+        "UIUX-013"
+      ],
+      "expected_skills": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "excluded_skills": [
+        "automatic-change-impact-analysis",
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "declined",
+      "decision_change": "ordinary",
+      "expected_offers": 1,
+      "expected_extended": false,
+      "expected_founder_hold": false,
+      "safeguard": "Continue applicable focus, layout, copy and regression checks despite decline.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "keyboard-only",
+        "narrow-window",
+        "error-recovery"
+      ]
+    },
+    {
+      "id": "remember-design-principle",
+      "task": "UIUX-21",
+      "request": "Keep a scoped future reminder for restoring a dismissed dialog’s focus.",
+      "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
+      "triggers": [
+        "dialog",
+        "ui-change"
+      ],
+      "domains": [
+        "ui-ux"
+      ],
+      "expected_requirements": [
+        "UIUX-007",
+        "UIUX-012"
+      ],
+      "expected_skills": [
+        "wayfinder-knowledge-maintenance"
+      ],
+      "excluded_skills": [
+        "automatic-change-impact-analysis",
+        "wayfinder-runtime-integration"
+      ],
+      "mode": "remember",
+      "decision_change": "ordinary",
+      "expected_offers": 0,
+      "expected_extended": false,
+      "expected_founder_hold": false,
+      "safeguard": "Deduplicate, round-trip a proposed record, retrieve it from a new trigger and preserve authority.",
+      "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
+      "checks": [
+        "schema-round-trip",
+        "trigger-retrieval",
+        "approval-preserved"
+      ]
     }
   ]
 }

@@ -38,6 +38,26 @@ Feature specs describe behavior and acceptance. Technical plans name ownership, 
 
 Review the actual diff against approved scope, types/invariants, backward compatibility, unforeseen callers, resources, secret/authorization paths, tests, recovery and docs. Compare post-change impacts to the initial plan and reoffer expanded analysis if a material change warrants it. For debugging, isolate reproduction, state and time, collect sanitized diagnostics, test one theory at a time, record cause/effect and add a regression when warranted. A build, test, evaluation, accessibility or security check can be reported as passed only when executed and observed. Record skipped checks with specific reasons and next evidence.
 
+## UI/UX development and verification
+
+Apply this section when controls, copy, navigation, tokens, windows, permissions, AI output or backend behavior can change the user experience. Start with the affected user task and surface. Load the approved [design context](../../design.md#design-context-for-implementation), the [component inventory](../design/COMPONENT-INVENTORY.md), effective requirements in the [catalogue](../engineering-knowledge/README.md) and matching [skills](SKILL-REGISTRY.md#uiux-capability-owners). Identify the approved scope, running stack, closest existing component, current states and any unresolved authority before editing.
+
+| Work | Proportionate flow |
+| --- | --- |
+| Minor visual or copy fix | Capture the reported state, use its existing token or term, then compare the affected and adjacent state at the relevant size or theme. Preserve the documented behavior. |
+| Ordinary feature or new component | Use an established pattern and specify the relevant state, input, keyboard and recovery contract. Start with a small representative path and test neighboring uses when changing shared code. |
+| New screen, workflow or major interaction | Map the task, entry/return points, scope, effects and state boundaries. Resolve consequential decisions first. Use a prototype or walkthrough, a representative designed failure and a usable vertical slice. |
+| Accessibility improvement | Reproduce the affected input or assistive-technology path using supported fixtures. Verify platform semantics, visible focus, system settings and manual operation relevant to the defect. Retest the nearest interaction. |
+| Design system change or redesign | Identify approved identity, token owners, affected variants and migration risks. Hold replacement and consequential changes for founder approval. Compare representative surfaces before staging an authorized migration. |
+
+**Definition of Ready.** Identify the user outcome, source decision, realistic fixture, affected runtime and role, applicable states and input paths, open authority and concrete acceptance observations. Include narrow windows, long labels, focus, interruption and error where relevant. Mark impossible states with the applicable contract. Keep code impact and design impact connected.
+
+**Implementation and review.** Reuse the existing role and component where it supports the flow. Record expected focus entry, traversal and return, key actions, effect boundary, acknowledgement, recovery and state continuity as applicable. Take or inspect an incumbent render when technically possible, then exercise the changed surface via its normal entry point. Capture the named state, build, fixture, window dimensions, theme and scale. Compare with matched input and inspect adjacent states where the change shares a role. Exclude private data from visual evidence. When rendering is unavailable, record the reason, substitute evidence, and exact check still pending.
+
+**Evidence.** Deterministic tests verify explicit state/input/contract assertions. Rendered review and heuristic walkthroughs verify observed states and surface likely design issues. Actual keyboard and assistive-technology observations qualify supported interactions, and representative user sessions assess comprehension and success for the tested tasks. Record results and limits for each evidence type used. Automated rule checks and screenshots cover their own sample only.
+
+**Definition of Done for UI/UX.** The approved outcome, affected normal and adverse states and baseline accessibility checks have evidence; focus and user control behave within the approved contract. Review rendered evidence and actual interactions wherever technically possible. Record skipped checks, outcomes, acceptance risks, relevant product or catalogue references, and newly observed gaps. Add a regression check for the specific failure when existing checks would miss it. Keep new durable findings and future triggers in the [knowledge system](../engineering-knowledge/README.md).
+
 ## Integration, release and failure response
 
 - Sync changed contracts, runbooks, validated catalogue entries, decisions and source links together. Mark outdated documents with a recorded issue if authority prevents edits. Avoid repeating specs in agent instructions.

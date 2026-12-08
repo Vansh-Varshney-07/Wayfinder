@@ -1,13 +1,14 @@
 use std::{borrow::Cow, num::NonZeroU32, path::PathBuf, time::Duration};
 
 use eframe::egui::{
-    self, Align, Align2, Button, Color32, FontId, Frame, Layout, Margin, Rect, RichText,
-    ScrollArea, Sense, Stroke, TextEdit, TextureId, Ui, pos2, vec2,
+    self, Align, Button, Color32, FontId, Frame, Layout, Margin, Rect, RichText, ScrollArea, Sense,
+    Stroke, TextEdit, TextureId, Ui, pos2, vec2,
 };
 
 use crate::{
     bold, native,
     theme::{Palette, palette},
+    ui_parts,
 };
 
 /// A read-only snapshot supplied by the future Home data source.
@@ -142,11 +143,14 @@ struct Message {
 #[derive(Default)]
 pub struct Home {
     expanded: Option<Card>,
+    dashboard_focus: Option<egui::Id>,
+    focus_dashboard_back: bool,
     transition_started: Option<f64>,
     query: String,
     category: Category,
     newest_first: bool,
     chat_open: bool,
+    chat_return_focus: Option<egui::Id>,
     focus_draft: bool,
     draft: String,
     attachments: Vec<PathBuf>,
@@ -167,31 +171,32 @@ impl Home {
         let p = palette(ui.ctx());
         let compact = bounds.height() < 485.0;
         ambient(ui, bounds, p);
-        if self.expanded.is_none() && self.query.trim().is_empty() {
-            welcome_mark(ui, logo, bounds, p, compact);
+        if !compact && self.expanded.is_none() && self.query.trim().is_empty() {
+            welcome_mark(ui, logo, bounds);
         }
         let (greeting, clock) = native::local_time();
         ui.ctx().request_repaint_after(Duration::from_secs(15));
-        let title = if profile_name.trim().is_empty() {
-            greeting
+        let name = profile_name.trim();
+        let title = if name.is_empty() {
+            Cow::Borrowed(greeting)
         } else {
-            ui.label(
-                RichText::new(format!("{greeting},"))
-                    .size(14.0)
-                    .color(p.muted),
-            );
-            profile_name.trim()
+            Cow::Owned(format!("{greeting}, {name}"))
         };
-        ui.heading(RichText::new(title).font(bold(if compact { 23.0 } else { 31.0 })));
-        if !clock.is_empty() {
-            ui.label(RichText::new(clock).size(13.0).color(p.muted));
-        }
-        if let Some(workspace) = workspace_name {
-            ui.label(RichText::new(workspace).size(13.0).color(p.accent_ink));
-        }
+        ui.heading(RichText::new(title).font(bold(if compact { 24.0 } else { 32.0 })));
+        ui.horizontal_wrapped(|ui| {
+            if !clock.is_empty() {
+                ui_parts::supporting_text(ui, clock);
+                ui.separator();
+            }
+            let scope = workspace_name.map_or_else(
+                || "No workspace selected".to_owned(),
+                |workspace| format!("Active workspace: {workspace}"),
+            );
+            ui_parts::supporting_text(ui, scope);
+        });
 
-        ui.add_space(if compact { 6.0 } else { 15.0 });
-        let composer_height = if compact { 43.0 } else { 58.0 };
+        ui.add_space(if compact { 7.0 } else { 18.0 });
+        let composer_height = if compact { 44.0 } else { 52.0 };
         let board_height = (ui.available_height() - composer_height - 13.0).max(0.0);
         ui.allocate_ui(vec2(ui.available_width(), board_height), |ui| {
             if !self.query.trim().is_empty() {
@@ -213,18 +218,43 @@ impl Home {
         self.composer(ui, composer_height, window);
         if self.chat_open {
             self.chat(ui.ctx(), window, workspace_name);
+        } else {
+            ui_parts::restore_modal_focus(ui.ctx(), &mut self.chat_return_focus);
         }
     }
 
     pub fn search_input(&mut self, ui: &mut Ui, width: f32) {
-        let response = ui.add_sized(
-            [width, 36.0],
-            TextEdit::singleline(&mut self.query)
-                .id_salt("home search")
-                .hint_text("Search Wayfinder  ·  Ctrl+K")
-                .margin(Margin::symmetric(11, 8)),
-        );
-        if ui.input_mut(|input| input.consume_key(egui::Modifiers::CTRL, egui::Key::K)) {
+        let p = palette(ui.ctx());
+        let hint = if width < 245.0 {
+            "Search this session"
+        } else {
+            "Search this session · Ctrl+K"
+        };
+        let response = ui
+            .add_sized(
+                [width, 36.0],
+                TextEdit::singleline(&mut self.query)
+                    .id_salt("home search")
+                    .hint_text(RichText::new(hint).color(p.muted))
+                    .margin(Margin {
+                        left: 32,
+                        right: 10,
+                        top: 8,
+                        bottom: 8,
+                    }),
+            )
+            .on_hover_text("Search messages and attachment names in this session · Ctrl+K");
+        let center = response.rect.left_center() + vec2(15.0, -1.0);
+        let stroke = Stroke::new(1.4_f32, p.muted);
+        ui.painter().circle_stroke(center, 4.6, stroke);
+        ui.painter()
+            .line_segment([center + vec2(3.7, 3.7), center + vec2(7.0, 7.0)], stroke);
+        ui_parts::name_editor(&response, "Search this Home session", &self.query);
+        ui_parts::focus_ring(ui, &response, 8);
+        if !self.chat_open
+            && ui.ctx().memory(|memory| memory.top_modal_layer().is_none())
+            && ui.input_mut(|input| input.consume_key(egui::Modifiers::CTRL, egui::Key::K))
+        {
             response.request_focus();
         }
     }
@@ -271,11 +301,11 @@ impl Home {
                     } else {
                         available * 0.27
                     };
-                    if self
-                        .card(ui, card, card.items(snapshot), card_width, columns == 2)
-                        .clicked()
-                        && !card.is_placeholder()
-                    {
+                    let preview =
+                        self.card(ui, card, card.items(snapshot), card_width, columns == 2);
+                    if preview.clicked() && !card.is_placeholder() {
+                        self.dashboard_focus = Some(preview.id);
+                        self.focus_dashboard_back = true;
                         self.select_card(ui, Some(card));
                     }
                 }
@@ -292,14 +322,14 @@ impl Home {
         compact: bool,
     ) -> egui::Response {
         let theme = palette(ui.ctx());
-        let pad = if compact { 9.0 } else { 14.0 };
+        let pad = if compact { 10.0 } else { 14.0 };
         let gap = if compact { 4.0 } else { 7.0 };
-        let icon_space = if compact { 25.0 } else { 33.0 };
+        let icon_space = if compact { 28.0 } else { 33.0 };
         let content_width = (width - 2.0 * pad - icon_space).max(1.0);
         let arrow_width = if card.is_placeholder() { 0.0 } else { 13.0 };
         let heading = ui.painter().layout(
             card.title().to_owned(),
-            bold(if compact { 12.0 } else { 15.0 }),
+            bold(if compact { 12.5 } else { 14.0 }),
             theme.text,
             (content_width - arrow_width).max(1.0),
         );
@@ -313,7 +343,7 @@ impl Home {
                 },
                 ..egui::text::LayoutJob::simple(
                     text.chars().take(320).collect(),
-                    FontId::proportional(if compact { 11.0 } else { 13.0 }),
+                    FontId::proportional(if compact { 11.5 } else { 13.0 }),
                     theme.muted,
                     content_width,
                 )
@@ -352,7 +382,7 @@ impl Home {
         let height = (pad * 2.0 + heading.size().y + gap + preview_height).max(if compact {
             60.0
         } else {
-            72.0
+            88.0
         });
         let (rect, response) = ui.allocate_exact_size(
             vec2(width, height),
@@ -376,10 +406,13 @@ impl Home {
             hovered,
             ui.style().animation_time * 0.7,
         );
-        let resting = egui::Rgba::from(theme.surface);
+        let resting_fill = if card.is_placeholder() {
+            theme.subtle
+        } else {
+            theme.surface
+        };
+        let resting = egui::Rgba::from(resting_fill);
         let fill = Color32::from(resting * (1.0 - glow) + egui::Rgba::from(theme.hover) * glow);
-        ui.painter()
-            .add(theme.shadow.as_shape(rect.shrink(1.0), 12));
         p.rect(
             rect.shrink(0.75),
             12,
@@ -390,7 +423,7 @@ impl Home {
         card_icon(
             ui,
             card,
-            rect.left_top() + vec2(pad + 9.0, pad + 9.0),
+            rect.left_top() + vec2(pad + 10.0, pad + 10.0),
             !items.is_empty(),
         );
         let top = rect.left_top() + vec2(pad + icon_space, pad);
@@ -412,15 +445,24 @@ impl Home {
             p.galley(preview_top, preview, theme.muted);
             preview_top.y += advance;
         }
+        ui_parts::focus_ring(ui, &response, 12);
         response
     }
 
     fn expanded_card(&mut self, ui: &mut Ui, card: Card, items: &[DashboardItem], height: f32) {
         let theme = palette(ui.ctx());
-        panel(theme).show(ui, |ui| {
+        ui_parts::surface(ui.ctx()).inner_margin(13).show(ui, |ui| {
             ui.set_min_size(vec2(ui.available_width(), (height - 28.0).max(0.0)));
-            if ui.button("← Dashboard").clicked() {
+            let back = ui.add(ui_parts::action("← Dashboard"));
+            if std::mem::take(&mut self.focus_dashboard_back) {
+                back.request_focus();
+            }
+            ui_parts::focus_ring(ui, &back, 8);
+            if back.clicked() {
                 self.select_card(ui, None);
+                if let Some(anchor) = self.dashboard_focus.take() {
+                    ui.ctx().memory_mut(|memory| memory.request_focus(anchor));
+                }
             }
             ui.add_space(7.0);
             ui.heading(RichText::new(card.title()).font(bold(22.0)));
@@ -449,26 +491,36 @@ impl Home {
 
     fn search(&mut self, ui: &mut Ui, height: f32) {
         let theme = palette(ui.ctx());
-        panel(theme).show(ui, |ui| {
+        ui_parts::surface(ui.ctx()).inner_margin(13).show(ui, |ui| {
             ui.set_min_size(vec2(ui.available_width(), (height - 28.0).max(0.0)));
             ui.horizontal(|ui| {
-                ui.heading(RichText::new("Search").font(bold(20.0)));
+                ui.heading(RichText::new("Session search").font(bold(20.0)));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.button("Clear").clicked() {
+                    let clear = ui.add(ui_parts::action("Clear search"));
+                    ui_parts::focus_ring(ui, &clear, 8);
+                    if clear.clicked() {
                         self.query.clear();
                     }
                 });
             });
-            ui.horizontal(|ui| {
-                egui::ComboBox::from_id_salt("home search category")
+            ui_parts::supporting_text(ui, "Searches messages and attached file names in this Home session.");
+            ui.add_space(5.0);
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().interact_size.y = ui_parts::CONTROL_HEIGHT;
+                let label = ui.label("Category");
+                let combo = egui::ComboBox::from_id_salt("home search category")
                     .selected_text(self.category.label())
                     .show_ui(ui, |ui| {
                         for category in Category::ALL {
                             ui.selectable_value(&mut self.category, category, category.label());
                         }
                     });
-                ui.checkbox(&mut self.newest_first, "Newest first");
+                let combo = combo.response.labelled_by(label.id);
+                ui_parts::focus_ring(ui, &combo, 8);
+                let sort = ui.checkbox(&mut self.newest_first, "Newest first");
+                ui_parts::focus_ring(ui, &sort, 5);
             });
+            ui.separator();
 
             let terms: Vec<String> = self
                 .query
@@ -485,8 +537,15 @@ impl Home {
             }
             ScrollArea::vertical()
                 .id_salt("home search results")
-                .max_height((height - 115.0).max(12.0))
+                .max_height((height - 132.0).max(12.0))
                 .show(ui, |ui| {
+                    if matches!(self.category, Category::Tasks | Category::Artifacts | Category::Workspaces) {
+                        ui_parts::supporting_text(
+                            ui,
+                            "This category is unavailable in session search. Choose All, Files or Activity.",
+                        );
+                        return;
+                    }
                     let mut found = false;
                     for category in [Category::Activity, Category::Files] {
                         if self.category != Category::All && self.category != category {
@@ -512,7 +571,12 @@ impl Home {
                             .collect();
                         if !hits.is_empty() {
                             found = true;
-                            ui.label(RichText::new(category.label()).font(bold(14.0)));
+                            let result_label = if category == Category::Activity {
+                                "Messages"
+                            } else {
+                                category.label()
+                            };
+                            ui.label(RichText::new(result_label).font(bold(14.0)));
                             for hit in hits {
                                 ui.label(hit);
                             }
@@ -520,89 +584,72 @@ impl Home {
                     }
                     if !found {
                         ui.label(
-                            RichText::new("No matches in this Home session.").color(theme.muted),
+                            RichText::new("No matches. Change the search text or category.").color(theme.muted),
                         );
                     }
                 });
         });
     }
 
-    fn open_chat(&mut self) {
+    fn open_chat(&mut self, opener: egui::Id) {
         self.chat_open = true;
         self.focus_draft = true;
+        self.chat_return_focus = Some(opener);
     }
 
     fn composer(&mut self, ui: &mut Ui, height: f32, window: Option<&eframe::Frame>) {
-        let theme = palette(ui.ctx());
-        panel(theme)
-            .shadow(theme.shadow)
-            .corner_radius(17)
+        let p = palette(ui.ctx());
+        ui_parts::surface(ui.ctx())
             .inner_margin(Margin::symmetric(9, 5))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 5.0;
                     let button_height = (height - 10.0).max(24.0);
-                    let controls = 46.0 + 29.0 + 35.0 + 3.0 * ui.spacing().item_spacing.x;
+                    let controls = 50.0 + 61.0 + 58.0 + 3.0 * ui.spacing().item_spacing.x;
                     let width = (ui.available_width() - controls).max(50.0);
                     let draft = ui.add_sized(
                         [width, button_height],
                         TextEdit::singleline(&mut self.draft)
                             .frame(false)
-                            .hint_text("Ask Wayfinder anything…")
+                            .hint_text(RichText::new("Write a local message…").color(p.muted))
                             .margin(Margin::symmetric(9, 5)),
                     );
+                    ui_parts::name_editor(&draft, "Local chat message", &self.draft);
+                    ui_parts::focus_ring(ui, &draft, 7);
                     let enter =
                         draft.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                    if ui
-                        .add_sized([46.0, button_height], Button::new("Chat").frame(false))
-                        .on_hover_text("Open conversation")
-                        .clicked()
-                    {
-                        self.open_chat();
+                    let chat = ui
+                        .add_sized([50.0, button_height], Button::new("Chat"))
+                        .on_hover_text("Open local conversation");
+                    ui_parts::focus_ring(ui, &chat, 8);
+                    if chat.clicked() {
+                        self.open_chat(chat.id);
                     }
                     let attach = ui
-                        .add_sized([29.0, button_height], Button::new("+").frame(false))
+                        .add_sized([61.0, button_height], Button::new("Attach"))
                         .on_hover_text("Attach a file");
                     attach.widget_info(|| {
                         egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Attach a file")
                     });
+                    ui_parts::focus_ring(ui, &attach, 8);
                     if attach.clicked() {
-                        self.open_chat();
+                        self.open_chat(attach.id);
                         self.attach(window);
                     }
                     let can_send = !self.draft.trim().is_empty() || !self.attachments.is_empty();
                     let send = ui
                         .add_enabled_ui(can_send, |ui| {
                             ui.add_sized(
-                                [35.0, button_height],
-                                Button::new("").fill(theme.primary).corner_radius(9),
+                                [58.0, button_height],
+                                ui_parts::primary_action(ui, "Send"),
                             )
                         })
                         .inner
-                        .on_hover_text("Send");
-                    send.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Button, can_send, "Send")
-                    });
-                    let c = send.rect.center();
-                    ui.painter().add(egui::Shape::line(
-                        vec![
-                            c + vec2(-6.0, -5.0),
-                            c + vec2(6.0, 0.0),
-                            c + vec2(-6.0, 5.0),
-                            c + vec2(-3.0, 0.0),
-                            c + vec2(-6.0, -5.0),
-                        ],
-                        Stroke::new(
-                            1.5_f32,
-                            if can_send {
-                                theme.on_primary
-                            } else {
-                                theme.on_primary.gamma_multiply(0.68)
-                            },
-                        ),
-                    ));
+                        .on_hover_text("Add this message to the local conversation");
+                    ui_parts::focus_ring(ui, &send, 9);
                     if can_send && (send.clicked() || enter) {
                         self.submit();
-                        self.open_chat();
+                        self.open_chat(draft.id);
                     }
                 });
             });
@@ -622,42 +669,57 @@ impl Home {
         let height = (screen.height() * 0.60)
             .max(300.0)
             .min(screen.height() - 36.0);
-        let response = egui::Modal::new(egui::Id::new(("home chat", workspace)))
-            .frame(panel(theme).shadow(theme.shadow))
-            .show(ctx, |ui| {
+        let response =
+            ui_parts::dialog(ctx, egui::Id::new(("home chat", workspace))).show(ctx, |ui| {
                 ui.set_width(width);
                 ui.horizontal(|ui| {
                     ui.heading(RichText::new("Wayfinder chat").font(bold(22.0)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.button("Close").clicked() {
+                        let close = ui.add(ui_parts::action("Close"));
+                        ui_parts::focus_ring(ui, &close, 8);
+                        if close.clicked() {
                             self.chat_open = false;
                         }
                     });
                 });
                 ui.label(
-                    RichText::new(format!(
-                        "{}  ·  Local conversation",
-                        workspace.unwrap_or("No workspace selected")
-                    ))
+                    RichText::new(match workspace {
+                        Some(name) => format!("Workspace: {name} · Local conversation"),
+                        None => "No workspace selected · Local conversation".into(),
+                    })
                     .size(12.0)
                     .color(theme.muted),
                 );
+                ui_parts::supporting_text(ui, "Messages and attachments stay in this session.");
+                ui.add_space(4.0);
                 ui.separator();
                 ScrollArea::vertical()
                     .id_salt("home conversation")
                     .stick_to_bottom(true)
-                    .min_scrolled_height(height - 164.0)
-                    .max_height(height - 164.0)
+                    .auto_shrink([false, false])
+                    .max_height(
+                        (height
+                            - if self.attachments.is_empty() {
+                                184.0
+                            } else {
+                                222.0
+                            })
+                        .max(70.0),
+                    )
                     .show(ui, |ui| {
                         if self.messages.is_empty() {
-                            ui.label(
-                                RichText::new("Start with a message or attach a file.")
-                                    .color(theme.muted),
-                            );
+                            ui.add_space(10.0);
+                            ui_parts::supporting_text(ui, "Start with a message or attach a file.");
                         }
                         for message in &self.messages {
-                            ui.label(RichText::new("You").font(bold(13.0)));
-                            message_content(ui, message);
+                            Frame::new()
+                                .fill(theme.subtle)
+                                .corner_radius(8)
+                                .inner_margin(Margin::symmetric(11, 8))
+                                .show(ui, |ui| {
+                                    ui.label(RichText::new("You").font(bold(13.0)));
+                                    message_content(ui, message);
+                                });
                             ui.add_space(8.0);
                         }
                     });
@@ -667,11 +729,19 @@ impl Home {
                         ui.horizontal(|ui| {
                             let mut remove = None;
                             for (index, file) in self.attachments.iter().enumerate() {
-                                if ui
+                                let remove_label = format!("Remove attachment {}", file_name(file));
+                                let chip = ui
                                     .button(format!("{}  ×", file_name(file)))
-                                    .on_hover_text("Remove attachment")
-                                    .clicked()
-                                {
+                                    .on_hover_text(&remove_label);
+                                chip.widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::WidgetType::Button,
+                                        true,
+                                        &remove_label,
+                                    )
+                                });
+                                ui_parts::focus_ring(ui, &chip, 7);
+                                if chip.clicked() {
                                     remove = Some(index);
                                 }
                             }
@@ -683,32 +753,38 @@ impl Home {
                 }
                 let editor = ui.add_sized(
                     [width, 58.0],
-                    TextEdit::multiline(&mut self.draft).hint_text("Write a message…"),
+                    TextEdit::multiline(&mut self.draft)
+                        .hint_text(RichText::new("Write a message…").color(theme.muted))
+                        .margin(Margin::symmetric(10, 8)),
                 );
+                ui_parts::name_editor(&editor, "Local chat message", &self.draft);
                 if self.focus_draft {
                     editor.request_focus();
                     self.focus_draft = false;
                 }
+                ui_parts::focus_ring(ui, &editor, 7);
                 ui.horizontal(|ui| {
-                    if ui.button("Attach").clicked() {
+                    let attach = ui.add(ui_parts::action("Attach"));
+                    ui_parts::focus_ring(ui, &attach, 8);
+                    if attach.clicked() {
                         self.attach(window);
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui
-                            .add_enabled(
-                                !self.draft.trim().is_empty() || !self.attachments.is_empty(),
-                                Button::new(RichText::new("Send").color(theme.on_primary))
-                                    .fill(theme.primary),
-                            )
-                            .clicked()
-                        {
+                        let send = ui.add_enabled(
+                            !self.draft.trim().is_empty() || !self.attachments.is_empty(),
+                            ui_parts::primary_action(ui, "Send"),
+                        );
+                        ui_parts::focus_ring(ui, &send, 8);
+                        if send.clicked() {
                             self.submit();
+                            editor.request_focus();
                         }
                     });
                 });
             });
-        if response.should_close() {
+        if !self.chat_open || response.should_close() {
             self.chat_open = false;
+            ctx.request_repaint();
         }
     }
 
@@ -730,14 +806,6 @@ impl Home {
             });
         }
     }
-}
-
-fn panel(theme: Palette) -> Frame {
-    Frame::new()
-        .fill(theme.surface)
-        .stroke(Stroke::new(1.0_f32, theme.border))
-        .corner_radius(12)
-        .inner_margin(13)
 }
 
 fn file_name(path: &std::path::Path) -> std::borrow::Cow<'_, str> {
@@ -813,51 +881,15 @@ fn ambient(ui: &Ui, bounds: Rect, theme: Palette) {
     ui.painter().add(egui::Shape::mesh(mesh));
 }
 
-fn welcome_mark(ui: &Ui, logo: TextureId, bounds: Rect, theme: Palette, compact: bool) {
-    let painter = ui.painter();
-    let center = bounds.center() + vec2(0.0, bounds.height() * 0.15);
-    let size = (bounds.width() * 0.18).clamp(73.0, 152.0);
-    let opacity = if compact { 0.14 } else { 0.82 };
-    for (tilt, scale, alpha) in [(-0.45_f32, 1.0, 0.32), (0.24_f32, 0.87, 0.21)] {
-        let points = (0..=48)
-            .map(|i| {
-                let angle = i as f32 * std::f32::consts::TAU / 48.0;
-                let e = egui::Vec2::angled(angle);
-                let v = vec2(e.x * size * 0.99, e.y * size * 0.29) * scale;
-                center
-                    + vec2(
-                        v.x * tilt.cos() - v.y * tilt.sin(),
-                        v.x * tilt.sin() + v.y * tilt.cos(),
-                    )
-            })
-            .collect();
-        painter.add(egui::Shape::line(
-            points,
-            Stroke::new(1.2_f32, theme.ornament.gamma_multiply(alpha * opacity)),
-        ));
-    }
-    painter.image(
+fn welcome_mark(ui: &Ui, logo: TextureId, bounds: Rect) {
+    let center = bounds.lerp_inside(vec2(0.50, 0.65));
+    let size = (bounds.width() * 0.15).clamp(68.0, 140.0);
+    ui.painter().image(
         logo,
         Rect::from_center_size(center, vec2(size, size)),
         Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-        Color32::WHITE.gamma_multiply(opacity),
+        Color32::WHITE.gamma_multiply(0.28),
     );
-    if !compact {
-        let mark = center + vec2(size * 0.68, -size * 0.40);
-        for offset in [vec2(6.0, 0.0), vec2(0.0, 6.0)] {
-            painter.line_segment(
-                [mark - offset, mark + offset],
-                Stroke::new(1.2_f32, theme.ornament),
-            );
-        }
-        painter.text(
-            center + vec2(0.0, size * 0.65),
-            Align2::CENTER_CENTER,
-            "Welcome to Wayfinder",
-            bold(24.0),
-            theme.text.gamma_multiply(0.86),
-        );
-    }
 }
 
 fn card_icon(ui: &Ui, card: Card, center: egui::Pos2, populated: bool) {
@@ -868,7 +900,7 @@ fn card_icon(ui: &Ui, card: Card, center: egui::Pos2, populated: bool) {
     } else if populated && !card.is_placeholder() {
         theme.accent_ink
     } else {
-        theme.ornament
+        theme.muted
     };
     let stroke = Stroke::new(1.4_f32, ink);
     let line = |points: &[(f32, f32)]| {
@@ -877,7 +909,11 @@ fn card_icon(ui: &Ui, card: Card, center: egui::Pos2, populated: bool) {
             stroke,
         ));
     };
-    painter.circle_filled(center, 10.5, theme.control);
+    painter.rect_filled(
+        Rect::from_center_size(center, vec2(22.0, 22.0)),
+        6,
+        theme.control,
+    );
     match card {
         Card::Running => line(&[(-3.0, -5.0), (6.0, 0.0), (-3.0, 5.0), (-3.0, -5.0)]),
         Card::Attention => {
@@ -1086,7 +1122,7 @@ mod tests {
         for label in Card::ALL
             .map(Card::title)
             .into_iter()
-            .chain(["Ask Wayfinder anything…"])
+            .chain(["Write a local message…"])
         {
             assert!(
                 frame.shapes.iter().any(|shape| matches!(&shape.shape,
@@ -1100,10 +1136,11 @@ mod tests {
     #[test]
     fn local_chat_retains_draft_and_never_creates_task_status() {
         let mut home = Home::default();
-        home.open_chat();
+        let opener = egui::Id::new("test chat opener");
+        home.open_chat(opener);
         home.draft = "  Find my draft  ".into();
         home.chat_open = false;
-        home.open_chat();
+        home.open_chat(opener);
         assert_eq!(home.draft, "  Find my draft  ");
         home.submit();
         assert_eq!(home.messages[0].text, "Find my draft");

@@ -1,52 +1,68 @@
-use eframe::egui::{Frame, RichText, ScrollArea, Stroke, Ui};
+use eframe::egui::{Frame, Margin, RichText, ScrollArea, Ui};
 
-use crate::{bold, theme::palette, workspaces::Workspaces};
+use crate::{bold, theme::palette, ui_parts, workspaces::Workspaces};
 
 pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
+    let context = if matches!(page, "Data" | "Security") {
+        "This Wayfinder installation".to_owned()
+    } else {
+        workspaces.active_name().map_or_else(
+            || "No workspace selected".to_owned(),
+            |name| format!("Active workspace: {name}"),
+        )
+    };
+    ui_parts::page_heading(ui, page, &context);
+    sections(ui, page, workspaces)
+}
+
+pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
     let sections: &[(&str, &str)] = match page {
         "Artifacts" => &[
             (
                 "Library",
-                "Artifact previews and file management require the artifact store.",
+                "Artifact previews and file management are unavailable in this build.",
             ),
             (
                 "Collections",
-                "Collections require saved artifact references.",
+                "Creating and browsing artifact collections is unavailable in this build.",
             ),
-            ("Trash", "Artifact recovery requires the artifact store."),
+            ("Trash", "Artifact recovery is unavailable in this build."),
         ],
         "Automations" => &[
             (
                 "Library",
-                "Workflow drafts and published versions require the automation store.",
+                "Creating and publishing workflows is unavailable in this build.",
             ),
             (
                 "Runs",
-                "Recorded events are available in Activity. Automation execution is pending.",
+                "This build can display local events in Activity. Scheduled and automated runs are pending.",
             ),
         ],
         "Agents" => &[(
             "Library",
-            "Agent definitions and workspace availability require the agent registry.",
+            "Agent configuration and assignment are unavailable in this build.",
         )],
         "Skills" => &[(
             "Library",
-            "Skill packages, versions and workspace associations require the skill registry.",
+            "Installing and assigning skills is unavailable in this build.",
         )],
         "Tools" => &[(
             "Tool groups",
-            "Tool actions and workspace availability require the tool registry.",
+            "Running and configuring registered tools is unavailable in this build.",
         )],
         "Connections" => &[
-            ("Accounts", "No connections configured."),
+            (
+                "Accounts",
+                "No connections configured. Adding an account is unavailable in this build.",
+            ),
             (
                 "Tool Dependencies",
-                "Account assignments require connected providers and registered tools.",
+                "Assigning accounts to tools is unavailable in this build.",
             ),
         ],
         "Browser Sessions" => &[(
             "Saved sessions",
-            "Saved profiles and visible sign-in handoff require the browser runtime.",
+            "Opening and restoring managed browser sessions is unavailable in this build.",
         )],
         "Data" => &[
             (
@@ -55,21 +71,30 @@ pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<
             ),
             (
                 "Storage & Cleanup",
-                "Storage measurement and cleanup are pending.",
+                "Storage reporting and cleanup are unavailable in this build.",
             ),
-            ("Retention", "Retention controls are pending."),
+            (
+                "Retention",
+                "Changing how long Wayfinder keeps records is unavailable in this build.",
+            ),
             (
                 "Export & Restore",
-                "Portable backups and restore previews are pending.",
+                "Portable backup and restore are unavailable in this build.",
             ),
         ],
         "Security" => &[
             (
                 "Overview",
-                "Security controls require the permission and approval store.",
+                "This checkpoint saves local workspace data. Permission and approval management is pending.",
             ),
-            ("Permissions", "There is no grant editor in this build."),
-            ("Approvals", "The approval queue requires the task runtime."),
+            (
+                "Permissions",
+                "Editing permissions is unavailable in this build.",
+            ),
+            (
+                "Approvals",
+                "The action approval queue is unavailable in this build.",
+            ),
             (
                 "Security Events",
                 "Open Activity to see the recorded events available in this build.",
@@ -77,60 +102,64 @@ pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<
         ],
         _ => return None,
     };
-    let theme = palette(ui.ctx());
     let selection = ui.id().with((page, "section"));
     let mut section = ui.data_mut(|data| data.get_temp::<usize>(selection).unwrap_or_default());
-    ui.heading(RichText::new(page).font(bold(28.0)));
-    ui.label(
-        RichText::new(workspaces.active_name().unwrap_or("No workspace selected"))
-            .color(theme.muted),
-    );
-    ui.add_space(10.0);
+    section = section.min(sections.len() - 1);
     if sections.len() > 1 {
         ui.horizontal_wrapped(|ui| {
             for (index, (title, _)) in sections.iter().enumerate() {
-                ui.selectable_value(&mut section, index, *title);
+                ui_parts::choice(ui, &mut section, index, title);
             }
         });
         ui.data_mut(|data| data.insert_temp(selection, section));
-        ui.add_space(8.0);
+        ui.add_space(ui_parts::SECTION_GAP);
     }
     let (title, status) = sections[section];
+    let theme = palette(ui.ctx());
     ScrollArea::vertical()
         .id_salt(page)
         .show(ui, |ui| {
-            Frame::new()
-                .fill(theme.surface)
-                .stroke(Stroke::new(1.0_f32, theme.border))
-                .corner_radius(12)
-                .inner_margin(16)
-                .show(ui, |ui| {
-                    ui.set_min_width(ui.available_width());
-                    ui.heading(title);
-                    if page == "Data" && section == 0 {
-                        ui.label(workspaces.status());
-                        if workspaces.ready() {
-                            ui.label(format!("{} active workspaces", workspaces.count()));
-                            ui.label(format!(
-                                "{} recent activity events loaded",
-                                workspaces.global_activity.len()
-                            ));
-                        }
-                    } else {
-                        ui.label(RichText::new(status).color(theme.muted));
+            ui_parts::panel(ui, |ui| {
+                ui_parts::section_heading(ui, title);
+                ui.add_space(3.0);
+                if page == "Data" && section == 0 {
+                    ui_parts::supporting_text(ui, workspaces.status());
+                    if workspaces.ready() {
+                        ui.add_space(6.0);
+                        ui.horizontal_wrapped(|ui| {
+                            for (count, label) in [
+                                (workspaces.count(), "Workspaces"),
+                                (workspaces.global_activity.len(), "Recent events"),
+                            ] {
+                                Frame::new()
+                                    .fill(theme.subtle)
+                                    .corner_radius(8)
+                                    .inner_margin(Margin::symmetric(12, 8))
+                                    .show(ui, |ui| {
+                                        ui.set_min_width(102.0);
+                                        ui.label(RichText::new(count.to_string()).font(bold(22.0)));
+                                        ui_parts::supporting_text(ui, label);
+                                    });
+                            }
+                        });
                     }
-                    let destination = match page {
-                        "Connections" => ("Tool groups", "Tools"),
-                        "Tools" => ("Manage connections", "Connections"),
-                        "Data" | "Security" | "Automations" | "Browser Sessions" => {
-                            ("View activity", "Activity")
-                        }
-                        _ => return None,
-                    };
-                    ui.add_space(8.0);
-                    ui.button(destination.0).clicked().then_some(destination.1)
-                })
-                .inner
+                } else {
+                    ui_parts::supporting_text(ui, status);
+                }
+                let destination = match page {
+                    "Connections" => ("Tool groups", "Tools"),
+                    "Tools" => ("Manage connections", "Connections"),
+                    "Data" | "Security" | "Automations" | "Browser Sessions" => {
+                        ("View activity", "Activity")
+                    }
+                    _ => return None,
+                };
+                ui.add_space(ui_parts::SECTION_GAP);
+                let link = ui.add(ui_parts::action(destination.0));
+                ui_parts::focus_ring(ui, &link, 8);
+                link.clicked().then_some(destination.1)
+            })
+            .inner
         })
         .inner
 }

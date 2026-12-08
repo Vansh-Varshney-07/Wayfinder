@@ -21,12 +21,15 @@ EVIDENCE = ENGINEERING / "evidence"
 KNOWLEDGE = ROOT / "docs/engineering-knowledge"
 RESEARCH = ROOT / "docs/research"
 HANDBOOK = RESEARCH / "original/deep-research-report.md"
+UIUX_HANDBOOK = RESEARCH / "original/ui-ux-engineering-handbook.md"
+UIUX_LEDGER = ROOT / "TASKS-UIUX.md"
 OFFER = (
     "Do you want me to run Automatic Change-Impact Analysis for this change "
     "to identify additional requirements, edge cases, dependencies, risks "
     "and testing obligations?"
 )
 BASELINE = "a8dc6f38f982dc555489c4669b775531525163a3"
+UIUX_BASELINE = "f42effe2951f73415ff58b597390bed295f02e69"
 
 
 def require(condition, message):
@@ -96,15 +99,17 @@ def check_file_refs(path, target):
 def check_document_links():
     documents = [
         ROOT / "TASKS.md",
+        UIUX_LEDGER,
         ROOT / "AGENTS.md",
         *list((ROOT / ".agents/skills").rglob("*.md")),
+        *list((ROOT / "docs/design").rglob("*.md")),
         *list(ENGINEERING.rglob("*.md")),
         *list(KNOWLEDGE.rglob("*.md")),
         *list(RESEARCH.rglob("*.md")),
     ]
     count = 0
     for path in documents:
-        if path == HANDBOOK:
+        if path in {HANDBOOK, UIUX_HANDBOOK}:
             continue
         for target in re.findall(r"\]\((<[^>]+>|[^\s()]+)\)", read(path)):
             check_file_refs(path, target)
@@ -112,14 +117,16 @@ def check_document_links():
     return count
 
 
-def load_requirements(through=26):
+def load_requirements(through=None):
     schema = json_file(KNOWLEDGE / "requirements.schema.json")
     Draft202012Validator.check_schema(schema)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     catalogue = json_file(KNOWLEDGE / "catalogue.json")
     entries = []
     for group in catalogue["domains"]:
-        if int(group["task"][-2:]) > through:
+        if through is not None and (
+            not group["task"].startswith("WF-") or int(group["task"][-2:]) > through
+        ):
             continue
         payload = json_file(KNOWLEDGE / group["path"])
         require(payload["task"] == group["task"], f"Wrong task in {group['path']}")
@@ -334,6 +341,88 @@ def check_tabletops(task):
     return tabletop.run(task, ROOT, check_catalogue(), check_skills(), OFFER)
 
 
+def check_uiux_scope():
+    tracked = subprocess.check_output(
+        ["git", "diff", "--name-only", "--no-renames", UIUX_BASELINE], cwd=ROOT, text=True
+    ).splitlines()
+    untracked = subprocess.check_output(
+        ["git", "ls-files", "--others", "--exclude-standard"], cwd=ROOT, text=True
+    ).splitlines()
+    outside = [
+        path for path in tracked + untracked
+        if path not in {"AGENTS.md", "TASKS-UIUX.md", "design.md"}
+        and not path.startswith(("docs/", ".agents/skills/"))
+    ]
+    require(not outside, f"Outside the UI/UX governance change: {outside}")
+    print("  UI/UX governance-only scope checked against the pinned checkout")
+
+
+def check_uiux():
+    entries = check_catalogue()
+    skills = check_skills()
+    check_source_joins()
+    check_root()
+    archive = UIUX_HANDBOOK.read_bytes()
+    digest = "f5c1fc34964a38311c5cce8c656cc5983d7cfd094baceb85b6928fe24f90c2ec"
+    require(hashlib.sha256(archive).hexdigest() == digest, "UI/UX handbook SHA-256 mismatch")
+    original_ids = re.findall(rb"(?m)^\| (UX-[A-Z0-9]+-\d{3}) \|", archive)
+    require(len(original_ids) == len(set(original_ids)) == 37, "Expected 37 unique UI/UX handbook IDs")
+    crosswalk = read(RESEARCH / "synthesis/ui-ux-handbook-crosswalk.md")
+    rows = re.findall(r"^\| (UX-[A-Z0-9]+-\d{3}) \| ([^|]+) \|", crosswalk, re.M)
+    require(len(rows) == len(original_ids), "Missing or duplicate UI/UX crosswalk rows")
+    require({key.encode("ascii") for key, _ in rows} == set(original_ids), "Wrong UI/UX crosswalk IDs")
+    for key, targets in rows:
+        requested = {value.strip() for value in targets.split(",")}
+        require(requested <= entries.keys(), f"{key}: crosswalk target missing")
+
+    registry = json_file(ENGINEERING / "skills.json")
+    capabilities = index_records(registry["ui_ux_capabilities"], "id")
+    require(capabilities.keys() == set(range(1, 14)), "Incomplete UI/UX capability coverage")
+    require(all(row["skill_id"] in skills for row in capabilities.values()), "Unknown UI/UX skill owner")
+    root = read(ROOT / "AGENTS.md")
+    require(all(route in root for route in (
+        "requirements/ui-ux.json",
+        "COMPONENT-INVENTORY.md",
+        "#uiux-development-and-verification",
+        "#uiux-capability-owners",
+        "#uiux-decision-authority",
+    )), "Missing required UI/UX route")
+    impact = ROOT / skills["automatic-change-impact-analysis"]["path"]
+    invocation = yaml.safe_load(read(impact.parent / "agents/openai.yaml"))
+    require(invocation["policy"]["allow_implicit_invocation"] is False, "UI/UX analysis must respect consent")
+    require("wayfinder-ui-ux" in skills["automatic-change-impact-analysis"]["routes"], "Missing impact route")
+    require(read(impact).count(OFFER) == 1, "UI/UX analysis must use the existing offer once")
+
+    schema = json_file(KNOWLEDGE / "requirements.schema.json")
+    validator = Draft202012Validator(schema, format_checker=FormatChecker())
+    group = json_file(KNOWLEDGE / "requirements/ui-ux.json")
+    for field in ("severity", "exceptions"):
+        fixture = copy.deepcopy(group)
+        del fixture["requirements"][0][field]
+        require(not validator.is_valid(fixture), f"UI/UX schema accepted missing {field}")
+    design = ROOT / "design.md"
+    section = read(design).split("## Design context for implementation\n", 1)[1].split("\n## ", 1)[0]
+    for target in re.findall(r"\]\((<[^>]+>|[^\s()]+)\)", section):
+        check_file_refs(design, target)
+
+    ledger = read(UIUX_LEDGER)
+    tasks = re.findall(r"^### (UIUX-\d{2}) .+$", ledger, re.M)
+    require(tasks == [f"UIUX-{number:02}" for number in range(23)], "Incomplete UI/UX ledger")
+    for identifier, block in zip(tasks, re.split(r"^### UIUX-\d{2} .+$", ledger, flags=re.M)[1:], strict=True):
+        dependencies = re.search(r"^- \*\*Dependencies\*\* .+$", block, re.M)
+        require(dependencies is not None, f"{identifier}: missing dependencies")
+        require(all(dependency < identifier and dependency in tasks for dependency in
+                    re.findall(r"UIUX-\d{2}", dependencies[0])), f"{identifier}: invalid dependencies")
+        require("**Status** · Complete" in block, f"{identifier}: open status")
+        if identifier != "UIUX-00":
+            note = EVIDENCE / f"{identifier}.md"
+            require(note.is_file() and identifier in read(note)[:100], f"{identifier}: missing evidence")
+    links = check_document_links()
+    count = check_tabletops("UIUX-21")
+    require(count == 14, "Expected 14 UI/UX scenarios")
+    print(f"UIUX | {len(group['requirements'])} requirements, 37 crosswalk rows, 13 capabilities, {count} scenarios, {links} Markdown links")
+
+
 def check_task(number, setup_scope=False):
     identifier = f"WF-{number:02}"
     note = EVIDENCE / f"{identifier}.md"
@@ -418,9 +507,21 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--task", choices=[f"WF-{number:02}" for number in range(1, 45)])
     mode.add_argument("--through", type=int, choices=range(1, 45), default=44)
+    mode.add_argument("--uiux", action="store_true", help="Check UI/UX governance and dry runs")
     parser.add_argument("--setup-scope", action="store_true", help="Check the initial governance diff against its pinned product baseline")
+    parser.add_argument("--uiux-scope", action="store_true", help="Check the UI/UX setup diff against its pinned baseline")
     args = parser.parse_args()
     sys.dont_write_bytecode = True
+    if args.uiux:
+        try:
+            check_uiux()
+            if args.uiux_scope:
+                check_uiux_scope()
+        except (ValueError, KeyError, FileNotFoundError) as exc:
+            parser.exit(1, f"UIUX | {exc}\n")
+        return
+    if args.uiux_scope:
+        parser.error("--uiux-scope requires --uiux")
     selection = [int(args.task[-2:])] if args.task else range(1, args.through + 1)
     for number in selection:
         try:

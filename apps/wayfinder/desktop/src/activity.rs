@@ -1,6 +1,8 @@
-use eframe::egui::{self, Frame, RichText, ScrollArea, Stroke, TextEdit, Ui};
+use eframe::egui::{
+    self, Align, Color32, Frame, Label, Layout, Margin, RichText, ScrollArea, TextEdit, Ui, vec2,
+};
 
-use crate::{bold, theme::palette, workspaces::Workspaces};
+use crate::{bold, theme::palette, ui_parts, workspaces::Workspaces};
 
 #[derive(Default)]
 pub struct Activity {
@@ -20,30 +22,37 @@ fn kind_label(kind: &str) -> String {
 
 impl Activity {
     pub fn show(&mut self, ui: &mut Ui, workspaces: &Workspaces) {
-        let theme = palette(ui.ctx());
-        ui.heading(RichText::new("Activity").font(bold(28.0)));
-        ui.add_space(8.0);
+        let p = palette(ui.ctx());
+        ui_parts::page_heading(ui, "Activity", "Recorded workspace events on this device");
         ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut self.workspace_only, false, "Global Activity");
-            ui.selectable_value(&mut self.workspace_only, true, "Workspace Activity");
+            ui_parts::choice(ui, &mut self.workspace_only, false, "Global Activity");
+            ui_parts::choice(ui, &mut self.workspace_only, true, "Workspace Activity");
             ui.separator();
-            ui.selectable_value(&mut self.table, false, "Timeline");
-            ui.selectable_value(&mut self.table, true, "Table");
+            ui_parts::choice(ui, &mut self.table, false, "Timeline");
+            ui_parts::choice(ui, &mut self.table, true, "Table");
         });
-        if self.workspace_only {
-            let Some(name) = workspaces.active_name() else {
-                ui.label(
-                    RichText::new("Select a workspace to view its activity.").color(theme.muted),
-                );
-                return;
-            };
-            ui.label(RichText::new(name).color(theme.accent_ink));
-        }
+        ui.add_space(ui_parts::SECTION_GAP);
         if !workspaces.ready() {
-            ui.label(RichText::new(workspaces.status()).color(theme.muted));
+            ui_parts::panel(ui, |ui| {
+                ui_parts::section_heading(ui, "Workspace activity");
+                ui_parts::supporting_text(ui, workspaces.status());
+            });
             return;
         }
-        ui.add_space(8.0);
+        if self.workspace_only {
+            let Some(name) = workspaces.active_name() else {
+                ui_parts::panel(ui, |ui| {
+                    ui_parts::section_heading(ui, "No workspace selected");
+                    ui_parts::supporting_text(
+                        ui,
+                        "Open Workspaces in the toolbar and select one to view its activity.",
+                    );
+                });
+                return;
+            };
+            ui_parts::supporting_text(ui, format!("Active workspace: {name}"));
+            ui.add_space(5.0);
+        }
         let events = if self.workspace_only {
             &workspaces.workspace_activity
         } else {
@@ -57,31 +66,59 @@ impl Activity {
         {
             self.kind = None;
         }
-        ui.horizontal_wrapped(|ui| {
-            ui.add(
-                TextEdit::singleline(&mut self.query)
-                    .hint_text("Search activity")
-                    .desired_width(250.0),
-            );
-            egui::ComboBox::from_id_salt("activity event type")
-                .selected_text(
-                    self.kind
-                        .as_deref()
-                        .map_or_else(|| "All event types".into(), kind_label),
-                )
-                .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut self.kind, None, "All event types");
-                    for kind in kinds {
-                        ui.selectable_value(&mut self.kind, Some(kind.clone()), kind_label(kind));
+        ui_parts::surface(ui.ctx())
+            .inner_margin(Margin::symmetric(11, 8))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    ui.spacing_mut().interact_size.y = ui_parts::CONTROL_HEIGHT;
+                    let query_width = (ui.available_width() * 0.49).clamp(125.0, 300.0);
+                    let query = ui
+                        .add_sized(
+                            [query_width, ui_parts::CONTROL_HEIGHT],
+                            TextEdit::singleline(&mut self.query)
+                                .hint_text(RichText::new("Search activity").color(p.muted))
+                                .margin(Margin::symmetric(8, 6)),
+                        )
+                        .on_hover_text("Search by event or workspace");
+                    ui_parts::name_editor(&query, "Search activity", &self.query);
+                    ui_parts::focus_ring(ui, &query, 6);
+                    let kind = egui::ComboBox::from_id_salt("activity event type")
+                        .width(126.0)
+                        .selected_text(
+                            self.kind
+                                .as_deref()
+                                .map_or_else(|| "All event types".into(), kind_label),
+                        )
+                        .show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.kind, None, "All event types");
+                            for kind in kinds {
+                                ui.selectable_value(
+                                    &mut self.kind,
+                                    Some(kind.clone()),
+                                    kind_label(kind),
+                                );
+                            }
+                        });
+                    kind.response.widget_info(|| {
+                        egui::WidgetInfo::labeled(
+                            egui::WidgetType::ComboBox,
+                            true,
+                            "Filter by event type",
+                        )
+                    });
+                    ui_parts::focus_ring(ui, &kind.response, 8);
+                    if !self.query.is_empty() || self.kind.is_some() {
+                        let clear = ui.add(ui_parts::action("Clear filters"));
+                        ui_parts::focus_ring(ui, &clear, 8);
+                        if clear.clicked() {
+                            self.query.clear();
+                            self.kind = None;
+                        }
                     }
                 });
-            if (!self.query.is_empty() || self.kind.is_some())
-                && ui.button("Clear filters").clicked()
-            {
-                self.query.clear();
-                self.kind = None;
-            }
-        });
+            });
         let search = self.query.trim().to_lowercase();
         let visible = events
             .iter()
@@ -98,72 +135,172 @@ impl Activity {
                     .any(|field| field.to_lowercase().contains(&search))
             })
             .collect::<Vec<_>>();
-        ui.add_space(8.0);
+        ui.add_space(ui_parts::SECTION_GAP);
         if visible.is_empty() {
-            ui.label(
-                RichText::new(if events.is_empty() {
-                    "No activity recorded."
+            ui_parts::panel(ui, |ui| {
+                if events.is_empty() {
+                    ui_parts::section_heading(ui, "No activity recorded");
+                    ui_parts::supporting_text(ui, "New workspace events will appear here.");
                 } else {
-                    "No matching activity."
-                })
-                .color(theme.muted),
-            );
+                    ui_parts::section_heading(ui, "No matching activity");
+                    ui_parts::supporting_text(ui, "Try another search or clear the filters.");
+                }
+            });
             return;
         }
-        let scroll = if self.table {
-            ScrollArea::both()
-        } else {
-            ScrollArea::vertical()
-        };
-        scroll
+        ScrollArea::vertical()
             .id_salt(("activity records", self.workspace_only, self.table))
             .show(ui, |ui| {
                 if self.table {
-                    egui::Grid::new("activity table")
-                        .striped(true)
-                        .min_col_width(100.0)
-                        .show(ui, |ui| {
-                            for heading in ["Time", "Workspace", "Activity", "Event type"] {
-                                ui.label(RichText::new(heading).font(bold(13.0)));
-                            }
-                            ui.end_row();
-                            for event in visible {
-                                ui.label(&event.when);
-                                ui.label(&event.workspace);
-                                ui.label(&event.summary);
-                                ui.label(kind_label(&event.kind));
-                                ui.end_row();
-                            }
-                        });
+                    ui_parts::panel(ui, |ui| {
+                        let width =
+                            (ui.available_width() - 3.0 * TABLE_GAP - 2.0 * TABLE_PAD).max(0.0);
+                        let columns = [0.21, 0.24, 0.31, 0.24].map(|share| width * share);
+                        table_row(
+                            ui,
+                            columns,
+                            ["Time", "Workspace", "Activity", "Event type"]
+                                .map(|label| RichText::new(label).font(bold(13.0))),
+                            p.control,
+                        );
+                        for (index, event) in visible.into_iter().enumerate() {
+                            table_row(
+                                ui,
+                                columns,
+                                [
+                                    RichText::new(&event.when).size(13.0).color(p.muted),
+                                    RichText::new(&event.workspace).size(13.0),
+                                    RichText::new(&event.summary).size(13.0),
+                                    RichText::new(kind_label(&event.kind))
+                                        .size(13.0)
+                                        .color(p.muted),
+                                ],
+                                if index % 2 == 1 {
+                                    p.subtle
+                                } else {
+                                    Color32::TRANSPARENT
+                                },
+                            );
+                        }
+                    });
                 } else {
-                    for event in visible {
-                        Frame::new()
-                            .fill(theme.surface)
-                            .stroke(Stroke::new(1.0_f32, theme.border))
-                            .corner_radius(9)
-                            .inner_margin(9)
+                    ui_parts::panel(ui, |ui| {
+                        for (index, event) in visible.into_iter().enumerate() {
+                            if index > 0 {
+                                ui.add_space(4.0);
+                                ui.separator();
+                                ui.add_space(4.0);
+                            }
+                            let details = egui::CollapsingHeader::new(
+                                RichText::new(&event.summary).font(bold(14.0)),
+                            )
+                            .id_salt(&event.id)
                             .show(ui, |ui| {
-                                ui.set_min_width(ui.available_width());
-                                egui::CollapsingHeader::new(
-                                    RichText::new(&event.summary).font(bold(14.0)),
-                                )
-                                .id_salt(&event.id)
-                                .show(ui, |ui| {
-                                    ui.label(format!("Workspace · {}", event.workspace));
-                                    ui.label(format!("Recorded · {}", event.when));
-                                    ui.label(format!("Event type · {}", kind_label(&event.kind)));
-                                });
-                                ui.label(
-                                    RichText::new(format!(
-                                        "{}  ·  {}",
-                                        event.workspace, event.when
-                                    ))
-                                    .color(theme.muted),
-                                );
+                                ui.label(format!("Workspace · {}", event.workspace));
+                                ui.label(format!("Recorded · {}", event.when));
+                                ui.label(format!("Event type · {}", kind_label(&event.kind)));
                             });
-                        ui.add_space(5.0);
-                    }
+                            ui_parts::focus_ring(ui, &details.header_response, 6);
+                            if details.body_response.is_none() {
+                                ui.horizontal(|ui| {
+                                    ui.add_space(14.0);
+                                    ui_parts::supporting_text(
+                                        ui,
+                                        format!("{}  ·  {}", event.workspace, event.when),
+                                    );
+                                });
+                            }
+                        }
+                    });
                 }
             });
+    }
+}
+
+const TABLE_GAP: f32 = 8.0;
+const TABLE_PAD: f32 = 8.0;
+
+fn table_row(ui: &mut Ui, columns: [f32; 4], values: [RichText; 4], fill: Color32) {
+    Frame::new()
+        .fill(fill)
+        .corner_radius(4)
+        .inner_margin(Margin::symmetric(TABLE_PAD as i8, 6))
+        .show(ui, |ui| {
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = TABLE_GAP;
+                for (text, width) in values.into_iter().zip(columns) {
+                    ui.allocate_ui_with_layout(
+                        vec2(width, 0.0),
+                        Layout::top_down(Align::Min),
+                        |ui| {
+                            ui.set_width(width);
+                            ui.add(Label::new(text).wrap());
+                        },
+                    );
+                }
+            });
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::workspace_store::{Request, StoreClient};
+
+    #[test]
+    fn minimum_width_table_shows_all_columns_with_a_long_workspace_name() {
+        let ctx = egui::Context::default();
+        crate::configure_ui(&ctx);
+        crate::Theme::Amethyst.apply(&ctx);
+        let mut store = StoreClient::in_memory();
+        let long_name = "Design delivery and project archive 2026";
+        store.send(Request::Create(long_name.into())).unwrap();
+        let mut workspaces = Workspaces::new(store);
+        workspaces.poll(&ctx);
+        assert_eq!(workspaces.active_name(), Some(long_name));
+        let mut activity = Activity {
+            table: true,
+            ..Activity::default()
+        };
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                vec2(700.0, 520.0),
+            )),
+            ..Default::default()
+        };
+        let mut render = |ctx: &egui::Context| {
+            egui::SidePanel::left("test sidebar")
+                .exact_width(188.0)
+                .show(ctx, |_| {});
+            egui::CentralPanel::default()
+                .frame(egui::Frame::new().inner_margin(egui::Margin::symmetric(20, 10)))
+                .show(ctx, |ui| activity.show(ui, &workspaces));
+        };
+        let _ = ctx.run(input(), &mut render);
+        let frame = ctx.run(input(), &mut render);
+        for label in ["Time", "Workspace", "Activity", "Event type", long_name] {
+            assert!(
+                frame.shapes.iter().any(|shape| matches!(&shape.shape,
+                    egui::Shape::Text(text) if text.galley.text() == label
+                        && shape.clip_rect.contains_rect(text.visual_bounding_rect()))),
+                "Table label clipped or missing: {label}",
+            );
+        }
+        let names: Vec<_> = frame
+            .shapes
+            .iter()
+            .filter_map(|shape| match &shape.shape {
+                egui::Shape::Text(text) if text.galley.text() == long_name => {
+                    Some(text.visual_bounding_rect())
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(names.len(), 2);
+        assert!(
+            names[0].bottom() <= names[1].top(),
+            "long workspace rows overlap"
+        );
     }
 }

@@ -1,0 +1,947 @@
+{
+  "version": 1,
+  "task": "UIUX-12",
+  "requirements": [
+    {
+      "id": "UIUX-001",
+      "title": "Task and scope hierarchy",
+      "description": "Task and scope hierarchy for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "orientation",
+      "behavior": "UI emphasis and section labels let users find the current task, scope and next permitted action.",
+      "rationale": "Grouping and familiar terms support recognition in task contexts, with discoverability to be tested.",
+      "applies_when": "Navigation, headers, current scope or a high-priority control changes.",
+      "does_not_apply_when": "Headless work with no effect on user task or context.",
+      "triggers": [
+        "task-hierarchy",
+        "navigation",
+        "workspace-context"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-009"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "Active workspace changes while focus stays on an action with stale scope."
+      ],
+      "acceptance": "Ask a reviewer to identify scope and next action without hints and repeat in a narrowed approved view.",
+      "verification": "Perform a task walkthrough from the normal entry point with synthetic scopes.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "Scope may be implicit only where the governing design states it has no effect on data or operations.",
+      "source_ids": [
+        "SRC-ATTENTION",
+        "SRC-COGA",
+        "SRC-GROUP",
+        "SRC-ISO110",
+        "SRC-XDEBUG",
+        "SRC-NORMANUX"
+      ],
+      "finding_ids": [
+        "F60-01",
+        "F60-04"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "design.md, Shared visual and interaction design and Cross-page product rules",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-002",
+      "title": "Resume meaningful context",
+      "description": "Resume meaningful context for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "continuity",
+      "behavior": "Restore existing approved drafts, selection or scope with an understandable cue when the user returns.",
+      "rationale": "Interruption experiments support preserved task cues. Scope and state ownership define what can safely survive.",
+      "applies_when": "A user-visible draft or selection can be interrupted, remounted or navigated away from.",
+      "does_not_apply_when": "No continuity behavior is specified for the affected surface.",
+      "triggers": [
+        "draft-state",
+        "task-resumption",
+        "offline-state",
+        "workspace-context"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-005",
+        "ART-004"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A draft or selection belongs to a removed or newly unauthorized resource."
+      ],
+      "acceptance": "Return to the correct context after an approved interruption without moving the wrong user's data.",
+      "verification": "Exercise detail/back and interruption with both retained state and a changed or deleted selection.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "Expired authority, an invalid target or a specified reset overrides restoration.",
+      "source_ids": [
+        "SRC-COGA",
+        "SRC-NNTIME",
+        "SRC-RESUME"
+      ],
+      "finding_ids": [
+        "F60-02"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/home.rs",
+        "apps/wayfinder/desktop/src/workspaces.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "approved",
+      "approval_basis": "design.md, cross-page consistency and the affected page decision",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-003",
+      "title": "Usable targets and choices",
+      "description": "Usable targets and choices for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "input ergonomics",
+      "behavior": "Review effective target and adjacent hit areas, competing choices and an accessible activation path.",
+      "rationale": "Pointing and choice experiments are context bound. Real tasks reveal visual and motor cost.",
+      "applies_when": "An interactive control, compact choice set or target spacing changes.",
+      "does_not_apply_when": "No user-facing interaction or target changes.",
+      "triggers": [
+        "button",
+        "target-size",
+        "choice-set",
+        "settings-toggle"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-009",
+        "UX-002"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "Adjacent icon buttons are activated accidentally when the window is narrow."
+      ],
+      "acceptance": "Use and distinguish the target via supported input at the relevant size and theme.",
+      "verification": "Measure actual hit bounds, exercise neighboring targets and verify applicable web exceptions.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "Apply WCAG web exceptions only under its declared scope. Native size is checked in the supported window and input context.",
+      "source_ids": [
+        "SRC-ESTH",
+        "SRC-FITTS",
+        "SRC-FTCUX",
+        "SRC-HICK",
+        "SRC-HYMAN",
+        "SRC-OVERLOAD",
+        "SRC-LAWSUX"
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Platform context and applicable WCAG 2.2 target-size criteria",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-004",
+      "title": "Theme roles and identity",
+      "description": "Theme roles and identity for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "visual system",
+      "behavior": "Reuse established roles for surfaces, text, selection, errors and focus in both approved palettes.",
+      "rationale": "Semantic roles preserve consistency and permit contrast checks for each state.",
+      "applies_when": "A token, theme, icon cue, motion treatment or styled component changes.",
+      "does_not_apply_when": "A code change has no effect on styling, motion or semantics.",
+      "triggers": [
+        "token",
+        "theme",
+        "motion",
+        "focus-cue",
+        "button"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "Focus and error roles become visually indistinguishable after a palette change."
+      ],
+      "acceptance": "Changed roles remain readable and recognizable in both palettes with visible focus and noncolor cues.",
+      "verification": "Inspect paired captures and measure relevant text, control and focus states. Test OS motion and contrast where applicable.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "A new token system, identity or motion design requires approval. System high contrast needs its own evidence.",
+      "source_ids": [
+        "SRC-APPLETYPE",
+        "SRC-CHARTS",
+        "SRC-DTCG",
+        "SRC-FLOTOK",
+        "SRC-GROUP",
+        "SRC-MATERIALTYPE",
+        "SRC-SPECTRUM",
+        "SRC-WCAG",
+        "SRC-WINTYPE",
+        "SRC-WINVIS"
+      ],
+      "finding_ids": [
+        "F61-01",
+        "F61-02"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/theme.rs",
+        "apps/wayfinder/desktop/src/native.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "design.md, Visual direction and Cross-page consistency",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-005",
+      "title": "Actionable interface copy",
+      "description": "Actionable interface copy for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "content",
+      "behavior": "Use concise labels and status copy that describe the action, scope, consequence and recovery where relevant.",
+      "rationale": "Recognizable language and actionable errors support comprehension without relying on decorative words.",
+      "applies_when": "An action label, notification, empty state or error text changes.",
+      "does_not_apply_when": "Internal developer-only messages unreachable from the user experience.",
+      "triggers": [
+        "ui-copy",
+        "button",
+        "validation",
+        "error-copy"
+      ],
+      "depends_on": [],
+      "related": [
+        "UX-001"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "An error message omits which account or file remains affected and the next action."
+      ],
+      "acceptance": "User-facing text describes the permitted task and the available next step in the affected state.",
+      "verification": "Read the state and accessible control name in isolation and in the smallest applicable view.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "Use mandated terms and preserve approved semantics, claims, scope and meaning.",
+      "source_ids": [
+        "SRC-COGA",
+        "SRC-GOVCONTENT",
+        "SRC-GOVERROR"
+      ],
+      "finding_ids": [
+        "F61-03"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "COGA and GOV.UK copy and error examples contextualized for Wayfinder",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-006",
+      "title": "Evidence-led visual critique",
+      "description": "Evidence-led visual critique for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "craft",
+      "behavior": "Review hierarchy, grouping, rhythm, alignment, and competing visual treatments against the approved identity.",
+      "rationale": "Practitioner heuristics surface potential cleanup candidates for review with real UI evidence.",
+      "applies_when": "A visual review, spacing change, new component or illustrative comparison is requested.",
+      "does_not_apply_when": "Purely internal behavior with no interface effect.",
+      "triggers": [
+        "visual-critique",
+        "spacing",
+        "design-redesign",
+        "generic-patterns"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "An ornamental grouping obscures the approved primary action or hides a focus cue."
+      ],
+      "acceptance": "Identify the observed surface, task and affected role for each suggestion.",
+      "verification": "Compare before and after at matched state and scale, and document any limits.",
+      "priority": "P2",
+      "risk": "low",
+      "severity": "advisory",
+      "exceptions": "An external score or taste preference cannot modify identity or override accessibility.",
+      "source_ids": [
+        "SRC-A11YAUD",
+        "SRC-ANTHDES",
+        "SRC-CXALT",
+        "SRC-IMPECCABLE",
+        "SRC-PROMAX",
+        "SRC-UNSLOP"
+      ],
+      "finding_ids": [
+        "F61-04",
+        "F66-01",
+        "F66-02"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "optional-improvement",
+      "approval_status": "proposed",
+      "approval_basis": "Pinned external skill source review and Wayfinder’s approved design baseline",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-007",
+      "title": "Component input and validation contract",
+      "description": "Component input and validation contract for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "interaction",
+      "behavior": "For changed controls document focus entry, movement, dismissal and recovery, plus validation and selection where relevant.",
+      "rationale": "Explicit event and focus contracts avoid interaction loss and clarify failure paths.",
+      "applies_when": "A modal, picker, composite control, form, multi-select or drag interaction changes.",
+      "does_not_apply_when": "Static content without input, focus, selection or a transition.",
+      "triggers": [
+        "dialog",
+        "form",
+        "validation",
+        "composite-control",
+        "selection"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-008",
+        "DESK-009",
+        "UX-002",
+        "UX-001"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "The opener disappears or a second submit is issued while the first is pending."
+      ],
+      "acceptance": "Focus reaches valid targets, submissions have clear outcomes and destructive or alternate controls behave as approved.",
+      "verification": "Exercise keyboard navigation, Escape/Cancel where supported, invalid input, duplicate submission and opener removal.",
+      "priority": "P0",
+      "risk": "high",
+      "severity": "critical",
+      "exceptions": "Apply only the pattern for the component modality. Follow the platform contract for native dialogs.",
+      "source_ids": [
+        "SRC-APG",
+        "SRC-APGCOMBO",
+        "SRC-CARBON",
+        "SRC-COGA",
+        "SRC-GOVERROR",
+        "SRC-KEYWIN",
+        "SRC-WCAG",
+        "SRC-SMARTUX"
+      ],
+      "finding_ids": [
+        "F62-01",
+        "F62-02"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "APG modal and combobox, Windows keyboard guidance, Carbon and GOV.UK form patterns",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-008",
+      "title": "Interaction-state coverage",
+      "description": "Interaction-state coverage for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "state transitions",
+      "behavior": "Specify applicable initial, loading, empty, offline, partial, stale, completion and failure transitions alongside recovery.",
+      "rationale": "Naming states and evidence resolves ambiguous work and protects unaffected UI.",
+      "applies_when": "A UI control depends on asynchronous, remote or background work.",
+      "does_not_apply_when": "The surface cannot enter the stated transition in the approved feature.",
+      "triggers": [
+        "interaction-states",
+        "offline-state",
+        "progress",
+        "backend-user-effect",
+        "loading-state"
+      ],
+      "depends_on": [],
+      "related": [
+        "UX-001",
+        "DESK-012",
+        "AI-001"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A connector disconnect leaves stale results looking live while another card still works."
+      ],
+      "acceptance": "Neighboring controls remain usable and states identify what happened and what may be done.",
+      "verification": "Drive an eligible operation through success, a forced partial or delayed result, failure and recovery.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "Skip impossible states only after the applicable service contract and UI precedence establish the exclusion.",
+      "source_ids": [
+        "SRC-COGA",
+        "SRC-HAI",
+        "SRC-RESUME"
+      ],
+      "finding_ids": [
+        "F62-03"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/workspaces.rs",
+        "apps/wayfinder/desktop/src/activity.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "design.md, cross-page consistency and recorded page state rules",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-009",
+      "title": "Windows and webview evidence parity",
+      "description": "Windows and webview evidence parity for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "accessibility verification",
+      "behavior": "Review the applicable platform and web semantics and verify the actual packaged accessibility mapping separately.",
+      "rationale": "The native accessibility tree and browser assertions cover different boundaries.",
+      "applies_when": "A custom native widget, UIA route, WebView surface or supported assistive technology changes.",
+      "does_not_apply_when": "No user-facing or platform accessibility contract is affected.",
+      "triggers": [
+        "accessible-control",
+        "screen-reader",
+        "webview",
+        "focus-cue",
+        "window"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-009",
+        "DESK-019",
+        "DESK-008"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A painted control has a focus outline but no usable name or action in UI Automation."
+      ],
+      "acceptance": "The supported runtime exposes the applicable name, role, value, focus, status and action.",
+      "verification": "Check UIA, keyboard and Narrator with fixture data. Run WebView tests on the packaged target when implemented.",
+      "priority": "P0",
+      "risk": "high",
+      "severity": "critical",
+      "exceptions": "WCAG applies to the declared web scope. Claim native or web conformance only against qualified runtime and scope.",
+      "source_ids": [
+        "SRC-A11YAUD",
+        "SRC-APG",
+        "SRC-ARIA",
+        "SRC-EFEATURE",
+        "SRC-ETSIA11Y",
+        "SRC-ICT",
+        "SRC-TAURIDRIVER",
+        "SRC-WCAG",
+        "SRC-WINUIA"
+      ],
+      "finding_ids": [
+        "F63-01",
+        "F63-03"
+      ],
+      "implementation_status": "UNKNOWN",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/Cargo.toml"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Windows UI Automation, applicable WCAG/WCAG2ICT and framework documentation",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-010",
+      "title": "Truthful and readable AI state",
+      "description": "Truthful and readable AI state for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "agent feedback",
+      "behavior": "Keep proposal, measured progress, waiting, streaming, stop request, reconciliation and completion distinct.",
+      "rationale": "People supervise more effectively with honest capability cues and stable reading while updates arrive.",
+      "applies_when": "An assistant stream, job status, approval, edit or recovery surface changes.",
+      "does_not_apply_when": "A synchronous UI path has no AI or asynchronous state.",
+      "triggers": [
+        "streaming-ui",
+        "progress",
+        "approval-ui",
+        "assistant-composer",
+        "backend-user-effect"
+      ],
+      "depends_on": [
+        "AI-001"
+      ],
+      "related": [
+        "AI-002",
+        "AI-004",
+        "AI-009"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A late token or tool acknowledgement arrives after cancellation was requested."
+      ],
+      "acceptance": "State matches the backend event and exposes useful status without forcing focus or a claim of success after cancellation.",
+      "verification": "Inject delayed, duplicate, partial and complete events, then exercise reviewed cancellation and reconciliation.",
+      "priority": "P0",
+      "risk": "high",
+      "severity": "critical",
+      "exceptions": "Omit determinate progress if the worker cannot supply a real denominator. Apply frontend announcements on the supported toolkit.",
+      "source_ids": [
+        "SRC-ARIA",
+        "SRC-HAI",
+        "SRC-PAIRUX",
+        "SRC-XDEBUG"
+      ],
+      "finding_ids": [
+        "F64-01",
+        "F64-03"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "design.md Home, Activity and cross-page permission/provenance rules",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-011",
+      "title": "Calibrated reliance and honest limits",
+      "description": "Calibrated reliance and honest limits for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "human-ai evaluation",
+      "behavior": "Evaluate whether people can identify an uncertain, incorrect or out-of-scope suggestion and correct it.",
+      "rationale": "Experiments do not generalize to all users, risk levels, interventions or work tasks.",
+      "applies_when": "New AI explanation, confidence, anthropomorphism or trust-influencing intervention is proposed.",
+      "does_not_apply_when": "Copy is unchanged and no user reliance or supervision behavior is affected.",
+      "triggers": [
+        "ai-reliance",
+        "ai-uncertainty",
+        "agent-autonomy"
+      ],
+      "depends_on": [],
+      "related": [
+        "AI-005",
+        "AI-010",
+        "MEM-010"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "An apparently confident suggestion is wrong and the correction path is unclear."
+      ],
+      "acceptance": "The intended capability, uncertainty and correction path can be explained and exercised on an erroneous suggestion.",
+      "verification": "Run controlled fixtures with correct and incorrect suggestions and observe actual task decisions.",
+      "priority": "P1",
+      "risk": "high",
+      "severity": "major",
+      "exceptions": "A new supervision, approval or autonomy policy requires founder approval. Avoid universal claims from a single user group.",
+      "source_ids": [
+        "SRC-BUCAI",
+        "SRC-FTCUX",
+        "SRC-HAI",
+        "SRC-PAIRUX",
+        "SRC-TRUSTAI"
+      ],
+      "finding_ids": [
+        "F64-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "optional-improvement",
+      "approval_status": "proposed",
+      "approval_basis": "HAX, PAIR and empirical work on cognitive forcing and appropriate reliance",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-012",
+      "title": "Evidence grounded in the affected journey",
+      "description": "Evidence grounded in the affected journey for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "design verification",
+      "behavior": "Select proportional static, deterministic, rendered, accessible and human checks for the affected journey.",
+      "rationale": "Each evidence type covers different outcomes and exposes different uncertainty.",
+      "applies_when": "A change affects presentation, interaction, usability or displayed outcomes.",
+      "does_not_apply_when": "A headless change does not affect any user-visible state or contract.",
+      "triggers": [
+        "rendered-verification",
+        "ui-change",
+        "usability-evaluation",
+        "visual-critique"
+      ],
+      "depends_on": [],
+      "related": [
+        "QUALITY-001",
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A screenshot is stale, applied to a different theme, or cited as proof of usability."
+      ],
+      "acceptance": "Evidence identifies affected runtime, data, version, window and eligible states with gaps stated.",
+      "verification": "Compare incumbent and changed render when available and run the relevant interaction and regression checks.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "For an unavailable render, report the technical reason and remaining check. User testing depends on the claim and risk.",
+      "source_ids": [
+        "SRC-A11YAUD",
+        "SRC-GOVTEST",
+        "SRC-ISO110",
+        "SRC-ISO210",
+        "SRC-PWSHOT",
+        "SRC-TAURIDRIVER",
+        "SRC-WALKTHROUGH",
+        "SRC-WCAGEM",
+        "SRC-HEUREVAL",
+        "SRC-NNHEUR"
+      ],
+      "finding_ids": [
+        "F65-01",
+        "F65-02"
+      ],
+      "implementation_status": "IMPLEMENTED",
+      "implementation_paths": [
+        "docs/engineering/DEVELOPMENT-METHODOLOGY.md"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "mandatory-baseline",
+      "approval_status": "approved",
+      "approval_basis": "Wayfinder development methodology, UI/UX evidence workflow",
+      "decision_refs": [
+        "docs/engineering/DEVELOPMENT-METHODOLOGY.md"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-013",
+      "title": "Window, scale and text robustness",
+      "description": "Window, scale and text robustness for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "desktop layout",
+      "behavior": "Keep affected interactions usable across eligible window sizes, OS scale and realistic input or text.",
+      "rationale": "Window space, monitor DPI, text scale and localization affect layout independently.",
+      "applies_when": "A pane, fixed size, window behavior, text control or locale changes.",
+      "does_not_apply_when": "Only runtime internals change and the affected visual surface is unchanged.",
+      "triggers": [
+        "window",
+        "dpi",
+        "text-scaling",
+        "rtl",
+        "ime",
+        "long-content",
+        "design-redesign"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-006",
+        "DESK-020",
+        "DESK-007"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A long mixed-direction label clips while a monitor move recalculates scale or an IME is active."
+      ],
+      "acceptance": "Use the task at the documented minimum, at applicable scales, with long input and during an eligible monitor move.",
+      "verification": "Inspect clipping, separation, focus and state on supported targets. Exercise IME composition independent of shortcut handling.",
+      "priority": "P1",
+      "risk": "medium",
+      "severity": "major",
+      "exceptions": "RTL support claims depend on locale scope. Native and webview use distinct direction semantics.",
+      "source_ids": [
+        "SRC-DPI",
+        "SRC-EFRAME",
+        "SRC-EGIME",
+        "SRC-I18NDIR",
+        "SRC-KEYWIN",
+        "SRC-WINCONTRAST",
+        "SRC-WINLAYOUT",
+        "SRC-WINTYPE"
+      ],
+      "finding_ids": [
+        "F62-04",
+        "F63-02"
+      ],
+      "implementation_status": "PARTIAL",
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/main.rs",
+        "apps/wayfinder/desktop/src/home.rs"
+      ],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "platform-conditional",
+      "approval_status": "standard-conditional",
+      "approval_basis": "Windows DPI and layout guidance, winit 0.30.13 input and W3C I18N",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-014",
+      "title": "Compare quantitative encodings",
+      "description": "Compare quantitative encodings for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "data visualization",
+      "behavior": "Use a comparison-friendly encoding with understandable labels and additional access routes for approved charts.",
+      "rationale": "Controlled graphical perception experiments motivate checking the user’s comparison task and final rendering.",
+      "applies_when": "A quantitative chart or visual encoding is in approved scope.",
+      "does_not_apply_when": "No data visualization is used or proposed.",
+      "triggers": [
+        "chart-encoding",
+        "quantitative-comparison"
+      ],
+      "depends_on": [],
+      "related": [
+        "DESK-019"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "A comparison encoded only in similar hues is ambiguous at the supported contrast setting."
+      ],
+      "acceptance": "A person can distinguish the intended values or trends in realistic conditions.",
+      "verification": "Test the named comparison with an exact input fixture, labels and relevant accessible equivalent.",
+      "priority": "P2",
+      "risk": "low",
+      "severity": "advisory",
+      "exceptions": "Choose an encoding for the specified task. Introducing charts or a new feature needs separate approval.",
+      "source_ids": [
+        "SRC-CHARTS",
+        "SRC-GROUP",
+        "SRC-WCAG",
+        "SRC-WINVIS"
+      ],
+      "finding_ids": [
+        "F61-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "feature-dependent",
+      "approval_status": "proposed",
+      "approval_basis": "Cleveland and McGill primary graphical-perception evidence with scoped inference",
+      "decision_refs": [],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    },
+    {
+      "id": "UIUX-015",
+      "title": "Transparent choices for consequential effects",
+      "description": "Transparent choices for consequential effects for Wayfinder user-facing work.",
+      "domain": "ui-ux",
+      "subsystem": "consent design",
+      "behavior": "Present requested effect and scope with a genuine refusal, correction or withdrawal path where supported.",
+      "rationale": "Documented manipulative patterns and reliance studies motivate inspecting friction around consequential choices.",
+      "applies_when": "Permission, retention, external connection, memory sharing, approval or withdrawal behavior changes.",
+      "does_not_apply_when": "A read-only routine UI change has no effect on consent, data or control.",
+      "triggers": [
+        "approval-ui",
+        "permission-scope",
+        "privacy-copy",
+        "connector-ui",
+        "memory-control",
+        "agent-autonomy"
+      ],
+      "depends_on": [
+        "SEC-001"
+      ],
+      "related": [
+        "SEC-002",
+        "AI-009"
+      ],
+      "platform_versions": [
+        "Current Windows egui/eframe 0.33.3 where implemented",
+        "Planned Tauri 2 WebView2 where applicable"
+      ],
+      "failure_scenarios": [
+        "Refusal is difficult or an old approval is reused after resource scope changes."
+      ],
+      "acceptance": "The user can identify and meaningfully accept or refuse the exact permitted action without confusion.",
+      "verification": "Exercise confirm, refuse, invalidated approval and supported revocation with synthetic effects.",
+      "priority": "P0",
+      "risk": "high",
+      "severity": "critical",
+      "exceptions": "Actual effect permission stays in the trusted boundary. Changes to consent, retention or authority require founder approval.",
+      "source_ids": [
+        "SRC-BUCAI",
+        "SRC-ESTH",
+        "SRC-FITTS",
+        "SRC-FTCUX",
+        "SRC-HAI",
+        "SRC-HICK",
+        "SRC-HYMAN",
+        "SRC-OVERLOAD",
+        "SRC-PAIRUX",
+        "SRC-TRUSTAI",
+        "SRC-LAWSUX"
+      ],
+      "finding_ids": [
+        "F60-03",
+        "F64-02"
+      ],
+      "implementation_status": "PLANNED",
+      "implementation_paths": [],
+      "test_status": "proposed-check",
+      "test_paths": [],
+      "decision_authority": "agentic-system",
+      "approval_status": "approved",
+      "approval_basis": "design.md, Permissions, approvals, provenance and cross-page product rules",
+      "decision_refs": [
+        "design.md"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy",
+        "wayfinder-ui-ux"
+      ],
+      "last_reviewed": "2026-12-06"
+    }
+  ]
+}

@@ -6,6 +6,8 @@ description: >-
 
 # Desktop lifecycle and UX/accessibility audit
 
+Use the [UI/UX inventory](../../../docs/design/COMPONENT-INVENTORY.md) to locate the actual control. Distinguish the egui accessibility features from the planned Tauri WebView2 environment. Record observed UIA, keyboard, render and screen-reader evidence individually. Apply [native/web research](../../../docs/research/extended/ui-ux-desktop-accessibility.md) and separate window DPI, text scaling and contrast themes. Keep unverifiable combinations open.
+
 ## Baseline
 
 Use [desktop and interaction requirements](../../../docs/engineering-knowledge/requirements/desktop-and-interaction.json) and the [desktop evidence](../../../docs/research/extended/desktop-and-ux.md). Inspect `apps/wayfinder/desktop/src/main.rs`, `home.rs`, `native.rs` and the resolved eframe feature set where relevant. Architecture A13 controls per-root data ownership.

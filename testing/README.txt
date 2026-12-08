@@ -27,3 +27,10 @@ Startup opened a disposable SQLite database. Nine Rust tests and three SQLite
 tests passed. The Rust navigation test exercised typed workspace deletion.
 All design pages have routes. Registry, execution, file management, provider
 accounts, browser profiles, permissions and data lifecycle remain pending.
+
+Current native UI review
+Open Wayfinder.lnk from the project root to use the current rebuilt desktop.
+Run-Wayfinder.cmd opens the saved desktop-pages checkpoint recorded above.
+See docs/design/DESKTOP-UI-AUDIT.md for the matched screenshot and interaction
+evidence. Run python -B testing/verify_desktop_ui.py --check before closing
+an app UI/UX change.

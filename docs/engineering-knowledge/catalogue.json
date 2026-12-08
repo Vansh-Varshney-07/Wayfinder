@@ -33,6 +33,12 @@
       "task": "WF-26",
       "focus": "Reliability, performance, releases and verification",
       "when": "resource limits, diagnosis, installation, rollout and evidence"
+    },
+    {
+      "path": "requirements/ui-ux.json",
+      "task": "UIUX-12",
+      "focus": "Cognition, visual design, interaction and user-facing design review",
+      "when": "visible UI, behavior, copy, states, tokens, accessibility, AI feedback or user experience effect"
     }
   ]
 }

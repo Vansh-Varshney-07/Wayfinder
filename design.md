@@ -4,6 +4,14 @@ Wayfinder is a local-first, single-user Windows desktop assistant. It helps peop
 
 Read the product foundation and shared rules first, then use the page index to find the behavior, recorded decisions, and launch checks for a specific area. Later approved page decisions govern overlapping behavior. Proposals and gaps are marked where they affect release scope or implementation. Page approval records the agreed design. Runtime support and launch readiness require separate verification.
 
+## Design context for implementation
+
+- **Identity and hierarchy.** Keep the local-first, single-user Windows workspace easy to orient in. Present the active scope, the user's task and the next permitted action. Preserve the approved shell, page navigation and page-specific context restoration. Use content-driven cards and reserve ambient decoration for Home.
+- **Color and type.** Royal Amethyst is the first-launch default. Its roles are near-black canvas, charcoal surfaces, royal purple for selected surfaces and primary actions, and electric cyan for focus and active indicators. Moonlight Silver uses a silver canvas, near-white surfaces, charcoal text and restrained signal red. Use Inter and the recorded vector icon and gradient W treatments. Follow the specific sidebar indicator decision where applicable.
+- **Components and motion.** Reuse the closest existing implementation and semantic role. Review semantic and visual states under both palettes. Honor the Windows animation setting and retain critical status when motion is disabled. Keep focus visible, core actions keyboard accessible, status understandable without color, and text and layout usable at supported settings.
+- **Current and target references.** The Rust checkpoint implements palette, font, mark and controls in [theme.rs](apps/wayfinder/desktop/src/theme.rs), [main.rs](apps/wayfinder/desktop/src/main.rs) and [brand.rs](apps/wayfinder/desktop/src/brand.rs). Use the [desktop guidelines](docs/design/UI-UX-GUIDELINES.md) and [component inventory](docs/design/COMPONENT-INVENTORY.md) for current implementation and [the architecture](ARCHITECTURE.md) for the V1 target. Follow [the UI/UX procedure](docs/engineering/DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification) for rendered and interaction verification.
+- **Visual references and open decisions.** Use the signed design sections below and the matching incumbent render where available. Home-only ambience and explicit text/status cues are approved guardrails. An independent visual reference board, universal numeric type/spacing scale, distinct contrast-theme implementation and cross-platform visual variants need their own evidence and decision. Current implementation details and external design examples inform review.
+
 ## Contents
 
 - [Product and launch scope](#product-and-launch-scope)

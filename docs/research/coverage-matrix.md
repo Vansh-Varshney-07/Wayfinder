@@ -19,6 +19,20 @@ Coverage grades describe H as an intake source. A “sufficient” intake offers
 | L1747–1799 | Named library | Shallow | 19 20 | Reconnect named sources through primary URLs and revisions. Export citation mapping unavailable. |
 | Across H | Current deployed compatibility, tail latency, test fixtures and attach-time scope | Missing | 06 08 09 13 14 16 | Runtime unknowns are explicit. Captured verification concepts and existing pinned versions. |
 
+## UI/UX evidence coverage
+
+| Topic | Handbook depth and extension | Evidence limit and next check |
+| --- | --- | --- |
+| Cognition, attention, motor tasks, choice and neurodiversity | Useful starting concepts expanded with controlled studies, a meta-analysis, COGA and a walkthrough. F60-01–04. | No universal option counts or latency rules. Validate recognition, resumption and decision-making with representative testing. |
+| Visual hierarchy, brand, tokens, motion, charts and copy | Useful heuristics extended with primary design systems, DTCG, contrast and perceptual evidence. F61-01–04. | Both palettes, real content and system settings need surface-specific review. Chart evidence applies when charts are in scope. |
+| Components, focus, validation, localization and edge states | Pattern list extended with interaction contracts and locale fixtures. F62-01–04. | Check the actual input, modality, supported locale and persistence scope. |
+| Native window, accessibility and planned WebView | Framework and OS evidence added to web references. F63-01–03. | Native screen-reader, contrast, multi-monitor and target WebView qualification remain independent checks. |
+| AI supervision, permissions, memory and privacy | Broad prompts extended with HAX, PAIR and empirical reliance evidence. F64-01–03. | Mock incorrect/partial runs now and retest actual runtime boundaries as implemented. |
+| Method, human testing, screenshots and automation | Method summary extended with ISO abstracts, walkthrough, W3C methodology and real tool limits. F65-01–02. | Rendering identifies visible state. It does not sample users, assistive technology or all workflow outcomes. |
+| External skills and mature comparators | Original projects checked against pinned code and license, plus native Windows tooling and VS Code evidence. F66-01–02. | Executable compatibility and asset licensing would need separate evidence for adoption. |
+
+[Synthesis and open evidence](synthesis/ui-ux-synthesis.md) · [Narrow prompts](research-prompts/ui-ux-prompts.md)
+
 ## Master research directions
 
 | Master range | Completed report or future gate |

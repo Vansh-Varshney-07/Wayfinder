@@ -22,17 +22,25 @@
       ],
       "finding_ids": [
         "F06-03",
-        "F06-06"
+        "F06-06",
+        "F63-01",
+        "F65-02",
+        "F66-02"
       ],
       "requirement_ids": [
         "DESK-008",
         "DESK-009",
         "DESK-019",
         "UX-001",
-        "UX-002"
+        "UX-002",
+        "UIUX-006",
+        "UIUX-009",
+        "UIUX-012"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-quality-and-release"
       ]
     },
     {
@@ -155,15 +163,21 @@
         "Keyboard, modal focus and accessibility APIs"
       ],
       "finding_ids": [
-        "F06-03"
+        "F06-03",
+        "F62-01",
+        "F63-03"
       ],
       "requirement_ids": [
         "DESK-008",
         "DESK-009",
-        "DESK-019"
+        "DESK-019",
+        "UIUX-007",
+        "UIUX-009"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-quality-and-release"
       ]
     },
     {
@@ -247,15 +261,22 @@
         "Keyboard, modal focus and accessibility APIs"
       ],
       "finding_ids": [
-        "F06-03"
+        "F06-03",
+        "F63-03",
+        "F64-01"
       ],
       "requirement_ids": [
         "DESK-008",
         "DESK-009",
-        "DESK-019"
+        "DESK-019",
+        "UIUX-009",
+        "UIUX-010"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -678,13 +699,16 @@
         "Geometry, scaling and monitor removal"
       ],
       "finding_ids": [
-        "F06-02"
+        "F06-02",
+        "F63-02"
       ],
       "requirement_ids": [
-        "DESK-006"
+        "DESK-006",
+        "UIUX-013"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -764,18 +788,21 @@
       ],
       "finding_ids": [
         "F06-03",
-        "F08-04"
+        "F08-04",
+        "F63-01"
       ],
       "requirement_ids": [
         "AI-006",
         "DESK-008",
         "DESK-009",
         "DESK-019",
-        "RUNTIME-001"
+        "RUNTIME-001",
+        "UIUX-009"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility",
-        "wayfinder-runtime-integration"
+        "wayfinder-runtime-integration",
+        "wayfinder-quality-and-release"
       ]
     },
     {
@@ -796,13 +823,16 @@
         "Geometry, scaling and monitor removal"
       ],
       "finding_ids": [
-        "F06-02"
+        "F06-02",
+        "F63-02"
       ],
       "requirement_ids": [
-        "DESK-006"
+        "DESK-006",
+        "UIUX-013"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -823,15 +853,18 @@
         "Fullscreen, composition and editing shortcuts"
       ],
       "finding_ids": [
-        "F06-04"
+        "F06-04",
+        "F62-04"
       ],
       "requirement_ids": [
         "DESK-007",
         "DESK-010",
-        "DESK-020"
+        "DESK-020",
+        "UIUX-013"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -1007,7 +1040,11 @@
         "F07-01",
         "F07-03",
         "F07-05",
-        "F13-05"
+        "F13-05",
+        "F62-03",
+        "F64-01",
+        "F64-02",
+        "F64-03"
       ],
       "requirement_ids": [
         "AI-001",
@@ -1019,7 +1056,11 @@
         "MEM-006",
         "QUALITY-002",
         "QUALITY-004",
-        "SEC-001"
+        "SEC-001",
+        "UIUX-008",
+        "UIUX-010",
+        "UIUX-011",
+        "UIUX-015"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security",
@@ -1027,7 +1068,8 @@
         "wayfinder-human-ai-interaction",
         "wayfinder-memory-integrity",
         "wayfinder-quality-and-release",
-        "wayfinder-security-and-privacy"
+        "wayfinder-security-and-privacy",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -1247,17 +1289,20 @@
       ],
       "finding_ids": [
         "F06-03",
-        "F06-06"
+        "F06-06",
+        "F63-01"
       ],
       "requirement_ids": [
         "DESK-008",
         "DESK-009",
         "DESK-019",
         "UX-001",
-        "UX-002"
+        "UX-002",
+        "UIUX-009"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
       ]
     },
     {
@@ -1278,15 +1323,20 @@
         "Fullscreen, composition and editing shortcuts"
       ],
       "finding_ids": [
-        "F06-04"
+        "F06-04",
+        "F62-01",
+        "F63-02"
       ],
       "requirement_ids": [
         "DESK-007",
         "DESK-010",
-        "DESK-020"
+        "DESK-020",
+        "UIUX-007",
+        "UIUX-013"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
       ]
     },
     {
@@ -2989,17 +3039,27 @@
       ],
       "finding_ids": [
         "F06-03",
-        "F06-06"
+        "F06-06",
+        "F61-02",
+        "F62-02",
+        "F63-01",
+        "F63-03"
       ],
       "requirement_ids": [
         "DESK-008",
         "DESK-009",
         "DESK-019",
         "UX-001",
-        "UX-002"
+        "UX-002",
+        "UIUX-004",
+        "UIUX-007",
+        "UIUX-009",
+        "UIUX-014"
       ],
       "skill_ids": [
-        "wayfinder-desktop-and-accessibility"
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-quality-and-release"
       ]
     },
     {
@@ -3089,6 +3149,1436 @@
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
+      ]
+    },
+    {
+      "id": "SRC-ISO110",
+      "url": "https://www.iso.org/standard/75258.html",
+      "title": "Interaction principles",
+      "publisher": "ISO",
+      "version": "9241-110:2020",
+      "publication": "2020",
+      "locator": "Public abstract and lifecycle listing",
+      "evidence": "Verify interaction objectives and use-error robustness. Full normative text was not reviewed.",
+      "verified": "2026-12-06",
+      "authority": "Standard abstract",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Verify interaction objectives and use-error robustness. Full normative text was not reviewed."
+      ],
+      "finding_ids": [
+        "F60-01",
+        "F60-04",
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-001",
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-COGA",
+      "url": "https://www.w3.org/TR/coga-usable/",
+      "title": "Making Content Usable for People with Cognitive and Learning Disabilities",
+      "publisher": "W3C COGA Task Force",
+      "version": "Working Group Note",
+      "publication": "2021-04-29",
+      "locator": "Design patterns for findability, memory, understandable controls and error recovery",
+      "evidence": "Review cognitive accessibility, interruptions, and predictable interfaces.",
+      "verified": "2026-12-06",
+      "authority": "supplemental guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review cognitive accessibility, interruptions, and predictable interfaces."
+      ],
+      "finding_ids": [
+        "F60-01",
+        "F60-02",
+        "F60-04",
+        "F61-03",
+        "F62-02",
+        "F62-03"
+      ],
+      "requirement_ids": [
+        "UIUX-001",
+        "UIUX-002",
+        "UIUX-005",
+        "UIUX-007",
+        "UIUX-008"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-RESUME",
+      "url": "https://gregtrafton.com/papers/preparing.to.resume.pdf",
+      "title": "Preparing to resume an interrupted task",
+      "publisher": "Trafton, Altmann, Brock and Mintz",
+      "version": "Int. J. Human-Computer Studies 58(5)",
+      "publication": "2003",
+      "locator": "Experiment and resumption-lag discussion",
+      "evidence": "Evaluate preservation of task state and resumption cues.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Evaluate preservation of task state and resumption cues."
+      ],
+      "finding_ids": [
+        "F60-02",
+        "F62-03"
+      ],
+      "requirement_ids": [
+        "UIUX-002",
+        "UIUX-008"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-GROUP",
+      "url": "https://www.sciencedirect.com/science/article/pii/001002859290014S",
+      "title": "Common region: A new principle of perceptual grouping",
+      "publisher": "Stephen E. Palmer",
+      "version": "Cognitive Psychology 24(3)",
+      "publication": "1992",
+      "locator": "Experiments with common regions",
+      "evidence": "Review whether grouping expresses a task relationship.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review whether grouping expresses a task relationship."
+      ],
+      "finding_ids": [
+        "F60-01",
+        "F61-02"
+      ],
+      "requirement_ids": [
+        "UIUX-001",
+        "UIUX-004",
+        "UIUX-014"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-ATTENTION",
+      "url": "https://www.sciencedirect.com/science/article/pii/S0010028580900055",
+      "title": "A feature-integration theory of attention",
+      "publisher": "Treisman and Gelade",
+      "version": "Cognitive Psychology 12(1)",
+      "publication": "1980",
+      "locator": "Feature and conjunction visual search experiments",
+      "evidence": "Review attention competition and salience.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review attention competition and salience."
+      ],
+      "finding_ids": [
+        "F60-01"
+      ],
+      "requirement_ids": [
+        "UIUX-001"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-OVERLOAD",
+      "url": "https://publikationen.bibliothek.kit.edu/1000126717",
+      "title": "Can There Ever Be Too Many Options? A Meta-Analytic Review of Choice Overload",
+      "publisher": "Scheibehenne, Greifeneder and Todd",
+      "version": "Journal of Consumer Research 37(3)",
+      "publication": "2010",
+      "locator": "Meta-analysis mean and heterogeneity",
+      "evidence": "Question universal option-count thresholds.",
+      "verified": "2026-12-06",
+      "authority": "empirical synthesis",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Question universal option-count thresholds."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-FITTS",
+      "url": "https://doi.org/10.1037/h0055392",
+      "title": "Information capacity of the human motor system",
+      "publisher": "Paul M. Fitts",
+      "version": "Journal of Experimental Psychology 47(6)",
+      "publication": "1954",
+      "locator": "Target width and movement amplitude experiments",
+      "evidence": "Review effective target area and distance for pointing.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review effective target area and distance for pointing."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-HICK",
+      "url": "https://doi.org/10.1080/17470215208416600",
+      "title": "On the rate of gain of information",
+      "publisher": "W. E. Hick",
+      "version": "Quarterly Journal of Experimental Psychology 4(1)",
+      "publication": "1952",
+      "locator": "Choice response time experiments",
+      "evidence": "Separate reaction-time models from open-ended interface decisions.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Separate reaction-time models from open-ended interface decisions."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-HYMAN",
+      "url": "https://doi.org/10.1037/h0056940",
+      "title": "Stimulus information as a determinant of reaction time",
+      "publisher": "Ray Hyman",
+      "version": "Journal of Experimental Psychology 45(3)",
+      "publication": "1953",
+      "locator": "Stimulus probabilities and information",
+      "evidence": "Interpret how familiarity and probability affect menu experiments.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Interpret how familiarity and probability affect menu experiments."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-ESTH",
+      "url": "https://www.ise.bgu.ac.il/faculty/noam/papers/00_nt_ask_di_iwc.pdf",
+      "title": "What is beautiful is usable",
+      "publisher": "Tractinsky, Katz and Ikar",
+      "version": "Interacting with Computers 13(2)",
+      "publication": "2000",
+      "locator": "ATM simulation and perceived usability",
+      "evidence": "Separate perceived usability and emotional response from task success.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Separate perceived usability and emotional response from task success."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-FTCUX",
+      "url": "https://www.ftc.gov/reports/bringing-dark-patterns-light",
+      "title": "Bringing Dark Patterns to Light",
+      "publisher": "Federal Trade Commission staff",
+      "version": "staff report",
+      "publication": "2022-09",
+      "locator": "Examples of consent steering, buried terms and cancellation obstruction",
+      "evidence": "Inspect permissions, cancellation and privacy for coercive asymmetry.",
+      "verified": "2026-12-06",
+      "authority": "documented practice examples",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Inspect permissions, cancellation and privacy for coercive asymmetry."
+      ],
+      "finding_ids": [
+        "F60-03",
+        "F64-02"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-011",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-NNTIME",
+      "url": "https://www.nngroup.com/articles/response-times-3-important-limits/",
+      "title": "Response Times: The 3 Important Limits",
+      "publisher": "Jakob Nielsen",
+      "version": "published practitioner article",
+      "publication": "1993 origin",
+      "locator": "Response-time categories and progress guidance",
+      "evidence": "Investigate perceived responsiveness without adopting thresholds.",
+      "verified": "2026-12-06",
+      "authority": "professional heuristic",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Investigate perceived responsiveness without adopting thresholds."
+      ],
+      "finding_ids": [
+        "F60-02"
+      ],
+      "requirement_ids": [
+        "UIUX-002"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-FLOTOK",
+      "url": "https://fluent2.microsoft.design/design-tokens",
+      "title": "Fluent 2 design tokens",
+      "publisher": "Microsoft",
+      "version": "Fluent 2",
+      "publication": "rolling",
+      "locator": "Global and alias token concepts",
+      "evidence": "Compare semantic roles and theme mapping.",
+      "verified": "2026-12-06",
+      "authority": "design-system convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Compare semantic roles and theme mapping."
+      ],
+      "finding_ids": [
+        "F61-01"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-DTCG",
+      "url": "https://www.designtokens.org/tr/2025.10/format/",
+      "title": "Design Tokens Format Module",
+      "publisher": "Design Tokens Community Group",
+      "version": "2025.10",
+      "publication": "2025",
+      "locator": "Types, groups and aliases",
+      "evidence": "Review future token interchange if needed.",
+      "verified": "2026-12-06",
+      "authority": "community specification",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review future token interchange if needed."
+      ],
+      "finding_ids": [
+        "F61-01"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-SPECTRUM",
+      "url": "https://spectrum.adobe.com/page/design-tokens/",
+      "title": "Spectrum design tokens",
+      "publisher": "Adobe",
+      "version": "Spectrum rolling",
+      "publication": "rolling",
+      "locator": "Global and alias tokens",
+      "evidence": "Review component roles and multi-theme consistency.",
+      "verified": "2026-12-06",
+      "authority": "design-system convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review component roles and multi-theme consistency."
+      ],
+      "finding_ids": [
+        "F61-01"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WINVIS",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/design/guidelines-overview",
+      "title": "Windows app design guidelines",
+      "publisher": "Microsoft",
+      "version": "Windows apps rolling",
+      "publication": "rolling",
+      "locator": "Layout, style, iconography and adaptive guidance",
+      "evidence": "Compare Windows shell and visual patterns.",
+      "verified": "2026-12-06",
+      "authority": "platform convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Compare Windows shell and visual patterns."
+      ],
+      "finding_ids": [
+        "F61-01",
+        "F61-02"
+      ],
+      "requirement_ids": [
+        "UIUX-004",
+        "UIUX-014"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WINTYPE",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/typography",
+      "title": "Typography in Windows",
+      "publisher": "Microsoft",
+      "version": "Windows apps rolling",
+      "publication": "rolling",
+      "locator": "Typography hierarchy and text scaling",
+      "evidence": "Check text roles and Windows scaling.",
+      "verified": "2026-12-06",
+      "authority": "platform convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Check text roles and Windows scaling."
+      ],
+      "finding_ids": [
+        "F61-01",
+        "F62-04",
+        "F63-02"
+      ],
+      "requirement_ids": [
+        "UIUX-004",
+        "UIUX-013"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-MATERIALTYPE",
+      "url": "https://m3.material.io/styles/typography/applying-type",
+      "title": "Applying type",
+      "publisher": "Google Material Design",
+      "version": "Material 3",
+      "publication": "rolling",
+      "locator": "Type roles and hierarchy",
+      "evidence": "Compare type roles and readability.",
+      "verified": "2026-12-06",
+      "authority": "design-system convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Compare type roles and readability."
+      ],
+      "finding_ids": [
+        "F61-01"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-APPLETYPE",
+      "url": "https://developer.apple.com/design/human-interface-guidelines/typography",
+      "title": "Typography",
+      "publisher": "Apple",
+      "version": "HIG rolling",
+      "publication": "rolling",
+      "locator": "Legibility, hierarchy and platform text behavior",
+      "evidence": "Compare approach to text roles and resizing.",
+      "verified": "2026-12-06",
+      "authority": "comparison only",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Compare approach to text roles and resizing."
+      ],
+      "finding_ids": [
+        "F61-01"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-GOVCONTENT",
+      "url": "https://guidance.publishing.service.gov.uk/writing-to-gov-uk-standards/tone-of-voice/",
+      "title": "Writing for GOV.UK",
+      "publisher": "Government Digital Service",
+      "version": "content guidance",
+      "publication": "rolling",
+      "locator": "Plain English and actionable writing",
+      "evidence": "Review labels, confirmation and recovery copy.",
+      "verified": "2026-12-06",
+      "authority": "professional guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review labels, confirmation and recovery copy."
+      ],
+      "finding_ids": [
+        "F61-03"
+      ],
+      "requirement_ids": [
+        "UIUX-005"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-CHARTS",
+      "url": "https://doi.org/10.1080/01621459.1984.10478080",
+      "title": "Graphical Perception: Theory, Experimentation, and Application to the Development of Graphical Methods",
+      "publisher": "Cleveland and McGill",
+      "version": "JASA 79(387)",
+      "publication": "1984",
+      "locator": "Elementary perceptual tasks",
+      "evidence": "Review quantitative chart encoding if charts become in scope.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review quantitative chart encoding if charts become in scope."
+      ],
+      "finding_ids": [
+        "F61-02"
+      ],
+      "requirement_ids": [
+        "UIUX-004",
+        "UIUX-014"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-GOVERROR",
+      "url": "https://design-system.service.gov.uk/components/error-summary/",
+      "title": "Error summary",
+      "publisher": "Government Digital Service",
+      "version": "GOV.UK Design System",
+      "publication": "rolling",
+      "locator": "Focus, field links and matching error text",
+      "evidence": "Review validation and focus on multi-field forms.",
+      "verified": "2026-12-06",
+      "authority": "component reference",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review validation and focus on multi-field forms."
+      ],
+      "finding_ids": [
+        "F61-03",
+        "F62-01",
+        "F62-02"
+      ],
+      "requirement_ids": [
+        "UIUX-005",
+        "UIUX-007"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-desktop-and-accessibility"
+      ]
+    },
+    {
+      "id": "SRC-APGCOMBO",
+      "url": "https://www.w3.org/WAI/ARIA/apg/patterns/combobox/",
+      "title": "Combobox pattern",
+      "publisher": "W3C WAI",
+      "version": "ARIA APG rolling",
+      "publication": "rolling",
+      "locator": "Popup, selection, editing and keyboard interaction",
+      "evidence": "Review search and composite controls.",
+      "verified": "2026-12-06",
+      "authority": "web engineering guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review search and composite controls."
+      ],
+      "finding_ids": [
+        "F62-01"
+      ],
+      "requirement_ids": [
+        "UIUX-007"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-CARBON",
+      "url": "https://carbondesignsystem.com/components/data-table/usage/",
+      "title": "Data table usage",
+      "publisher": "IBM Carbon",
+      "version": "Carbon v11",
+      "publication": "rolling",
+      "locator": "Sorting, filtering, selection and batch action variants",
+      "evidence": "Review selection and search state with sorted and filtered data.",
+      "verified": "2026-12-06",
+      "authority": "component reference",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review selection and search state with sorted and filtered data."
+      ],
+      "finding_ids": [
+        "F62-02"
+      ],
+      "requirement_ids": [
+        "UIUX-007"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-I18NDIR",
+      "url": "https://www.w3.org/International/questions/qa-html-dir",
+      "title": "Structural markup and right-to-left text in HTML",
+      "publisher": "W3C Internationalization",
+      "version": "HTML technique",
+      "publication": "rolling",
+      "locator": "Base direction and user-generated text",
+      "evidence": "Review mixed-direction content and labels.",
+      "verified": "2026-12-06",
+      "authority": "web engineering guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review mixed-direction content and labels."
+      ],
+      "finding_ids": [
+        "F62-04"
+      ],
+      "requirement_ids": [
+        "UIUX-013"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WINUIA",
+      "url": "https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-providersoverview",
+      "title": "UI Automation Providers Overview",
+      "publisher": "Microsoft",
+      "version": "Win32 UI Automation",
+      "publication": "rolling",
+      "locator": "Providers and supported control patterns",
+      "evidence": "Inspect the accessibility tree and supported actions.",
+      "verified": "2026-12-06",
+      "authority": "platform technical reference",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Inspect the accessibility tree and supported actions."
+      ],
+      "finding_ids": [
+        "F63-01",
+        "F63-03"
+      ],
+      "requirement_ids": [
+        "UIUX-009"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-WINCONTRAST",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/design/accessibility/high-contrast-themes",
+      "title": "Contrast themes",
+      "publisher": "Microsoft",
+      "version": "Windows apps rolling",
+      "publication": "rolling",
+      "locator": "System color roles and high-contrast checks",
+      "evidence": "Exercise contrast themes with Windows controls.",
+      "verified": "2026-12-06",
+      "authority": "platform convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Exercise contrast themes with Windows controls."
+      ],
+      "finding_ids": [
+        "F63-02"
+      ],
+      "requirement_ids": [
+        "UIUX-013"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WINLAYOUT",
+      "url": "https://learn.microsoft.com/en-us/windows/apps/design/layout/",
+      "title": "Responsive design for Windows apps",
+      "publisher": "Microsoft",
+      "version": "Windows apps rolling",
+      "publication": "rolling",
+      "locator": "Window width and adaptive behavior",
+      "evidence": "Exercise narrow and resized desktop windows.",
+      "verified": "2026-12-06",
+      "authority": "platform convention",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Exercise narrow and resized desktop windows."
+      ],
+      "finding_ids": [
+        "F62-04",
+        "F63-02"
+      ],
+      "requirement_ids": [
+        "UIUX-013"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-TAURIDRIVER",
+      "url": "https://tauri.app/develop/tests/webdriver/",
+      "title": "Tauri WebDriver",
+      "publisher": "Tauri contributors",
+      "version": "Tauri 2 docs",
+      "publication": "rolling",
+      "locator": "Supported OS, driver and WebView constraints",
+      "evidence": "Qualify planned webview end-to-end tests.",
+      "verified": "2026-12-06",
+      "authority": "framework documentation",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Qualify planned webview end-to-end tests."
+      ],
+      "finding_ids": [
+        "F63-03",
+        "F65-02"
+      ],
+      "requirement_ids": [
+        "UIUX-009",
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-ETSIA11Y",
+      "url": "https://www.etsi.org/deliver/etsi_en/301500_301599/301549/04.01.01_60/en_301549v040101p.pdf",
+      "title": "Accessibility requirements for ICT products and services",
+      "publisher": "ETSI",
+      "version": "EN 301 549 V4.1.1",
+      "publication": "2026-08",
+      "locator": "Clause 11 software and Annex C",
+      "evidence": "Investigate software accessibility only if the release or contract invokes it.",
+      "verified": "2026-12-06",
+      "authority": "standard text",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Investigate software accessibility only if the release or contract invokes it."
+      ],
+      "finding_ids": [
+        "F63-01"
+      ],
+      "requirement_ids": [
+        "UIUX-009"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-quality-and-release"
+      ]
+    },
+    {
+      "id": "SRC-BUCAI",
+      "url": "https://kgajos.seas.harvard.edu/papers/bucinca21trust.pdf",
+      "title": "To Trust or to Think",
+      "publisher": "Buçinca, Malaya and Gajos",
+      "version": "PACM HCI 5 (CSCW1)",
+      "publication": "2021",
+      "locator": "Controlled study of cognitive forcing and preference",
+      "evidence": "Evaluate reliance and risks of approval friction.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Evaluate reliance and risks of approval friction."
+      ],
+      "finding_ids": [
+        "F64-02"
+      ],
+      "requirement_ids": [
+        "UIUX-011",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-TRUSTAI",
+      "url": "https://doi.org/10.1145/3696449",
+      "title": "A Systematic Review on Fostering Appropriate Trust in Human-AI Interaction",
+      "publisher": "Mehrotra et al.",
+      "version": "ACM Journal on Responsible Computing 1(4)",
+      "publication": "2024",
+      "locator": "Definitions, heterogeneous results and future directions",
+      "evidence": "Distinguish trust, behavior and task performance.",
+      "verified": "2026-12-06",
+      "authority": "empirical synthesis",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Distinguish trust, behavior and task performance."
+      ],
+      "finding_ids": [
+        "F64-02"
+      ],
+      "requirement_ids": [
+        "UIUX-011",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-PAIRUX",
+      "url": "https://pair.withgoogle.com/guidebook/",
+      "title": "People + AI Guidebook",
+      "publisher": "Google PAIR",
+      "version": "Guidebook rolling",
+      "publication": "rolling",
+      "locator": "Mental models, explainability, feedback/control and graceful failure",
+      "evidence": "Review assistant consent, correction and supervision.",
+      "verified": "2026-12-06",
+      "authority": "professional guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review assistant consent, correction and supervision."
+      ],
+      "finding_ids": [
+        "F64-01",
+        "F64-02",
+        "F64-03"
+      ],
+      "requirement_ids": [
+        "UIUX-010",
+        "UIUX-011",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-human-ai-interaction",
+        "wayfinder-ui-ux",
+        "wayfinder-security-and-privacy"
+      ]
+    },
+    {
+      "id": "SRC-XDEBUG",
+      "url": "https://openaccess.city.ac.uk/id/eprint/13819/",
+      "title": "Principles of Explanatory Debugging",
+      "publisher": "Kulesza et al.",
+      "version": "ACM IUI",
+      "publication": "2015",
+      "locator": "Study of interactive explanatory debugging",
+      "evidence": "Evaluate whether users can identify and correct an inferred state.",
+      "verified": "2026-12-06",
+      "authority": "primary experiment",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Evaluate whether users can identify and correct an inferred state."
+      ],
+      "finding_ids": [
+        "F60-04",
+        "F64-03"
+      ],
+      "requirement_ids": [
+        "UIUX-001",
+        "UIUX-010"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux",
+        "wayfinder-human-ai-interaction"
+      ]
+    },
+    {
+      "id": "SRC-ISO210",
+      "url": "https://www.iso.org/standard/77520.html",
+      "title": "Human-centred design for interactive systems",
+      "publisher": "ISO",
+      "version": "9241-210:2019",
+      "publication": "2019",
+      "locator": "Public abstract and lifecycle listing",
+      "evidence": "Frame iterative design with user and context evidence.",
+      "verified": "2026-12-06",
+      "authority": "standard abstract",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Frame iterative design with user and context evidence."
+      ],
+      "finding_ids": [
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-GOVTEST",
+      "url": "https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing",
+      "title": "Using moderated usability testing",
+      "publisher": "Government Digital Service",
+      "version": "Service Manual rolling",
+      "publication": "rolling",
+      "locator": "Planning, task design and observing participants",
+      "evidence": "Prepare neutral tasks and qualitative usability sessions.",
+      "verified": "2026-12-06",
+      "authority": "professional guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Prepare neutral tasks and qualitative usability sessions."
+      ],
+      "finding_ids": [
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WALKTHROUGH",
+      "url": "https://www.colorado.edu/ics/sites/default/files/attached-files/91-01.pdf",
+      "title": "Cognitive Walkthroughs",
+      "publisher": "Polson, Lewis, Rieman and Wharton",
+      "version": "University of Colorado report; IJMMS 36(5)",
+      "publication": "1992 publication",
+      "locator": "Method and illustrative tasks",
+      "evidence": "Evaluate first-use discoverability without a usability claim.",
+      "verified": "2026-12-06",
+      "authority": "primary method",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Evaluate first-use discoverability without a usability claim."
+      ],
+      "finding_ids": [
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-WCAGEM",
+      "url": "https://www.w3.org/WAI/test-evaluate/conformance/wcag-em/",
+      "title": "WCAG Evaluation Methodology",
+      "publisher": "W3C WAI",
+      "version": "WCAG-EM overview",
+      "publication": "rolling",
+      "locator": "Scope, representative sample and evaluation limits",
+      "evidence": "Plan accessibility sampling and manual checks.",
+      "verified": "2026-12-06",
+      "authority": "web evaluation guidance",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Plan accessibility sampling and manual checks."
+      ],
+      "finding_ids": [
+        "F65-02"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-PWSHOT",
+      "url": "https://playwright.dev/docs/test-snapshots",
+      "title": "Visual comparisons",
+      "publisher": "Playwright maintainers",
+      "version": "Playwright Test rolling",
+      "publication": "rolling",
+      "locator": "Stable snapshots and environment-dependent rendering",
+      "evidence": "Design controlled browser visual comparisons.",
+      "verified": "2026-12-06",
+      "authority": "framework documentation",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Design controlled browser visual comparisons."
+      ],
+      "finding_ids": [
+        "F65-02"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-UNSLOP",
+      "url": "https://github.com/heydamir/unslop/blob/8091f22aaf303843caf45528541f746b4767e3de/skills/unslop/SKILL.md",
+      "title": "Unslop skill and source tree",
+      "publisher": "Damir Sokolovsky",
+      "version": "8091f22aaf303843caf45528541f746b4767e3de",
+      "publication": "2026-12-04 UTC",
+      "locator": "Skill, tokens reference, snapshot/story scripts and root license",
+      "evidence": "Review incumbent screenshot and investigate avoidable visual noise.",
+      "verified": "2026-12-06",
+      "authority": "external source review",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Review incumbent screenshot and investigate avoidable visual noise."
+      ],
+      "finding_ids": [
+        "F61-04",
+        "F66-01"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-IMPECCABLE",
+      "url": "https://github.com/pbakaus/impeccable/blob/2c8eadfe116fd49e53ac8bc7e0b90495758335e5/.agents/skills/impeccable/SKILL.md",
+      "title": "Impeccable skill and source tree",
+      "publisher": "Paul Bakaus",
+      "version": "4.13.1 / 2c8eadfe116fd49e53ac8bc7e0b90495758335e5",
+      "publication": "2026-12-06",
+      "locator": "Skill, audit playbook, Windows launcher, package metadata and license",
+      "evidence": "Contrast review modes and review provenance when a launcher is involved.",
+      "verified": "2026-12-06",
+      "authority": "external source review",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Contrast review modes and review provenance when a launcher is involved."
+      ],
+      "finding_ids": [
+        "F61-04",
+        "F66-01"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-ANTHDES",
+      "url": "https://github.com/anthropics/skills/blob/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/frontend-design/SKILL.md",
+      "title": "Anthropic frontend-design skill",
+      "publisher": "Anthropic",
+      "version": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "publication": "2026-12-04",
+      "locator": "Skill and local LICENSE.txt",
+      "evidence": "Use a brief and self-critique as design review leads.",
+      "verified": "2026-12-06",
+      "authority": "external source review",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Use a brief and self-critique as design review leads."
+      ],
+      "finding_ids": [
+        "F61-04",
+        "F66-01"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-PROMAX",
+      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/10c940056cce709c05df020b40e7113d62b3a30e/.claude/skills/ui-ux-pro-max/SKILL.md",
+      "title": "UI/UX Pro Max skill and source tree",
+      "publisher": "nextlevelbuilder contributors",
+      "version": "10c940056cce709c05df020b40e7113d62b3a30e",
+      "publication": "2026-12-06",
+      "locator": "Skill, quick reference, Python search and system generation, license",
+      "evidence": "Use pattern search leads when primary sources corroborate them.",
+      "verified": "2026-12-06",
+      "authority": "external source review",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Use pattern search leads when primary sources corroborate them."
+      ],
+      "finding_ids": [
+        "F66-02"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-CXALT",
+      "url": "https://github.com/microsoft/accessibility-insights-windows/tree/424dbec2cc4b24dde0a4d99fcf02f0a7012e139f",
+      "title": "Accessibility Insights for Windows source",
+      "publisher": "Microsoft",
+      "version": "424dbec2cc4b24dde0a4d99fcf02f0a7012e139f",
+      "publication": "2026-09-15",
+      "locator": "SharedUx TabStopControl and license.txt",
+      "evidence": "Consider UI Automation inspection and manual tab-stop review.",
+      "verified": "2026-12-06",
+      "authority": "verification tool source",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Consider UI Automation inspection and manual tab-stop review."
+      ],
+      "finding_ids": [
+        "F66-02"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-NORMANUX",
+      "url": "https://www.hachettebookgroup.com/titles/don-norman/the-design-of-everyday-things/9780465050659/",
+      "title": "The Design of Everyday Things",
+      "publisher": "Don Norman, Basic Books",
+      "version": "Revised and expanded",
+      "publication": "2013",
+      "locator": "Publisher description and contents",
+      "evidence": "Publisher context. Use signifiers and feedback as review lenses.",
+      "verified": "2026-12-06",
+      "authority": "book and practitioner framing",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Publisher context. Use signifiers and feedback as review lenses."
+      ],
+      "finding_ids": [
+        "F60-04"
+      ],
+      "requirement_ids": [
+        "UIUX-001"
+      ],
+      "skill_ids": [
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-LAWSUX",
+      "url": "https://lawsofux.com/",
+      "title": "Laws of UX",
+      "publisher": "Jon Yablonski",
+      "version": "website, rolling",
+      "publication": "rolling",
+      "locator": "Named heuristics and links to source research",
+      "evidence": "Discovery index. Check source and task before using a heuristic.",
+      "verified": "2026-12-06",
+      "authority": "discovery aid",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Discovery index. Check source and task before using a heuristic."
+      ],
+      "finding_ids": [
+        "F60-03"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-human-ai-interaction",
+        "wayfinder-security-and-privacy",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-SMARTUX",
+      "url": "https://smart-interface-design-patterns.com/",
+      "title": "Smart Interface Design Patterns",
+      "publisher": "Vitaly Friedman",
+      "version": "pattern collection, rolling",
+      "publication": "rolling",
+      "locator": "Listed patterns and examples",
+      "evidence": "Discovery leads for filters, forms and dense controls. Verify against actual component contracts.",
+      "verified": "2026-12-06",
+      "authority": "professional pattern library",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Discovery leads for filters, forms and dense controls. Verify against actual component contracts."
+      ],
+      "finding_ids": [
+        "F62-02"
+      ],
+      "requirement_ids": [
+        "UIUX-007"
+      ],
+      "skill_ids": [
+        "wayfinder-desktop-and-accessibility",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-HEUREVAL",
+      "url": "https://doi.org/10.1145/97243.97281",
+      "title": "Heuristic evaluation of user interfaces",
+      "publisher": "Nielsen and Molich",
+      "version": "CHI 1990",
+      "publication": "1990",
+      "locator": "Expert evaluation method and experiments",
+      "evidence": "Heuristic evaluation identifies likely issues and complements user task evidence.",
+      "verified": "2026-12-06",
+      "authority": "primary method",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "Heuristic evaluation identifies likely issues and complements user task evidence."
+      ],
+      "finding_ids": [
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
+      ]
+    },
+    {
+      "id": "SRC-NNHEUR",
+      "url": "https://www.nngroup.com/articles/ten-usability-heuristics/",
+      "title": "10 Usability Heuristics for User Interface Design",
+      "publisher": "Jakob Nielsen, Nielsen Norman Group",
+      "version": "maintainer article",
+      "publication": "rolling",
+      "locator": "Status, user control, error prevention and recognition",
+      "evidence": "A reviewer checklist covering likely failure modes.",
+      "verified": "2026-12-06",
+      "authority": "professional heuristic",
+      "domains": [
+        "ui-ux"
+      ],
+      "consult_when": [
+        "A reviewer checklist covering likely failure modes."
+      ],
+      "finding_ids": [
+        "F65-01"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "skill_ids": [
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux"
       ]
     }
   ]

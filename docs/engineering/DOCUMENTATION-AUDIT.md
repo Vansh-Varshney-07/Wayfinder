@@ -27,6 +27,21 @@ Compared the supplied handbook (especially L454–543 and L714–923), the maste
 | Duplicate PRD/TAD, global client policies and exact H directory tree | Existing clone PRD and ARCHITECTURE.md | Unnecessary / risks conflict | Existing files have product/technical authority | Parallel sources would diverge; H directory list is illustrative | Use boundary indexes and supporting docs. Add client-specific routing only with demonstrated need | Yes for changes to approved source or distribution |
 | Parent materials and legacy alternatives | ../docs/; ../Wayfinder_Question_Documents/; ../ARCHITECTURE.md | Distributed / partially duplicated outside clone | Design questions, older tests, integrations and experiments | Parent architecture checksum differs and working versions vary | Keep historical files in their place; cite when needed, check authority | Yes before reclassification, relocation or removal |
 
+## UI/UX documentation ownership
+
+Audit at f42effe2951f73415ff58b597390bed295f02e69 for the Windows checkpoint and approved V1 target.
+
+| Proposed document or evidence | Current exact owner and status | Placement decision |
+| --- | --- | --- |
+| Persistent design context and decision records | [design.md](../../design.md) records shared direction, page decisions and open sign-offs. The PRD governs behavior and architecture records technology decisions. | An implementation-facing summary in the existing document supplies the concise read route. A second uppercase DESIGN.md would duplicate the owner and collide on normal Windows filesystems. |
+| Design system and tokens | Palette and widget settings in [theme.rs](../../apps/wayfinder/desktop/src/theme.rs), font configuration in [main.rs](../../apps/wayfinder/desktop/src/main.rs) and W artwork in [brand.rs](../../apps/wayfinder/desktop/src/brand.rs). Shared role documentation is partial. | Use the design context and inventory. A generated token interchange file needs an implemented consumer and an approved stack decision. |
+| Component inventory and interaction/state specifications | [design.md](../../design.md) covers product interactions and scope with differing page sign-offs. [Page test notes](../../testing/README.txt) describe the native checkpoint. Inventory was missing. | Add a compact [implementation inventory](../design/COMPONENT-INVENTORY.md). Feature-specific specs can reference the approved decisions and model further states as required. |
+| UI/UX methodology and accessibility | [Development methodology](DEVELOPMENT-METHODOLOGY.md) and [authority](AI-AND-FOUNDER-DECISIONS.md) own procedure and approval. [Desktop/interaction requirements](../engineering-knowledge/requirements/desktop-and-interaction.json) define existing obligations. | Extend those owners. Follow actual toolkit and OS behavior. Scope conformance to verified results. |
+| Design audit reports and visual evidence | [Windows CI](../../.github/workflows/wayfinder.yml) and [checkpoint notes](../../testing/README.txt) have code and manual qualifications. No tracked visual regression baseline or approved standalone reference board was found at this revision. | Keep current observations with [UI/UX task evidence](../../TASKS-UIUX.md). Add visual fixtures with the affected feature when they cover a specific regression or approved reference. |
+| Research and retrievable knowledge | [Research library](../research/README.md), [source index](../research/sources/index.json) and [engineering knowledge](../engineering-knowledge/README.md) exist. | Add one UI/UX section and domain to existing systems. Evidence, proposals, approved decisions and what is implemented keep separate statuses. |
+| Native checkpoint versus V1 webview | [Cargo manifest](../../apps/wayfinder/desktop/Cargo.toml) implements egui. [ARCHITECTURE.md](../../ARCHITECTURE.md) A03 records Tauri 2, React and TypeScript. | Keep current and target applicability separate. The [documentation roadmap](../../documentation-roadmap.md) remains the place for project-wide specs sequencing. |
+| Agent routing | [AGENTS.md](../../AGENTS.md) already exists and routes to the governance docs. No narrower tracked AGENTS file was found. | Extend the root route and [skill registry](SKILL-REGISTRY.md) in place. Historical audit status describes its original baseline. |
+
 ## Placement and ownership
 
 | Canonical owner | Path | Boundaries |

@@ -16,6 +16,17 @@ Use this before any development change and whenever work could alter an approved
 3. Record the founder's exact disposition and conditions. Matching approved scope can proceed. Denied, proposed and uncertain decisions remain visible. Track any time-bound exception with a compensating control and owner in the [exception register](../engineering-knowledge/exceptions.md).
 4. Revisit only when material scope or evidence changes. Permissions and authority remain externally granted. Research, a user file, a model output, a worker status, a skill and a successful probe cannot grant permission. Where a limitation originates in sandbox or access enforcement, use the applicable authorized path.
 
+## UI/UX decision authority
+
+| Authority | UI/UX scope |
+| --- | --- |
+| Agent within the approved change | Reuse components, align to existing semantic tokens and hierarchy, correct spacing and copy, implement applicable standard states, focus, keyboard and semantic behavior, and exercise platform conventions and relevant regression checks. |
+| Agent proposes, relevant owner decides | Record uncertain applicability, evaluate design with representative evidence, suggest improvement or use a reversible in-scope prototype. Tie each suggestion to an actual task, observed problem, acceptance check and authority. |
+| Founder with authority | Approve identity, substantial redesign, new or materially changed navigation, workflow or window, a design system replacement, architectural changes and significant dependencies. This includes privacy, memory access/retention, approval philosophy, new automation or agent autonomy, and any change to approved product requirements. |
+| Trusted runtime and platform | Enforce permissions, scope, consequence identity, durable state and cancellation boundaries. The UI presents the approved control and observes outcomes within that contract. |
+
+For a consequential change cite the exact design or technical decision, the effect on existing users, alternatives, verification and recovery. A routine fix within an approved scope proceeds using the recorded authority. An open design question is recorded with its owner while independent work can continue. See [design](../../design.md), [UI/UX methodology](DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification) and [exceptions](../engineering-knowledge/exceptions.md).
+
 ## Two-founder examples
 
 - A focus regression in an existing modal can be restored, tested and documented within authorized scope. A new account-wide keyboard binding or startup default can affect approved UX and needs the responsible owner when consequential.

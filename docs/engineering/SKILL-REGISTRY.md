@@ -30,6 +30,28 @@ Repository root `.agents/skills/` is the Codex discovery surface. Each capabilit
 | 22 | Engineering knowledge maintenance | [wayfinder-knowledge-maintenance](../../.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) |
 | 23 | Research discovery and source verification | [wayfinder-knowledge-maintenance](../../.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) |
 
+## UI/UX capability owners
+
+| UI/UX capability | Primary owner |
+| --- | --- |
+| 1. Requirements discovery | [Knowledge maintenance](../../.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) |
+| 2. UX psychology and cognitive principles | [UI/UX](../../.agents/skills/wayfinder-ui-ux/SKILL.md) |
+| 3. Visual craft and generic-pattern critique | [UI/UX](../../.agents/skills/wayfinder-ui-ux/SKILL.md) |
+| 4. Interaction and component-state analysis | [UI/UX](../../.agents/skills/wayfinder-ui-ux/SKILL.md) |
+| 5. Accessibility and inclusive design | [Desktop and accessibility](../../.agents/skills/wayfinder-desktop-and-accessibility/SKILL.md) |
+| 6. Desktop UI conventions | [Desktop and accessibility](../../.agents/skills/wayfinder-desktop-and-accessibility/SKILL.md) |
+| 7. Human–AI interaction | [Human–AI](../../.agents/skills/wayfinder-human-ai-interaction/SKILL.md) |
+| 8. Token and component consistency | [UI/UX](../../.agents/skills/wayfinder-ui-ux/SKILL.md) |
+| 9. UI copywriting and content | [UI/UX](../../.agents/skills/wayfinder-ui-ux/SKILL.md) |
+| 10. Rendered visual verification | [Quality and release](../../.agents/skills/wayfinder-quality-and-release/SKILL.md) |
+| 11. UX evaluation and usability analysis | [Quality and release](../../.agents/skills/wayfinder-quality-and-release/SKILL.md) |
+| 12. Design-knowledge maintenance | [Knowledge maintenance](../../.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) |
+| 13. Research discovery and source verification | [Knowledge maintenance](../../.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) |
+
+The UI/UX procedure supplies a missing visual, cognitive, content and state-review route. Activate the other owners when their responsibilities are affected. Use the existing optional impact-analysis offer once for the complete change. See [client evidence](evidence/UIUX-21.md).
+
+Use [Wayfinder UI/UX guideline maintenance](../../.agents/skills/wayfinder-ui-ux-guidelines/SKILL.md) for each UI/UX request, applied change or discovered manual edit. It owns keeping the app-specific [guidelines](../design/UI-UX-GUIDELINES.md) synchronized with the observed implementation.
+
 ## Activation and collaboration
 
 | Skilled procedure | Activate for | Exclude or hand off |

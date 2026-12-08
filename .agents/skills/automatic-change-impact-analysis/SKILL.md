@@ -14,6 +14,10 @@ Offer this once per distinct development change or coherent implementation task 
 
 On explicit request invoke it directly. On acceptance perform analysis before implementation. Reoffer only when scope materially expands. On decline follow normal methodology and relevant safety, correctness and verification obligations. On a request to remember a permanent requirement use [knowledge maintenance](../wayfinder-knowledge-maintenance/SKILL.md), preserving approval status and future retrieval. Acceptance authorizes the analysis within the user's scope.
 
+## UI/UX impact within the same analysis
+
+When visible interfaces, navigation, controls, window behavior, copy, accessibility, tokens, AI feedback, permission/approval, or effects on memory, workflows, integrations or artifacts change, trace the user's path and backend outcome together. Load [design context](../../../design.md#design-context-for-implementation), [UI/UX catalogue](../../../docs/engineering-knowledge/requirements/ui-ux.json), [state inventory](../../../docs/design/COMPONENT-INVENTORY.md) and [matching skills](../../../docs/engineering/SKILL-REGISTRY.md#uiux-capability-owners). Include direct and indirect effects, current and target runtimes, relevant states, focus and recovery, authority, and rendered/interaction checks in the same report. Baseline UI/UX obligations apply after decline through the normal methodology. Retain an explicitly remembered requirement with its status, evidence, affected states and future trigger through the existing maintenance procedure.
+
 ## Procedure
 
 1. Restate the requested outcome, changed behavior and non-goals.

@@ -6,6 +6,8 @@ description: >-
 
 # Test, agent evaluation, regression and release readiness
 
+For UI changes use the [UI/UX verification procedure](../../../docs/engineering/DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification). Record incumbent and changed rendered states where possible with build, fixture, theme, dimensions and scale. Report interaction, deterministic, assistive-technology and human evidence separately. Use reviewed tools and scope native and browser fixture results to their own platform.
+
 ## Select by risk and actual execution path
 
 Read [methodology](../../../docs/engineering/DEVELOPMENT-METHODOLOGY.md), [operations and delivery requirements](../../../docs/engineering-knowledge/requirements/operations-and-delivery.json), actual CI and the [baseline command matrix](../../../docs/engineering/evidence/WF-01.md). Verify known entry points and use harmless disposable state.

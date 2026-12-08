@@ -28,7 +28,15 @@ This applies to coding agents, delegated agents and new sessions. Work from the 
 | [.agents/skills/automatic-change-impact-analysis/SKILL.md](.agents/skills/automatic-change-impact-analysis/SKILL.md) | Analysis is accepted or explicitly invoked | Report affected obligations, risks, tests and authority before carrying them into work. |
 | [docs/engineering/SKILL-REGISTRY.md](docs/engineering/SKILL-REGISTRY.md) | Domain-specific review or permanent knowledge maintenance | Load matched procedures only. Use [knowledge maintenance](.agents/skills/wayfinder-knowledge-maintenance/SKILL.md) to deduplicate, verify and record durable findings. |
 | [docs/research/README.md](docs/research/README.md) | Evidence is missing, stale or uncertain | Follow precise primary/versioned sources or research the gap. Update knowledge provenance and joins. |
-| [TASKS.md](TASKS.md) | Continuing this governance setup | Select the authorized task(s), read prior evidence and record observed checks before marking completion. |
+| [TASKS.md](TASKS.md) and [TASKS-UIUX.md](TASKS-UIUX.md) | Continuing engineering or UI/UX governance | Select authorized tasks, read prior evidence and record observed checks before marking completion. |
+
+## UI/UX changes
+
+For controls, copy, layout, navigation, windows, tokens, accessibility, AI/approval flows or backend changes affecting users, read the [UI/UX methodology](docs/engineering/DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification), [design context](design.md#design-context-for-implementation), [component inventory](docs/design/COMPONENT-INVENTORY.md) and [UI/UX knowledge](docs/engineering-knowledge/requirements/ui-ux.json). Apply relevant keyboard, focus, state, safety and accessibility baseline checks. Use the [skill routes](docs/engineering/SKILL-REGISTRY.md#uiux-capability-owners) for design/copy, desktop accessibility, AI controls and verification. Inspect the actual rendered and interactive interface when available and record the observed environment and gaps.
+
+Read the [Wayfinder desktop UI/UX guidelines](docs/design/UI-UX-GUIDELINES.md) for a UI/UX request, an agent edit or a discovered manual change. Invoke [guideline maintenance](.agents/skills/wayfinder-ui-ux-guidelines/SKILL.md) at intake and verification. Record what changes, keep matched evidence where practical, and check the guide against current desktop source before closing the change.
+
+Include UI/UX impact in the existing once-per-change offer. On decline, continue baseline checks. Follow [UI/UX authority](docs/engineering/AI-AND-FOUNDER-DECISIONS.md#uiux-decision-authority) for consequential decisions and approval. Verify uncertain sources through [UI/UX research](docs/research/README.md#uiux-extension). Permanently retain a requested design principle through the existing knowledge-maintenance procedure and connect its future trigger.
 
 For a routine change load only related domain sources and skill procedures in addition to mandatory intake. Use the governance methodology for verification commands and recording results. Update changed requirements, checked evidence and authoritative docs through the appropriate owner.
 

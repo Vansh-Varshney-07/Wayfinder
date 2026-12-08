@@ -11,6 +11,18 @@ Executed topical discovery and primary-source checks on 2026-12-06. Repository e
 
 Record original title/publisher, version/date, exact section, verification date, source type, limit, local evidence, a targeted check and named applicability. Use local inspection to establish implementation. Use vendor/standards sources for contracts. Treat issues and community discussion as leads. Do not cite an uninspected search snippet as conclusive.
 
+## UI/UX independent discovery
+
+Executed 2026-12-06 against f42effe2951f73415ff58b597390bed295f02e69. Representative queries and direct checks follow. The [synthesis](../synthesis/ui-ux-synthesis.md) links each report and the [precise source index](../sources/index.json) preserves published versions, primary locators and review dates.
+
+- `Trafton preparing to resume interrupted task Palmer common region Treisman visual search Hick Hyman choice overload` and `W3C COGA usable FTC dark patterns`. Check experiments separately from practice examples and practitioner timing heuristics.
+- `Fluent semantic alias tokens Adobe Spectrum DTCG 2025.10 Windows typography Material 3 Apple HIG`. Compare role models and approved scope. Check original graphical perception and content guidance for examples.
+- `WAI APG modal combobox IBM Carbon data table GOV.UK error summary structural RTL W3C winit IME`. Check component examples and underlying interaction assumptions.
+- `WCAG2ICT eframe 0.33.3 AccessKit Win32 UI Automation mixed DPI contrast Tauri WebDriver`. Read pinned manifest and actual framework support. Compare the Windows checkpoint with the target.
+- `HAX Guidelines Buçinca To Trust or To Think Mehrotra appropriate trust Google PAIR Kulesza explanatory debugging`. Compare measured behavior with claims about preferences and user understanding.
+- `ISO 9241-210 ISO 9241-110 cognitive walkthrough GOV.UK moderated usability WCAG-EM Playwright visual snapshots`. Distinguish method, normative scope, visual regression, and human evidence.
+- Read GitHub API default-branch commits, pinned raw skill/launcher/script/license files and documentation for Unslop, Impeccable, Anthropic frontend-design, UI/UX Pro Max and Accessibility Insights for Windows. Check VS Code accessibility as a mature desktop comparator. Laws of UX and practitioner pattern libraries were used as leads where appropriate, with primary research or platform guidance for substantive claims.
+
 ## Executed discovery
 
 ### WF-06 · Desktop lifecycle, interaction and accessibility

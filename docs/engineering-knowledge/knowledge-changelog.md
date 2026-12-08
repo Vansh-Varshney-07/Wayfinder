@@ -1,5 +1,11 @@
 # Engineering knowledge history
 
+## 2026-12-06 · UI/UX design intelligence
+
+- Added UIUX-001–UIUX-015 for distinct user-facing review triggers, evidence, verification procedures and exceptions. Existing DESK, AI and UX obligations keep their IDs and authority. The UI/UX task IDs have two digits.
+- Added UI/UX schema fields for severity and exceptions. F60–F66 link the [independent UI/UX evidence](../research/synthesis/ui-ux-synthesis.md) to requirements, sources and skills.
+- Recorded approved checks separately from proposed practice, optional craft and conditional platform standards. Kept current native evidence, target checks and human evidence distinct.
+
 ## 2026-12-06 · Windows F11 fullscreen
 
 - Updated `DESK-007` from a missing, pending behavior to the requested Windows F11 toggle. The root shell dispatches the native fullscreen command using the current viewport state. F06-04 remains the research reference.

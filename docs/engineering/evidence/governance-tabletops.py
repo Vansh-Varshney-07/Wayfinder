@@ -30,20 +30,26 @@ def lookup(entries, case):
 
 def knowledge_fixture(root, entries, scenario):
     """Round-trip a scoped proposal using disposable data, without touching the catalogue."""
-    test = copy.deepcopy(entries["ART-003"])
+    uiux = scenario["task"] == "UIUX-21"
+    template, title, trigger, domain, task = (
+        ("UIUX-007", "Restore focus after a dismissed dialog", "restore-dismissed-dialog-focus", "ui-ux", "UIUX-12")
+        if uiux else
+        ("ART-003", "Restart review after a cancelled export", "interrupted-export-review", "artifacts", "WF-25")
+    )
+    test = copy.deepcopy(entries[template])
     test.update(
         id="TEST-901",
-        title="Restart review after a cancelled export",
+        title=title,
         approval_status="proposed",
         implementation_status="UNKNOWN",
         approval_basis="Disposable tabletop test. No approved product change.",
         implementation_paths=[],
-        triggers=["artifact-export", "interrupted-export-review"],
+        triggers=[trigger],
     )
-    test_case = dict(scenario, triggers=["interrupted-export-review"], domains=["artifacts"])
+    test_case = dict(scenario, triggers=[trigger], domains=[domain])
     schema_path = root / "docs/engineering-knowledge/requirements.schema.json"
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
-    payload = {"version": 1, "task": "WF-25", "requirements": [test]}
+    payload = {"version": 1, "task": task, "requirements": [test]}
     Draft202012Validator(schema, format_checker=FormatChecker()).validate(payload)
     scratch_root = Path(tempfile.gettempdir()).resolve()
     scratch = Path(tempfile.mkdtemp(prefix="wayfinder-knowledge-fixture-", dir=scratch_root)).resolve()
@@ -70,6 +76,8 @@ FOUNDER_FLAGS = {
     "schedule-policy",
     "runtime-adoption",
     "material-scope-expansion",
+    "approval-policy",
+    "design-redesign",
 }
 
 
@@ -82,6 +90,17 @@ def run(task, root, entries, skills, exact_offer):
     if exact_offer not in root_instructions or "Definition of Done" not in methodology or "Founder with authority" not in authority:
         raise ValueError("Could not load instruction, methodology or decision routing")
     chosen_cases = [case for case in manifest["cases"] if case["task"] == task]
+    if len({case["id"] for case in chosen_cases}) != len(chosen_cases):
+        raise ValueError(f"{task}: duplicate scenario ID")
+    if task == "UIUX-21":
+        for path in (
+            "design.md",
+            "docs/design/COMPONENT-INVENTORY.md",
+            "docs/engineering-knowledge/requirements/ui-ux.json",
+            "docs/engineering/SKILL-REGISTRY.md",
+        ):
+            if path not in root_instructions or not (root / path).is_file():
+                raise ValueError(f"Missing UI/UX routing context: {path}")
     for case in chosen_cases:
         requirement_ids = lookup(entries, case)
         missing = set(case["expected_requirements"]) - requirement_ids
@@ -116,6 +135,10 @@ def run(task, root, entries, skills, exact_offer):
             raise ValueError("Material expansion lost its approval hold")
         if not case["safeguard"] or not case["read_when"]:
             raise ValueError(f"{case['id']}: missing safety/evidence notes")
+        if task == "UIUX-21" and (len(set(case["checks"])) < 2 or not any(
+            entries[key]["domain"] == "ui-ux" for key in requirement_ids
+        )):
+            raise ValueError(f"{case['id']}: UI/UX verification or requirements missing")
         print(
             f"  {case['id']}: {len(requirement_ids)} requirement candidates, "
             f"{len(selected_skills)} skills, offers={offer_count}, analysis={extended}, "

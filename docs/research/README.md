@@ -7,6 +7,14 @@ Research verified 2026-12-06 against `a8dc6f38f982dc555489c4669b775531525163a3`.
 - [Coverage and gaps](coverage-matrix.md) and [search log and prompts](research-prompts/search-log.md) to repeat a particular inquiry.
 - [Source notes](sources/README.md), [primary-source index](sources/index.json) and [engineering knowledge catalogue](../engineering-knowledge/README.md).
 
+## UI/UX extension
+
+Verified 2026-12-06 against f42effe2951f73415ff58b597390bed295f02e69. Read the [UI/UX synthesis](synthesis/ui-ux-synthesis.md), then the affected report. The [original UI/UX handbook](original/ui-ux-engineering-handbook.md), [37-entry crosswalk](synthesis/ui-ux-handbook-crosswalk.md), [coverage matrix](coverage-matrix.md#uiux-evidence-coverage) and [reusable prompts](research-prompts/ui-ux-prompts.md) retain provenance and open evidence.
+
+- [Cognition](extended/ui-ux-cognition.md) and [visual craft](extended/ui-ux-visual-craft.md)
+- [Interactions and localization](extended/ui-ux-interactions.md) and [desktop accessibility](extended/ui-ux-desktop-accessibility.md)
+- [Human–AI](extended/ui-ux-human-ai.md), [methods and verification](extended/ui-ux-methods-and-verification.md), and [external design-agent audit](extended/ui-ux-design-agent-tools.md)
+
 ## Extended reports
 
 - [Desktop lifecycle, interaction and accessibility](extended/desktop-and-ux.md)

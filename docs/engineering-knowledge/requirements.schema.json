@@ -14,7 +14,7 @@
     },
     "task": {
       "type": "string",
-      "pattern": "^WF-2[2-6]$"
+      "pattern": "^(WF-2[2-6]|UIUX-12)$"
     },
     "requirements": {
       "type": "array",
@@ -81,7 +81,8 @@
               "artifacts",
               "operations",
               "delivery",
-              "quality"
+              "quality",
+              "ui-ux"
             ]
           },
           "subsystem": {
@@ -261,8 +262,36 @@
           "last_reviewed": {
             "type": "string",
             "format": "date"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "major",
+              "advisory"
+            ]
+          },
+          "exceptions": {
+            "type": "string",
+            "minLength": 10
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "domain": {
+                  "const": "ui-ux"
+                }
+              }
+            },
+            "then": {
+              "required": [
+                "severity",
+                "exceptions"
+              ]
+            }
+          }
+        ]
       }
     }
   }

@@ -6,6 +6,8 @@ description: >-
 
 # Requirements discovery, research verification, knowledge maintenance and documentation sync
 
+For durable UI/UX knowledge, look for existing UIUX, desktop, accessibility, Human–AI and feature obligations before adding a record. Use the [UI/UX records](../../../docs/engineering-knowledge/requirements/ui-ux.json), evidence and exceptions in the [knowledge system](../../../docs/engineering-knowledge/README.md#uiux-lookup). Keep evidence, proposals, approved decisions and implementation state separate. Record the affected surface/state and a future trigger, then verify retrieval and source joins.
+
 ## Inputs and authority
 
 Read the catalogue index and [decision authority](../../../docs/engineering/AI-AND-FOUNDER-DECISIONS.md). Read the affected source owner through the [documentation audit](../../../docs/engineering/DOCUMENTATION-AUDIT.md). Accept an explicit request to remember a requirement as authorization to record it. Its product approval still depends on the exact instruction and its decision owner.

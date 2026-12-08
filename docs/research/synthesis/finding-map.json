@@ -825,6 +825,324 @@
         "QUALITY-003"
       ],
       "stage": "linked"
+    },
+    {
+      "finding_id": "F60-01",
+      "path": "extended/ui-ux-cognition.md#f60-01",
+      "source_ids": [
+        "SRC-ISO110",
+        "SRC-COGA",
+        "SRC-GROUP",
+        "SRC-ATTENTION"
+      ],
+      "requirement_ids": [
+        "UIUX-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F60-02",
+      "path": "extended/ui-ux-cognition.md#f60-02",
+      "source_ids": [
+        "SRC-RESUME",
+        "SRC-COGA",
+        "SRC-NNTIME"
+      ],
+      "requirement_ids": [
+        "UIUX-002"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F60-03",
+      "path": "extended/ui-ux-cognition.md#f60-03",
+      "source_ids": [
+        "SRC-FITTS",
+        "SRC-HICK",
+        "SRC-HYMAN",
+        "SRC-OVERLOAD",
+        "SRC-ESTH",
+        "SRC-FTCUX",
+        "SRC-LAWSUX"
+      ],
+      "requirement_ids": [
+        "UIUX-003",
+        "UIUX-015"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F60-04",
+      "path": "extended/ui-ux-cognition.md#f60-04",
+      "source_ids": [
+        "SRC-COGA",
+        "SRC-XDEBUG",
+        "SRC-ISO110",
+        "SRC-NORMANUX"
+      ],
+      "requirement_ids": [
+        "UIUX-001"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F61-01",
+      "path": "extended/ui-ux-visual-craft.md#f61-01",
+      "source_ids": [
+        "SRC-FLOTOK",
+        "SRC-DTCG",
+        "SRC-SPECTRUM",
+        "SRC-WINVIS",
+        "SRC-WINTYPE",
+        "SRC-MATERIALTYPE",
+        "SRC-APPLETYPE"
+      ],
+      "requirement_ids": [
+        "UIUX-004"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F61-02",
+      "path": "extended/ui-ux-visual-craft.md#f61-02",
+      "source_ids": [
+        "SRC-GROUP",
+        "SRC-WINVIS",
+        "SRC-WCAG",
+        "SRC-CHARTS"
+      ],
+      "requirement_ids": [
+        "UIUX-004",
+        "UIUX-014"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F61-03",
+      "path": "extended/ui-ux-visual-craft.md#f61-03",
+      "source_ids": [
+        "SRC-GOVCONTENT",
+        "SRC-COGA",
+        "SRC-GOVERROR"
+      ],
+      "requirement_ids": [
+        "UIUX-005"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F61-04",
+      "path": "extended/ui-ux-visual-craft.md#f61-04",
+      "source_ids": [
+        "SRC-UNSLOP",
+        "SRC-IMPECCABLE",
+        "SRC-ANTHDES"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F62-01",
+      "path": "extended/ui-ux-interactions.md#f62-01",
+      "source_ids": [
+        "SRC-APG",
+        "SRC-APGCOMBO",
+        "SRC-KEYWIN",
+        "SRC-GOVERROR"
+      ],
+      "requirement_ids": [
+        "UIUX-007"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F62-02",
+      "path": "extended/ui-ux-interactions.md#f62-02",
+      "source_ids": [
+        "SRC-CARBON",
+        "SRC-GOVERROR",
+        "SRC-WCAG",
+        "SRC-COGA",
+        "SRC-SMARTUX"
+      ],
+      "requirement_ids": [
+        "UIUX-007"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F62-03",
+      "path": "extended/ui-ux-interactions.md#f62-03",
+      "source_ids": [
+        "SRC-RESUME",
+        "SRC-COGA",
+        "SRC-HAI"
+      ],
+      "requirement_ids": [
+        "UIUX-008"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F62-04",
+      "path": "extended/ui-ux-interactions.md#f62-04",
+      "source_ids": [
+        "SRC-I18NDIR",
+        "SRC-WINTYPE",
+        "SRC-EGIME",
+        "SRC-WINLAYOUT"
+      ],
+      "requirement_ids": [
+        "UIUX-013"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F63-01",
+      "path": "extended/ui-ux-desktop-accessibility.md#f63-01",
+      "source_ids": [
+        "SRC-WCAG",
+        "SRC-ICT",
+        "SRC-WINUIA",
+        "SRC-EFEATURE",
+        "SRC-A11YAUD",
+        "SRC-ETSIA11Y"
+      ],
+      "requirement_ids": [
+        "UIUX-009"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F63-02",
+      "path": "extended/ui-ux-desktop-accessibility.md#f63-02",
+      "source_ids": [
+        "SRC-DPI",
+        "SRC-EFRAME",
+        "SRC-KEYWIN",
+        "SRC-WINCONTRAST",
+        "SRC-WINLAYOUT",
+        "SRC-WINTYPE"
+      ],
+      "requirement_ids": [
+        "UIUX-013"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F63-03",
+      "path": "extended/ui-ux-desktop-accessibility.md#f63-03",
+      "source_ids": [
+        "SRC-TAURIDRIVER",
+        "SRC-WCAG",
+        "SRC-ARIA",
+        "SRC-APG",
+        "SRC-WINUIA"
+      ],
+      "requirement_ids": [
+        "UIUX-009"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F64-01",
+      "path": "extended/ui-ux-human-ai.md#f64-01",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-PAIRUX",
+        "SRC-ARIA"
+      ],
+      "requirement_ids": [
+        "UIUX-010"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F64-02",
+      "path": "extended/ui-ux-human-ai.md#f64-02",
+      "source_ids": [
+        "SRC-HAI",
+        "SRC-PAIRUX",
+        "SRC-BUCAI",
+        "SRC-TRUSTAI",
+        "SRC-FTCUX"
+      ],
+      "requirement_ids": [
+        "UIUX-011",
+        "UIUX-015"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F64-03",
+      "path": "extended/ui-ux-human-ai.md#f64-03",
+      "source_ids": [
+        "SRC-XDEBUG",
+        "SRC-HAI",
+        "SRC-PAIRUX"
+      ],
+      "requirement_ids": [
+        "UIUX-010"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F65-01",
+      "path": "extended/ui-ux-methods-and-verification.md#f65-01",
+      "source_ids": [
+        "SRC-ISO210",
+        "SRC-ISO110",
+        "SRC-WALKTHROUGH",
+        "SRC-GOVTEST",
+        "SRC-HEUREVAL",
+        "SRC-NNHEUR"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F65-02",
+      "path": "extended/ui-ux-methods-and-verification.md#f65-02",
+      "source_ids": [
+        "SRC-WCAGEM",
+        "SRC-PWSHOT",
+        "SRC-TAURIDRIVER",
+        "SRC-A11YAUD"
+      ],
+      "requirement_ids": [
+        "UIUX-012"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F66-01",
+      "path": "extended/ui-ux-design-agent-tools.md#f66-01",
+      "source_ids": [
+        "SRC-UNSLOP",
+        "SRC-IMPECCABLE",
+        "SRC-ANTHDES"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "stage": "linked"
+    },
+    {
+      "finding_id": "F66-02",
+      "path": "extended/ui-ux-design-agent-tools.md#f66-02",
+      "source_ids": [
+        "SRC-PROMAX",
+        "SRC-CXALT",
+        "SRC-A11YAUD"
+      ],
+      "requirement_ids": [
+        "UIUX-006"
+      ],
+      "stage": "linked"
     }
   ]
 }
