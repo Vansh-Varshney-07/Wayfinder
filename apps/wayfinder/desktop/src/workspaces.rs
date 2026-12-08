@@ -1,7 +1,10 @@
+use std::time::{Duration, Instant};
+
 use eframe::egui::{self, Align, Button, Context, Id, Layout, Response, TextEdit, Ui, vec2};
 
 use crate::{
     home::{DashboardItem, DashboardSnapshot, Home},
+    icons::{self, Icon},
     theme::palette,
     ui_parts,
     workspace_store::{ActivityEvent, Request, Snapshot, StoreClient},
@@ -18,6 +21,8 @@ pub struct Workspaces {
     store: StoreClient,
     initializing: bool,
     pending: bool,
+    refreshing: bool,
+    next_refresh: Instant,
     ready: bool,
     error: Option<String>,
     pub global_activity: Vec<ActivityEvent>,
@@ -37,6 +42,8 @@ impl Workspaces {
             store,
             initializing: true,
             pending: false,
+            refreshing: false,
+            next_refresh: Instant::now() + Duration::from_secs(2),
             ready: false,
             error: None,
             global_activity: vec![],
@@ -72,12 +79,20 @@ impl Workspaces {
     }
 
     pub fn poll(&mut self, ctx: &Context) -> bool {
-        if !self.initializing && !self.pending {
+        if !self.initializing && !self.pending && !self.refreshing {
             return false;
         }
         let Some(reply) = self.store.poll() else {
             return false;
         };
+        // Refresh is only queued when no write is pending. A subsequent click can
+        // queue its write without stealing this read's place in the reply stream.
+        if std::mem::take(&mut self.refreshing) {
+            if let Ok(snapshot) = reply {
+                self.update(snapshot);
+            }
+            return false;
+        }
         let switched = self.pending;
         self.initializing = false;
         self.pending = false;
@@ -96,6 +111,20 @@ impl Workspaces {
                 false
             }
         }
+    }
+
+    pub fn refresh_dashboard(&mut self, ctx: &Context) {
+        if !self.ready || self.active.is_none() || self.refreshing || self.pending {
+            return;
+        }
+        let remaining = self.next_refresh.saturating_duration_since(Instant::now());
+        if !remaining.is_zero() {
+            ctx.request_repaint_after(remaining);
+            return;
+        }
+        self.next_refresh = Instant::now() + Duration::from_secs(2);
+        self.refreshing = self.store.send(Request::Refresh).is_ok();
+        ctx.request_repaint_after(Duration::from_secs(2));
     }
 
     fn send(&mut self, request: Request) {
@@ -183,8 +212,14 @@ impl Workspaces {
     pub fn popup(&mut self, anchor: &Response) {
         let mut chosen = None;
         let mut deleting = None;
-        egui::Popup::menu(anchor)
+        let id = egui::Popup::default_response_id(anchor);
+        let was_open = egui::Popup::is_id_open(&anchor.ctx, id);
+        let escape = anchor
+            .ctx
+            .input(|input| input.key_pressed(egui::Key::Escape));
+        let popup = egui::Popup::menu(anchor)
             .align(egui::RectAlign::BOTTOM_END)
+            .gap(6.0)
             .frame(
                 ui_parts::surface(&anchor.ctx)
                     .inner_margin(12)
@@ -194,9 +229,6 @@ impl Workspaces {
                 ui.spacing_mut().button_padding = vec2(10.0, 4.0);
                 ui.set_width(292.0);
                 ui_parts::section_heading(ui, "Workspaces");
-                if let Some(name) = self.active_name() {
-                    ui_parts::supporting_text(ui, format!("Active: {name}"));
-                }
                 ui.add_space(5.0);
                 if self.initializing || !self.ready {
                     ui_parts::supporting_text(ui, self.status());
@@ -208,7 +240,8 @@ impl Workspaces {
                         .show(ui, |ui| {
                             for (index, workspace) in self.entries.iter().enumerate() {
                                 ui.horizontal(|ui| {
-                                    let name_width = (ui.available_width() - 70.0).max(80.0);
+                                    let p = palette(ui.ctx());
+                                    let name_width = (ui.available_width() - 44.0).max(80.0);
                                     let size = vec2(name_width, ui_parts::CONTROL_HEIGHT);
                                     let active = self.active == Some(index);
                                     let select = ui
@@ -220,6 +253,12 @@ impl Workspaces {
                                                 let select = ui.add_enabled(
                                                     !self.pending,
                                                     Button::new((
+                                                        icons::image(
+                                                            ui.ctx(),
+                                                            Icon::Folder,
+                                                            17.0,
+                                                            p.muted,
+                                                        ),
                                                         &workspace.name,
                                                         egui::Atom::grow(),
                                                     ))
@@ -233,20 +272,50 @@ impl Workspaces {
                                         )
                                         .inner;
                                     if active {
-                                        let mid = select.rect.left_center() + vec2(3.0, 0.0);
-                                        ui.painter().line_segment(
-                                            [mid - vec2(0.0, 6.0), mid + vec2(0.0, 6.0)],
-                                            egui::Stroke::new(1.5_f32, palette(ui.ctx()).accent),
+                                        icons::paint(
+                                            ui.painter(),
+                                            Icon::Check,
+                                            select.rect.right_center() - vec2(10.0, 0.0),
+                                            15.0,
+                                            p.accent_ink,
                                         );
+                                    }
+                                    if !was_open
+                                        && self.active.unwrap_or(0) == index
+                                        && select.enabled()
+                                    {
+                                        select.request_focus();
                                     }
                                     if select.clicked() {
                                         chosen = Some(workspace.id.clone());
                                         ui.close();
                                     }
                                     let action = format!("Delete workspace {}", workspace.name);
+                                    let (_, rect) = ui.allocate_space(vec2(32.0, 32.0));
                                     let delete = ui
-                                        .add_enabled(!self.pending, ui_parts::action("Delete"))
+                                        .add_enabled_ui(!self.pending, |ui| {
+                                            ui.interact(
+                                                rect,
+                                                anchor.id.with(("delete", index)),
+                                                egui::Sense::click(),
+                                            )
+                                        })
+                                        .inner
                                         .on_hover_text(&action);
+                                    if delete.hovered() {
+                                        ui.painter().rect_filled(rect, 7, p.hover);
+                                    }
+                                    icons::paint(
+                                        ui.painter(),
+                                        Icon::Trash,
+                                        rect.center(),
+                                        17.0,
+                                        if delete.hovered() {
+                                            p.attention
+                                        } else {
+                                            p.muted
+                                        },
+                                    );
                                     delete.widget_info(|| {
                                         egui::WidgetInfo::labeled(
                                             egui::WidgetType::Button,
@@ -276,9 +345,12 @@ impl Workspaces {
                 }
                 let create = ui.add_enabled(
                     self.ready && !self.pending,
-                    ui_parts::primary_action(ui, "Create workspace"),
+                    ui_parts::icon_action(ui, "Create workspace", Icon::Plus, true),
                 );
                 ui_parts::focus_ring(ui, &create, 8);
+                if !was_open && self.entries.is_empty() && create.enabled() {
+                    create.request_focus();
+                }
                 if create.clicked() {
                     self.creating = true;
                     self.focus_name = true;
@@ -288,8 +360,20 @@ impl Workspaces {
                     ui.close();
                 }
             });
+        let above = popup
+            .as_ref()
+            .is_some_and(|menu| menu.response.rect.bottom() <= anchor.rect.top());
+        ui_parts::animate_popup(
+            anchor,
+            popup.as_ref().map(|menu| &menu.response),
+            vec2(0.0, if above { 4.0 } else { -4.0 }),
+        );
+        if was_open && escape && !egui::Popup::is_id_open(&anchor.ctx, id) {
+            anchor.request_focus();
+        }
         if let Some(id) = chosen {
             self.send(Request::Select(id));
+            anchor.request_focus();
         }
         if let Some(target) = deleting {
             self.deleting = Some(target);
@@ -474,6 +558,24 @@ impl Workspaces {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn background_refresh_does_not_consume_a_workspace_change_or_clear_home_state() {
+        let ctx = Context::default();
+        let mut workspaces = Workspaces::new(StoreClient::in_memory());
+        workspaces.poll(&ctx);
+        workspaces.send(Request::Create("Research".into()));
+        assert!(workspaces.poll(&ctx));
+        workspaces.next_refresh = Instant::now();
+        workspaces.refresh_dashboard(&ctx);
+        assert!(workspaces.refreshing);
+        workspaces.send(Request::Create("Design".into()));
+        assert!(!workspaces.poll(&ctx));
+        assert!(workspaces.pending);
+        assert_eq!(workspaces.active_name(), Some("Research"));
+        assert!(workspaces.poll(&ctx));
+        assert_eq!(workspaces.active_name(), Some("Design"));
+    }
 
     #[test]
     fn keyboard_cancel_returns_to_workspace_trigger() {

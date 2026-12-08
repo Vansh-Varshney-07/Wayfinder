@@ -17,7 +17,7 @@ def source_snapshot():
     views = (path for path in (DESKTOP / "src").rglob("*.rs") if path.name != "workspace_store.rs")
     assets = (
         path for path in (DESKTOP / "assets").rglob("*")
-        if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".png", ".svg", ".ico", ".webp"}
+        if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".png", ".svg", ".ico", ".webp", ".mask"}
     )
     sources = sorted([DESKTOP / "Cargo.toml", *views, *assets])
     digest = hashlib.sha256()

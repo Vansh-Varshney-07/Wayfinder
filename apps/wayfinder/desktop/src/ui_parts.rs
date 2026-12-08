@@ -1,15 +1,80 @@
 use eframe::egui::{self, Button, Frame, InnerResponse, Response, RichText, Stroke, Ui, vec2};
 
-use crate::{bold, theme::palette};
+use crate::{
+    bold,
+    icons::{self, Icon},
+    theme::palette,
+};
 
 pub const SECTION_GAP: f32 = 16.0;
 pub const CONTROL_HEIGHT: f32 = 32.0;
 
+pub fn ellipsized(
+    ui: &Ui,
+    text: &str,
+    font: egui::FontId,
+    color: egui::Color32,
+    width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::simple(text.to_owned(), font, color, width.max(1.0));
+    job.wrap.max_rows = 1;
+    ui.painter().layout_job(job)
+}
+
+pub fn icon_action<'a>(ui: &Ui, label: &'a str, icon: Icon, primary: bool) -> Button<'a> {
+    let p = palette(ui.ctx());
+    let ink = if primary { p.on_primary } else { p.text };
+    let image = icons::image(ui.ctx(), icon, 16.0, ink);
+    let text = RichText::new(label).size(13.0).color(ink);
+    let button = Button::image_and_text(image, text).min_size(vec2(0.0, CONTROL_HEIGHT));
+    if primary {
+        button.fill(p.primary)
+    } else {
+        button
+    }
+}
+
 pub fn page_heading(ui: &mut Ui, title: &str, context: &str) {
-    ui.heading(RichText::new(title).font(bold(28.0)));
-    ui.add_space(2.0);
-    supporting_text(ui, context);
+    page_intro(ui, title, context, None);
+}
+
+pub fn page_intro(ui: &mut Ui, title: &str, description: &str, scope: Option<&str>) {
+    ui.heading(RichText::new(title).font(bold(33.0)));
+    ui.add_space(4.0);
+    supporting_text(ui, description);
+    if let Some(scope) = scope {
+        ui.horizontal(|ui| {
+            let p = palette(ui.ctx());
+            ui.add(icons::image(ui.ctx(), Icon::Folder, 15.0, p.accent_ink));
+            supporting_text(ui, scope);
+        });
+    }
     ui.add_space(SECTION_GAP);
+}
+
+pub fn empty_panel<R>(
+    ui: &mut Ui,
+    icon: Icon,
+    title: &str,
+    copy: &str,
+    actions: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    panel(ui, |ui| {
+        ui.horizontal_top(|ui| {
+            let p = palette(ui.ctx());
+            let (_, tile) = ui.allocate_space(vec2(34.0, 34.0));
+            ui.painter().rect_filled(tile, 8, p.subtle);
+            icons::paint(ui.painter(), icon, tile.center(), 21.0, p.accent_ink);
+            ui.vertical(|ui| {
+                section_heading(ui, title);
+                supporting_text(ui, copy);
+                actions(ui)
+            })
+            .inner
+        })
+        .inner
+    })
+    .inner
 }
 
 pub fn section_heading(ui: &mut Ui, title: &str) {
@@ -40,8 +105,89 @@ pub fn surface(ctx: &egui::Context) -> Frame {
         .inner_margin(16)
 }
 
+pub fn reveal(ui: &mut Ui, id: &str, state: impl std::hash::Hash) {
+    let duration = f64::from(ui.style().animation_time);
+    if duration <= 0.0 {
+        return;
+    }
+    let id = ui.id().with(id);
+    let key = egui::Id::new(state);
+    let now = ui.input(|input| input.time);
+    let started = ui.ctx().data_mut(|data| {
+        let previous = data.get_temp::<(egui::Id, f64)>(id);
+        let started = match previous {
+            Some((last, started)) if last == key => started,
+            Some(_) => now,
+            None => now - duration,
+        };
+        data.insert_temp(id, (key, started));
+        started
+    });
+    let elapsed = now - started;
+    if elapsed < duration {
+        let amount = egui::emath::easing::quadratic_out((elapsed / duration) as f32);
+        ui.multiply_opacity(0.84 + 0.16 * amount);
+        ui.ctx().request_repaint();
+    }
+}
+
 pub fn dialog(ctx: &egui::Context, id: egui::Id) -> egui::Modal {
     egui::Modal::new(id).frame(surface(ctx).inner_margin(18).shadow(palette(ctx).shadow))
+}
+
+#[derive(Clone, Default)]
+struct PopupMotion {
+    opened: Option<f64>,
+    closed: Option<f64>,
+    shapes: Vec<egui::epaint::ClippedShape>,
+}
+
+pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Vec2) {
+    let ctx = &anchor.ctx;
+    let id = anchor.id.with("popover motion");
+    if ctx.style().animation_time <= 0.0 {
+        ctx.data_mut(|data| data.remove::<PopupMotion>(id));
+        return;
+    }
+    let mut motion = ctx
+        .data_mut(|data| data.remove_temp::<PopupMotion>(id))
+        .unwrap_or_default();
+    let now = ctx.input(|input| input.time);
+    if let Some(popup) = popup {
+        let elapsed = now - *motion.opened.get_or_insert(now);
+        motion.closed = None;
+        let remaining =
+            1.0 - egui::emath::easing::quadratic_out((elapsed / 0.155).clamp(0.0, 1.0) as f32);
+        ctx.graphics_mut(|layers| {
+            if let Some(paint) = layers.get_mut(popup.layer_id) {
+                motion.shapes = paint.all_entries().cloned().collect();
+                if remaining > 0.0 {
+                    paint.transform(egui::emath::TSTransform::from_translation(from * remaining));
+                }
+            }
+        });
+        if remaining > 0.0 {
+            ctx.request_repaint();
+        }
+    } else if !motion.shapes.is_empty() {
+        motion.opened = None;
+        let elapsed = now - *motion.closed.get_or_insert(now);
+        let progress = (elapsed / 0.11).clamp(0.0, 1.0) as f32;
+        if progress >= 1.0 {
+            return;
+        }
+        let mut painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, id));
+        painter.set_opacity(1.0 - progress);
+        for shape in &motion.shapes {
+            let mut shape = shape.clone();
+            shape.transform(egui::emath::TSTransform::from_translation(from * progress));
+            painter.with_clip_rect(shape.clip_rect).add(shape.shape);
+        }
+        ctx.request_repaint();
+    } else {
+        return;
+    }
+    ctx.data_mut(|data| data.insert_temp(id, motion));
 }
 
 pub fn action(label: &str) -> Button<'_> {
@@ -71,6 +217,38 @@ pub fn choice<T: PartialEq>(ui: &mut Ui, current: &mut T, value: T, label: &str)
         button.mark_changed();
     }
     button
+}
+
+pub fn tab<T: PartialEq>(ui: &mut Ui, current: &mut T, value: T, label: &str) -> Response {
+    let selected = *current == value;
+    let p = palette(ui.ctx());
+    let mut response = ui.add(
+        Button::new(RichText::new(label).font(bold(13.0)).color(if selected {
+            p.accent_ink
+        } else {
+            p.muted
+        }))
+        .frame(false)
+        .min_size(vec2(0.0, 34.0)),
+    );
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::WidgetType::Button, true, selected, label)
+    });
+    if selected {
+        let center = response.rect.center_bottom();
+        let half = (response.rect.width() / 2.0 - 7.0).max(5.0);
+        ui.painter().hline(
+            center.x - half..=center.x + half,
+            center.y - 2.0,
+            Stroke::new(2.0_f32, p.accent),
+        );
+    }
+    focus_ring(ui, &response, 6);
+    if response.clicked() && !selected {
+        *current = value;
+        response.mark_changed();
+    }
+    response
 }
 
 pub fn focus_ring(ui: &Ui, response: &Response, radius: u8) {

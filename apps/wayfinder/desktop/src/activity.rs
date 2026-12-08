@@ -2,6 +2,7 @@ use eframe::egui::{
     self, Align, Color32, Frame, Label, Layout, Margin, RichText, ScrollArea, TextEdit, Ui, vec2,
 };
 
+use crate::icons::{self, Icon};
 use crate::{bold, theme::palette, ui_parts, workspaces::Workspaces};
 
 #[derive(Default)]
@@ -21,38 +22,53 @@ fn kind_label(kind: &str) -> String {
 }
 
 impl Activity {
-    pub fn show(&mut self, ui: &mut Ui, workspaces: &Workspaces) {
+    pub fn open_scope(&mut self, workspace_only: bool) {
+        self.workspace_only = workspace_only;
+    }
+
+    pub fn show(&mut self, ui: &mut Ui, workspaces: &Workspaces) -> Option<egui::Response> {
         let p = palette(ui.ctx());
-        ui_parts::page_heading(ui, "Activity", "Recorded workspace events on this device");
+        ui_parts::page_heading(ui, "Activity", "Workspace events recorded on this device.");
         ui.horizontal_wrapped(|ui| {
-            ui_parts::choice(ui, &mut self.workspace_only, false, "Global Activity");
-            ui_parts::choice(ui, &mut self.workspace_only, true, "Workspace Activity");
+            ui_parts::choice(ui, &mut self.workspace_only, false, "All workspaces");
+            ui_parts::choice(ui, &mut self.workspace_only, true, "Current workspace");
             ui.separator();
             ui_parts::choice(ui, &mut self.table, false, "Timeline");
             ui_parts::choice(ui, &mut self.table, true, "Table");
         });
         ui.add_space(ui_parts::SECTION_GAP);
+        ui_parts::reveal(ui, "activity view", (self.workspace_only, self.table));
         if !workspaces.ready() {
             ui_parts::panel(ui, |ui| {
                 ui_parts::section_heading(ui, "Workspace activity");
                 ui_parts::supporting_text(ui, workspaces.status());
             });
-            return;
+            return None;
         }
         if self.workspace_only {
             let Some(name) = workspaces.active_name() else {
-                ui_parts::panel(ui, |ui| {
-                    ui_parts::section_heading(ui, "No workspace selected");
-                    ui_parts::supporting_text(
-                        ui,
-                        "Open Workspaces in the toolbar and select one to view its activity.",
-                    );
-                });
-                return;
+                return ui_parts::empty_panel(
+                    ui,
+                    Icon::Folder,
+                    "No workspace selected",
+                    "Choose a workspace to see its recorded activity.",
+                    |ui| {
+                        let anchor = ui.add(ui_parts::icon_action(
+                            ui,
+                            "Choose workspace",
+                            Icon::Layers,
+                            false,
+                        ));
+                        ui_parts::focus_ring(ui, &anchor, 7);
+                        Some(anchor)
+                    },
+                );
             };
-            ui_parts::supporting_text(ui, format!("Active workspace: {name}"));
-            ui.add_space(5.0);
+            ui_parts::section_heading(ui, name);
+        } else {
+            ui_parts::section_heading(ui, "All workspace events");
         }
+        ui.add_space(5.0);
         let events = if self.workspace_only {
             &workspaces.workspace_activity
         } else {
@@ -79,10 +95,22 @@ impl Activity {
                             [query_width, ui_parts::CONTROL_HEIGHT],
                             TextEdit::singleline(&mut self.query)
                                 .hint_text(RichText::new("Search activity").color(p.muted))
-                                .margin(Margin::symmetric(8, 6)),
+                                .margin(Margin {
+                                    left: 29,
+                                    right: 8,
+                                    top: 6,
+                                    bottom: 6,
+                                }),
                         )
                         .on_hover_text("Search by event or workspace");
                     ui_parts::name_editor(&query, "Search activity", &self.query);
+                    icons::paint(
+                        ui.painter(),
+                        Icon::Search,
+                        query.rect.left_center() + vec2(14.0, 0.0),
+                        16.0,
+                        p.muted,
+                    );
                     ui_parts::focus_ring(ui, &query, 6);
                     let kind = egui::ComboBox::from_id_salt("activity event type")
                         .width(126.0)
@@ -135,18 +163,33 @@ impl Activity {
                     .any(|field| field.to_lowercase().contains(&search))
             })
             .collect::<Vec<_>>();
+        ui_parts::supporting_text(
+            ui,
+            format!(
+                "{} {}",
+                visible.len(),
+                if visible.len() == 1 {
+                    "event"
+                } else {
+                    "events"
+                }
+            ),
+        );
         ui.add_space(ui_parts::SECTION_GAP);
         if visible.is_empty() {
-            ui_parts::panel(ui, |ui| {
-                if events.is_empty() {
-                    ui_parts::section_heading(ui, "No activity recorded");
-                    ui_parts::supporting_text(ui, "New workspace events will appear here.");
-                } else {
-                    ui_parts::section_heading(ui, "No matching activity");
-                    ui_parts::supporting_text(ui, "Try another search or clear the filters.");
-                }
-            });
-            return;
+            let (title, copy) = if events.is_empty() {
+                (
+                    "No activity recorded",
+                    "New workspace events will appear here.",
+                )
+            } else {
+                (
+                    "No matching activity",
+                    "Try a different search or event type.",
+                )
+            };
+            ui_parts::empty_panel(ui, Icon::Activity, title, copy, |_| {});
+            return None;
         }
         ScrollArea::vertical()
             .id_salt(("activity records", self.workspace_only, self.table))
@@ -214,6 +257,7 @@ impl Activity {
                     });
                 }
             });
+        None
     }
 }
 
@@ -253,6 +297,7 @@ mod tests {
         crate::configure_ui(&ctx);
         crate::Theme::Amethyst.apply(&ctx);
         let mut store = StoreClient::in_memory();
+        assert!(store.poll().unwrap().is_ok());
         let long_name = "Design delivery and project archive 2026";
         store.send(Request::Create(long_name.into())).unwrap();
         let mut workspaces = Workspaces::new(store);

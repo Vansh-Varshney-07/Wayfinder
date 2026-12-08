@@ -1,5 +1,18 @@
 # Engineering knowledge history
 
+## 2026-12-08 · Native preview integration
+
+- Recorded the founder-approved native presentation with the retained palette catalog and fixed dashboard cards. The [UI/UX guidelines](../design/UI-UX-GUIDELINES.md#december-8-preview-integration) cover the sidebar and Resources, original SVG artwork, shared screens, history, and Windows motion.
+
+## 2026-12-08 · Native appearance and dashboard
+
+- Updated `UIUX-004` for 30 optional palettes and separate light and dark preferences. The [desktop guidelines](../design/UI-UX-GUIDELINES.md#december-8-native-themes-home-cards-and-motion) record source selection, card sizing and scrolling, and shared native motion rules.
+
+## 2026-12-08 · UI/UX guideline maintenance
+
+- Updated `UIUX-012` with the founder's instruction to refresh the UI/UX guidelines during every turn that changes the interface or its review preview. Added the `ui-preview` and `guideline-maintenance` triggers, the guideline owner, and the native fingerprint check.
+- Linked the local upkeep rule from F65-02. The [desktop guidelines](../design/UI-UX-GUIDELINES.md#december-8-desktop-redesign-preview) record the design proposals and the tests to run after native implementation.
+
 ## 2026-12-06 · UI/UX design intelligence
 
 - Added UIUX-001–UIUX-015 for distinct user-facing review triggers, evidence, verification procedures and exceptions. Existing DESK, AI and UX obligations keep their IDs and authority. The UI/UX task IDs have two digits.

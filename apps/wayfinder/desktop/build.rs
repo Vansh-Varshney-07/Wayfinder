@@ -6,6 +6,7 @@ use std::{fs, path::PathBuf, process::Command};
 
 fn main() {
     println!("cargo:rerun-if-changed=src/brand.rs");
+    println!("cargo:rerun-if-changed=assets/preview-icons.mask");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }

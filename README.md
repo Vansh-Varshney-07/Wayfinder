@@ -1,8 +1,8 @@
 # Wayfinder
 
-Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell opens in Royal Amethyst on first launch. The sun and moon controls switch between Royal Amethyst and Moonlight Silver and remember your choice. The typography uses [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt).
+Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell opens in Royal Amethyst on first launch. Choose from 32 palettes in Settings → General → Appearance. The sun and moon controls recall the last choice for each mode. The typography uses [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt).
 
-Home has an interactive dashboard, local session search with `Ctrl+K`, and a chat overlay that retains drafts and attachments while the app is open. A local SQLite database saves workspaces, the active selection, and workspace Activity. Activity provides global and selected-workspace feeds. Task execution and provider connections remain separate integration steps.
+Home has eight fixed-size, scrollable cards that expand in place, local session search with `Ctrl+K`, and a chat overlay that retains drafts and attachments while the app is open. The toolbar toggles the sidebar, and its divider resizes it. A local SQLite database saves workspaces, the active selection, and workspace Activity. Activity provides global and selected-workspace feeds. Task execution and provider connections remain separate integration steps.
 
 ## Run the desktop app
 

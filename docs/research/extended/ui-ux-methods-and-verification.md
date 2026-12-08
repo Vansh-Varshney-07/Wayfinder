@@ -15,6 +15,8 @@ UIUX-08 · Primary-source review on 2026-12-06. [Source index](../sources/index.
 [WCAG Evaluation Methodology](https://www.w3.org/WAI/test-evaluate/conformance/wcag-em/) · [Visual comparisons](https://playwright.dev/docs/test-snapshots) · [Tauri WebDriver](https://tauri.app/develop/tests/webdriver/) · [Accessibility Insights FastPass](https://accessibilityinsights.io/docs/windows/getstarted/fastpass/)
 
 
+**Wayfinder application.** Review the affected guideline in every UI or preview iteration. Put preview evidence in the proposal record and cite the target runtime when documenting applied behavior. [Guideline maintenance](../../design/UI-UX-GUIDELINES.md#maintaining-this-guide)
+
 ## Open evidence
 
 Nielsen and Molich's published heuristic evaluation method and Nielsen's later checklist explain how reviewers surface likely usability issues. The findings must be checked against the product's intended user tasks and followed by representative observation when the claim concerns actual use. [Original method](https://doi.org/10.1145/97243.97281) · [NN/G checklist](https://www.nngroup.com/articles/ten-usability-heuristics/)

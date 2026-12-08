@@ -6,8 +6,8 @@ Read the product foundation and shared rules first, then use the page index to f
 
 ## Design context for implementation
 
-- **Identity and hierarchy.** Keep the local-first, single-user Windows workspace easy to orient in. Present the active scope, the user's task and the next permitted action. Preserve the approved shell, page navigation and page-specific context restoration. Use content-driven cards and reserve ambient decoration for Home.
-- **Color and type.** Royal Amethyst is the first-launch default. Its roles are near-black canvas, charcoal surfaces, royal purple for selected surfaces and primary actions, and electric cyan for focus and active indicators. Moonlight Silver uses a silver canvas, near-white surfaces, charcoal text and restrained signal red. Use Inter and the recorded vector icon and gradient W treatments. Follow the specific sidebar indicator decision where applicable.
+- **Identity and hierarchy.** Keep the local-first, single-user Windows workspace easy to orient in. Present the active scope, the user's task and the next permitted action. Use the approved toolbar, Resources grouping and page-specific context restoration. Home has a welcome panel and fixed-height, independently scrolling cards.
+- **Color and type.** Royal Amethyst is the first-launch default. Its roles are near-black canvas, charcoal surfaces, royal purple for selected surfaces and primary actions, and electric cyan for focus and active indicators. Moonlight Silver uses a silver canvas, near-white surfaces, charcoal text and restrained signal red. Inter and the monochrome SVG mark and icons are shared across palette presets.
 - **Components and motion.** Reuse the closest existing implementation and semantic role. Review semantic and visual states under both palettes. Honor the Windows animation setting and retain critical status when motion is disabled. Keep focus visible, core actions keyboard accessible, status understandable without color, and text and layout usable at supported settings.
 - **Current and target references.** The Rust checkpoint implements palette, font, mark and controls in [theme.rs](apps/wayfinder/desktop/src/theme.rs), [main.rs](apps/wayfinder/desktop/src/main.rs) and [brand.rs](apps/wayfinder/desktop/src/brand.rs). Use the [desktop guidelines](docs/design/UI-UX-GUIDELINES.md) and [component inventory](docs/design/COMPONENT-INVENTORY.md) for current implementation and [the architecture](ARCHITECTURE.md) for the V1 target. Follow [the UI/UX procedure](docs/engineering/DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification) for rendered and interaction verification.
 - **Visual references and open decisions.** Use the signed design sections below and the matching incumbent render where available. Home-only ambience and explicit text/status cues are approved guardrails. An independent visual reference board, universal numeric type/spacing scale, distinct contrast-theme implementation and cross-platform visual variants need their own evidence and decision. Current implementation details and external design examples inform review.
@@ -176,8 +176,8 @@ When workspace memory is enabled, eligible observations produced by supported wo
 
 - Royal Amethyst is the first-launch default. Use a near-black canvas, charcoal surfaces, royal purple for selected surfaces and primary actions, and electric cyan for focus and active indicators.
 - Moonlight Silver uses a softened silver canvas, near-white surfaces, charcoal text, and restrained signal red for selected and important states.
-- The toolbar sun and moon controls update the entire Rust interface. Wayfinder remembers the selected palette across launches and honors the Windows animation preference.
-- Use Inter, consistent vector icons, and the gradient W across both palettes. Keep card height content-driven and reserve ambient decoration for the Home canvas.
+- Settings → General → Appearance offers 30 additional palettes adapted from popular VS Code themes. The toolbar sun and moon controls restore the saved light and dark choices independently. Wayfinder remembers the active palette across launches and honors the Windows animation preference.
+- Use Inter and the monochrome SVG set across palettes. Keep Home cards at a fixed height within each responsive layout and use the contour artwork inside the welcome panel.
 
 ### Global shell and sidebar
 
@@ -193,9 +193,9 @@ The working navigation structure discussed is:
 
 Notes:
 - Do not expose a normal Memory page; Memory is a background system capability (see [Architecture baseline](#architecture-baseline)).
-- Sidebar collapse/expand state should be remembered. In collapsed mode, retain icons.
-- Only the active sidebar group should be expanded.
-- Active item: sharp rectangular selected state, fine separators and restrained acid-green indicator.
+- Save the sidebar's expanded width and open state. Put the collapse and expand control in the toolbar and use the divider for mouse and keyboard resizing.
+- Group Agents, Skills and Tools under Resources. Open the group inline on the expanded rail and in a flyout on the compact rail.
+- Use the active theme's selection fill, outline and icon emphasis on the current destination.
 - Widget/Robot/Companion navigation group was discussed as a possibility, but is **not confirmed as a separate approved sidebar group**. Current Home placeholders are sufficient until Stage 2.
 
 ### Cross-page consistency
@@ -273,13 +273,13 @@ These apply to every page and execution path. They are not optional UI preferenc
 
 **Status** Direction recorded. Full design audit open.
 
-The current Rust Home slice opens on the dashboard and remembers the sidebar state across launches. Use the sidebar edge handle to collapse or expand it. Agents starts collapsed. Card widths adapt to the viewport, and card heights follow their previews. Operational cards accept a dashboard snapshot, preview up to four named items, and show all supplied details when expanded. Sidebar width, card hover, and card transitions use brief motion when Windows animations are enabled. Dashboard expansion, local session search, and the chat overlay work within Home. Live data and destination navigation are separate integration steps.
+The current Rust Home slice opens on the dashboard with a welcome panel and active-workspace action. It remembers the sidebar size and open state. Card widths adapt to the viewport. Operational cards show the selected workspace's recorded items in a fixed-height, independently scrollable preview. Headings open the full card and item rows open the full card at that item's details. View history opens Recent Activity within Home. The composer and draft stay available while browsing or expanding cards. Home and Activity refresh saved workspace data while visible. Scheduled execution and routing to dedicated task pages remain separate integration steps.
 
 ### Purpose
 
 Home is the main task dashboard and entry point for chat, global search/discovery and task initiation. It is not intended to be only a blank chat screen. It should connect the user to Workspaces, Activity, Artifacts, Automations, Agents, Skills and other management pages without duplicating their full management interfaces.
 
-On launch, the existing window shows the Wayfinder landing screen for about two seconds, then opens Home. The toolbar grid icon opens the workspace picker. An empty picker shows **No workspace available** and **Create a new +**. Selecting a workspace returns to Home. **Connections** sits alongside **General settings** inside Settings. Clicking unused sidebar space or its divider toggles the sidebar.
+On launch, the app shows its landing screen for about two seconds. **Continue to Home** opens Home immediately. Use the Workspaces button or the welcome panel's **Choose workspace** action to open the picker. An empty picker offers **Create workspace**. Selecting a workspace opens Home. **Connections** sits alongside **General** in Settings.
 
 New chats/tasks use the explicitly active workspace. Existing tasks remain in their original workspace when the active workspace changes.
 
@@ -300,12 +300,10 @@ The six operational cards should receive more width; Widget and Robot are compac
 
 ### Card behavior
 
-- Cards are interactive previews, not passive counts.
-- Running Tasks includes task names, current stage/status and progress only when measurable; clicking navigates to the relevant Activity context.
-- Clicking a card expands it to occupy the dashboard content area. Other cards temporarily disappear. This is an in-page expanded state, not a popup/modal.
-- Expanded content can have its own scrollbar.
-- Back/close restores the original dashboard state, preserving context.
-- Clicking an item/task opens its corresponding full section while preserving the Home state where practical.
+- Keep each card's resting size stable as records arrive. Give the preview a bounded scroll area and allow users to read it from the dashboard.
+- Show task names and status in Running Tasks. Include numerical progress when supplied by the runtime and stage details when present.
+- Use the card heading to expand the section in place. Opening a preview row reveals its item in the expanded section.
+- Keep expanded details independently scrollable and keep the composer available. Return to the dashboard with its feed position, scope and draft preserved.
 
 ### Home header and search
 

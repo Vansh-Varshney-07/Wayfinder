@@ -3,6 +3,7 @@
 mod activity;
 mod brand;
 mod home;
+mod icons;
 mod native;
 mod pages;
 mod theme;
@@ -12,12 +13,14 @@ mod workspaces;
 
 use std::time::{Duration, Instant};
 
+use icons::Icon;
 use theme::{Theme, palette};
 
+#[cfg(test)]
+use eframe::egui::Shape;
 use eframe::egui::{
-    self, Align, Align2, Button, Color32, ColorImage, CornerRadius, FontData, FontFamily, FontId,
-    Frame, Layout, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, TextureHandle, Ui,
-    Vec2, pos2, vec2,
+    self, Align, Align2, Button, Color32, FontData, FontFamily, FontId, Frame, Layout, Margin,
+    Pos2, Rect, Response, RichText, Sense, Stroke, Ui, pos2, vec2,
 };
 
 fn main() -> eframe::Result {
@@ -66,6 +69,7 @@ fn bold(size: f32) -> FontId {
 }
 
 fn configure_ui(ctx: &egui::Context) {
+    icons::install(ctx);
     let mut fonts = egui::FontDefinitions::default();
     fonts.font_data.insert(
         "Inter".into(),
@@ -94,14 +98,34 @@ fn configure_ui(ctx: &egui::Context) {
     ctx.all_styles_mut(|style| {
         style.spacing.button_padding = vec2(9.0, 4.0);
         style.animation_time = animation_time;
+        if animation_time == 0.0 {
+            style.scroll_animation = egui::style::ScrollAnimation::none();
+        }
     });
 }
 
+const SIDEBAR_COMPACT: f32 = 64.0;
+const SIDEBAR_MIN: f32 = 176.0;
+const SIDEBAR_DEFAULT: f32 = 218.0;
+const SIDEBAR_MAX: f32 = 336.0;
+const RESOURCE_PAGES: [&str; 3] = ["Agents", "Skills", "Tools"];
+
+struct SidebarDrag {
+    offset: f32,
+    width: f32,
+    was_open: bool,
+}
+
 struct Shell {
-    logo: TextureHandle,
-    agents_open: bool,
+    resources_open: bool,
     sidebar_open: bool,
+    sidebar_width: f32,
+    sidebar_drawn: f32,
+    sidebar_drag: Option<SidebarDrag>,
+    sidebar_transition: Option<(f64, f32)>,
     theme: Theme,
+    light_theme: Theme,
+    dark_theme: Theme,
     theme_changed_at: Option<f64>,
     profile_name: String,
     workspaces: workspaces::Workspaces,
@@ -118,21 +142,45 @@ impl Shell {
         configure_ui(&cc.egui_ctx);
         let preference = cc.storage.and_then(|storage| storage.get_string("theme"));
         let theme = Theme::from_preference(preference.as_deref());
+        let read_theme = |key| {
+            let value = cc.storage.and_then(|storage| storage.get_string(key));
+            value.map(|id| Theme::from_preference(Some(&id)))
+        };
+        let light_theme = if theme.is_light() {
+            theme
+        } else {
+            read_theme("light_theme")
+                .filter(|mode| mode.is_light())
+                .unwrap_or(Theme::Moonlight)
+        };
+        let dark_theme = if theme.is_light() {
+            read_theme("dark_theme")
+                .filter(|mode| !mode.is_light())
+                .unwrap_or_default()
+        } else {
+            theme
+        };
         theme.apply(&cc.egui_ctx);
-        let logo = cc.egui_ctx.load_texture(
-            "Wayfinder W mark",
-            ColorImage::from_rgba_unmultiplied([128, 128], &brand::logo(128)),
-            egui::TextureOptions::LINEAR,
-        );
         Self {
-            logo,
-            agents_open: false,
+            resources_open: false,
             sidebar_open: cc
                 .storage
                 .and_then(|storage| storage.get_string("sidebar_open"))
                 .as_deref()
                 != Some("false"),
+            sidebar_width: cc
+                .storage
+                .and_then(|storage| storage.get_string("sidebar_width"))
+                .and_then(|value| value.parse::<f32>().ok())
+                .filter(|width| width.is_finite())
+                .unwrap_or(SIDEBAR_DEFAULT)
+                .clamp(SIDEBAR_MIN, SIDEBAR_MAX),
+            sidebar_drawn: SIDEBAR_DEFAULT,
+            sidebar_drag: None,
+            sidebar_transition: None,
             theme,
+            light_theme,
+            dark_theme,
             theme_changed_at: None,
             profile_name: cc
                 .storage
@@ -150,94 +198,173 @@ impl Shell {
         }
     }
 
+    fn toggle_sidebar(&mut self, ctx: &egui::Context) {
+        self.sidebar_open = !self.sidebar_open;
+        self.sidebar_transition = Some((ctx.input(|input| input.time), self.sidebar_drawn));
+        ctx.request_repaint();
+    }
+
+    fn resize_sidebar(&mut self, ctx: &egui::Context, divider: egui::Id, max_width: f32) {
+        // Read the divider's previous hit target before laying out this frame.
+        let Some(grip) = ctx.read_response(divider) else {
+            return;
+        };
+        let key = |key| ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, key));
+        if grip.double_clicked() {
+            self.sidebar_open = true;
+            self.sidebar_width = SIDEBAR_DEFAULT;
+            self.sidebar_transition = None;
+        } else if self.sidebar_drag.is_some() && key(egui::Key::Escape) {
+            if let Some(drag) = self.sidebar_drag.take() {
+                self.sidebar_open = drag.was_open;
+                self.sidebar_width = drag.width;
+                ctx.stop_dragging();
+            }
+        } else if grip.dragged() || grip.drag_stopped() {
+            if let Some(pointer) = grip
+                .interact_pointer_pos()
+                .or_else(|| ctx.pointer_latest_pos())
+            {
+                let drag = self.sidebar_drag.get_or_insert_with(|| SidebarDrag {
+                    offset: self.sidebar_drawn
+                        - ctx.input(|input| {
+                            input
+                                .pointer
+                                .press_origin()
+                                .map_or(pointer.x, |origin| origin.x)
+                        }),
+                    width: self.sidebar_width,
+                    was_open: self.sidebar_open,
+                });
+                let desired = pointer.x + drag.offset;
+                self.sidebar_open = desired >= (SIDEBAR_COMPACT + SIDEBAR_MIN) / 2.0;
+                if self.sidebar_open {
+                    self.sidebar_width = desired.clamp(SIDEBAR_MIN, max_width);
+                } else {
+                    self.sidebar_width = drag.width;
+                }
+                self.sidebar_transition = None;
+            }
+            if grip.drag_stopped() {
+                self.sidebar_drag = None;
+            }
+        }
+        if grip.has_focus() {
+            let width = self.sidebar_width.min(max_width);
+            let next = if key(egui::Key::Home) {
+                (false, self.sidebar_width)
+            } else if key(egui::Key::End) {
+                (true, max_width)
+            } else if key(egui::Key::ArrowLeft) && self.sidebar_open {
+                if width <= SIDEBAR_MIN {
+                    (false, self.sidebar_width)
+                } else {
+                    (true, (width - 12.0).max(SIDEBAR_MIN))
+                }
+            } else if key(egui::Key::ArrowRight) {
+                if self.sidebar_open {
+                    (true, (width + 12.0).min(max_width))
+                } else {
+                    (true, self.sidebar_width)
+                }
+            } else {
+                return;
+            };
+            self.sidebar_open = next.0;
+            self.sidebar_width = next.1;
+            self.sidebar_transition = None;
+        }
+    }
+
     fn sidebar(&mut self, ctx: &egui::Context) {
         let p = palette(ctx);
-        let expanded_width = (ctx.content_rect().width() * 0.19).clamp(188.0, 236.0);
-        let expansion = ctx.animate_bool_with_easing(
-            egui::Id::new("sidebar width"),
-            self.sidebar_open,
-            egui::emath::easing::quadratic_out,
-        );
-        let width = egui::lerp(58.0..=expanded_width, expansion);
-        let show_labels = self.sidebar_open && expansion >= 0.91;
+        let max_width = (ctx.content_rect().width() - 440.0).clamp(SIDEBAR_MIN, SIDEBAR_MAX);
+        let divider = egui::Id::new("sidebar divider");
+        self.resize_sidebar(ctx, divider, max_width);
+        let target = if self.sidebar_open {
+            self.sidebar_width.min(max_width)
+        } else {
+            SIDEBAR_COMPACT
+        };
+        let width = match self.sidebar_transition {
+            Some((time, from)) if ctx.style().animation_time > 0.0 => {
+                let elapsed = ((ctx.input(|input| input.time) - time) / 0.2) as f32;
+                if elapsed < 1.0 {
+                    ctx.request_repaint();
+                    egui::lerp(
+                        from..=target,
+                        egui::emath::easing::quadratic_out(elapsed.max(0.0)),
+                    )
+                } else {
+                    self.sidebar_transition = None;
+                    target
+                }
+            }
+            _ => target,
+        };
+        self.sidebar_drawn = width;
+        let edge_x = ctx.available_rect().left() + width - 1.0;
+        let label_opacity = if self.sidebar_drag.is_some() {
+            if self.sidebar_open { 1.0 } else { 0.0 }
+        } else {
+            ctx.animate_bool_with_time(
+                egui::Id::new("sidebar labels"),
+                self.sidebar_open,
+                if ctx.style().animation_time > 0.0 {
+                    0.13
+                } else {
+                    0.0
+                },
+            )
+        };
         egui::SidePanel::left("navigation")
             .resizable(false)
             .show_separator_line(false)
             .exact_width(width)
-            .frame(Frame::new().fill(p.sidebar).inner_margin(Margin {
-                left: 8,
-                right: 14,
-                top: 8,
-                bottom: 8,
-            }))
+            .frame(
+                Frame::new()
+                    .fill(p.sidebar)
+                    .inner_margin(Margin::symmetric(10, 8)),
+            )
             .show(ctx, |ui| {
-                let edge = ui.max_rect().right_center() + vec2(7.0, 0.0);
-                let grip_rect = Rect::from_center_size(edge, vec2(14.0, 52.0));
-                let label = if self.sidebar_open {
-                    "Collapse sidebar"
-                } else {
-                    "Expand sidebar"
-                };
+                let grip_rect = Rect::from_min_max(
+                    pos2(edge_x - 7.0, ui.max_rect().top()),
+                    pos2(edge_x + 1.0, ui.max_rect().bottom()),
+                );
                 let grip = ui
-                    .interact(
-                        grip_rect,
-                        ui.id().with("sidebar edge"),
-                        Sense::click_and_drag(),
-                    )
+                    .interact(grip_rect, divider, Sense::click_and_drag())
                     .on_hover_cursor(egui::CursorIcon::ResizeHorizontal)
-                    .on_hover_text(label);
+                    .on_hover_text(
+                        "Resize sidebar · Left/Right · Home/End · Double-click to reset",
+                    );
                 grip.widget_info(|| {
-                    egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label)
+                    egui::WidgetInfo::slider(true, f64::from(width), "Resize sidebar")
                 });
-                if grip.clicked() {
-                    self.sidebar_open = !self.sidebar_open;
-                    ctx.request_repaint();
-                } else if grip.dragged()
-                    && let Some(origin) = ui.input(|input| input.pointer.press_origin())
-                    && let Some(pointer) = grip.interact_pointer_pos()
-                {
-                    let distance = pointer.x - origin.x;
-                    if distance.abs() >= 16.0 {
-                        let open = distance > 0.0;
-                        if self.sidebar_open != open {
-                            self.sidebar_open = open;
-                            ctx.request_repaint();
-                        }
-                    }
+                if grip.has_focus() {
+                    ctx.memory_mut(|memory| {
+                        memory.set_focus_lock_filter(
+                            divider,
+                            egui::EventFilter {
+                                horizontal_arrows: true,
+                                ..Default::default()
+                            },
+                        )
+                    });
                 }
                 ui.painter().vline(
-                    grip_rect.right() - 1.0,
-                    ui.max_rect().y_range(),
+                    edge_x,
+                    ui.max_rect().y_range().expand(8.0),
                     Stroke::new(1.0_f32, p.border),
                 );
-                ui.painter().rect_filled(
-                    grip_rect,
-                    5,
-                    if grip.hovered() || grip.dragged() {
-                        p.hover
-                    } else {
-                        p.sidebar
-                    },
-                );
-                ui.painter().rect_stroke(
-                    grip_rect,
-                    5,
-                    Stroke::new(1.0_f32, p.border),
-                    egui::StrokeKind::Inside,
-                );
-                let direction = if self.sidebar_open { -1.0 } else { 1.0 };
-                ui.painter().add(Shape::line(
-                    vec![
-                        edge + vec2(-direction * 2.0, -4.0),
-                        edge + vec2(direction * 2.0, 0.0),
-                        edge + vec2(-direction * 2.0, 4.0),
-                    ],
-                    Stroke::new(1.5_f32, p.muted),
-                ));
-                ui_parts::focus_ring(ui, &grip, 5);
-
+                if grip.hovered() || grip.dragged() || grip.has_focus() {
+                    ui.painter().vline(
+                        edge_x - 2.0,
+                        ui.max_rect().y_range(),
+                        Stroke::new(2.0_f32, p.accent),
+                    );
+                }
                 let (rect, brand) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 54.0), Sense::click());
+                    ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
                 brand.widget_info(|| {
                     egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Wayfinder home")
                 });
@@ -248,93 +375,139 @@ impl Shell {
                 if brand.clicked() {
                     self.current = "Home";
                 }
-                let logo_center = rect.left_center() + vec2(21.0, 0.0);
-                ui.painter().image(
-                    self.logo.id(),
-                    Rect::from_center_size(logo_center, vec2(32.0, 32.0)),
-                    Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)),
-                    Color32::WHITE,
+                let logo = rect.left_center() + vec2(22.0, 0.0);
+                icons::paint(ui.painter(), Icon::Mark, logo, 29.0, p.accent_ink);
+                paint_rail_label(
+                    ui,
+                    rect,
+                    logo + vec2(24.0, 0.0),
+                    "Wayfinder",
+                    bold(17.0),
+                    label_opacity,
+                    p.text,
                 );
-                if show_labels {
-                    ui.painter().text(
-                        logo_center + vec2(26.0, 0.0),
-                        Align2::LEFT_CENTER,
-                        "Wayfinder",
-                        bold(20.0),
-                        p.text,
-                    );
-                }
 
-                let compact = ui.available_height() < 500.0;
-                let row = if compact { 34.0 } else { 38.0 };
-                let child = if compact { 27.0 } else { 32.0 };
-                ui.add_space(if compact { 4.0 } else { 10.0 });
+                let row = if ui.available_height() < 500.0 {
+                    34.0
+                } else {
+                    39.0
+                };
+                ui.add_space(8.0);
                 for label in ["Home", "Activity", "Artifacts", "Automations"] {
-                    if nav(ui, label, self.current == label, show_labels, false, row).clicked() {
+                    if nav(ui, label, self.current == label, label_opacity, false, row).clicked() {
                         self.current = label;
                     }
                 }
-                ui.add_space(if compact { 2.0 } else { 6.0 });
+                ui.add_space(4.0);
                 ui.separator();
-                ui.add_space(2.0);
-                let agent_section = matches!(self.current, "Agents" | "Skills" | "Tools");
-                let agents = nav(
+                let in_resources = RESOURCE_PAGES.contains(&self.current);
+                let resources = nav(
                     ui,
-                    "Agents",
-                    agent_section && !self.agents_open,
-                    show_labels,
+                    "Resources",
+                    in_resources && !self.resources_open,
+                    label_opacity,
                     false,
                     row,
-                );
-                if show_labels {
-                    chevron(
-                        ui,
-                        agents.rect.right_center() - vec2(15.0, 0.0),
-                        self.agents_open,
-                        p.muted,
-                    );
-                }
-                if agents.clicked() {
-                    if self.sidebar_open {
-                        self.agents_open = !self.agents_open;
-                    } else {
-                        self.sidebar_open = true;
-                        self.agents_open = true;
+                )
+                .on_hover_text("Resources");
+                if self.sidebar_open {
+                    egui::Popup::close_id(ctx, egui::Popup::default_response_id(&resources));
+                    if resources.clicked() {
+                        self.resources_open = !self.resources_open;
                         ctx.request_repaint();
                     }
-                }
-                if show_labels && self.agents_open {
-                    for label in ["Agents", "Skills", "Tools"] {
-                        if nav(ui, label, self.current == label, true, true, child).clicked() {
-                            self.current = label;
+                    let open = self.resources_open;
+                    let fraction = ctx.animate_bool_with_time(
+                        resources.id.with("inline resources"),
+                        open,
+                        if ctx.style().animation_time > 0.0 {
+                            0.155
+                        } else {
+                            0.0
+                        },
+                    );
+                    if label_opacity > 0.0 {
+                        let center = resources.rect.right_center() - vec2(14.0, 0.0);
+                        let icon = if open { Icon::Down } else { Icon::Next };
+                        icons::paint(
+                            ui.painter(),
+                            icon,
+                            center,
+                            15.0,
+                            p.muted.gamma_multiply(label_opacity),
+                        );
+                    }
+                    if fraction > 0.0 {
+                        let child_row = row - 5.0;
+                        let (area, _) = ui.allocate_exact_size(
+                            vec2(ui.available_width(), fraction * 3.0 * (child_row + 2.0)),
+                            Sense::hover(),
+                        );
+                        let mut group = ui.new_child(
+                            egui::UiBuilder::new()
+                                .id_salt("inline resources")
+                                .max_rect(area)
+                                .layout(Layout::top_down(Align::Min)),
+                        );
+                        group.set_clip_rect(area.intersect(ui.clip_rect()));
+                        group.spacing_mut().item_spacing.y = 2.0;
+                        group.multiply_opacity(fraction);
+                        if !open {
+                            group.disable();
+                        }
+                        for label in RESOURCE_PAGES {
+                            if nav(
+                                &mut group,
+                                label,
+                                self.current == label,
+                                label_opacity,
+                                true,
+                                child_row,
+                            )
+                            .clicked()
+                            {
+                                self.current = label;
+                            }
                         }
                     }
+                } else {
+                    let popup_id = egui::Popup::default_response_id(&resources);
+                    let was_open = egui::Popup::is_id_open(ctx, popup_id);
+                    let escape = ui.input(|input| input.key_pressed(egui::Key::Escape));
+                    let popup = egui::Popup::menu(&resources)
+                        .align(egui::RectAlign::RIGHT_START)
+                        .gap(5.0)
+                        .frame(ui_parts::surface(ctx).inner_margin(9).shadow(p.shadow))
+                        .show(|ui| {
+                            ui.set_width(156.0);
+                            ui_parts::section_heading(ui, "Resources");
+                            for (index, label) in RESOURCE_PAGES.into_iter().enumerate() {
+                                let item = nav(ui, label, self.current == label, 1.0, false, 34.0);
+                                if index == 0 && !was_open {
+                                    item.request_focus();
+                                }
+                                if item.clicked() {
+                                    self.current = label;
+                                    self.resources_open = true;
+                                    ui.close();
+                                    resources.request_focus();
+                                }
+                            }
+                        });
+                    ui_parts::animate_popup(
+                        &resources,
+                        popup.as_ref().map(|menu| &menu.response),
+                        vec2(-4.0, 0.0),
+                    );
+                    if was_open && escape {
+                        resources.request_focus();
+                    }
                 }
-                let bottom_controls = 2.0 * (row + ui.spacing().item_spacing.y);
-                let blank = Rect::from_min_max(
-                    ui.cursor().min,
-                    pos2(
-                        ui.max_rect().right(),
-                        ui.max_rect().bottom() - bottom_controls,
-                    ),
-                );
-                if blank.is_positive()
-                    && ui
-                        .interact(
-                            blank,
-                            ui.id().with("sidebar background"),
-                            Sense::click().difference(Sense::focusable_noninteractive()),
-                        )
-                        .on_hover_cursor(egui::CursorIcon::PointingHand)
-                        .on_hover_text(label)
-                        .clicked()
-                {
-                    self.sidebar_open = !self.sidebar_open;
-                    ctx.request_repaint();
-                }
+
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     for label in ["Settings", "Security"] {
-                        if nav(ui, label, self.current == label, show_labels, false, row).clicked()
+                        if nav(ui, label, self.current == label, label_opacity, false, row)
+                            .clicked()
                         {
                             self.current = label;
                         }
@@ -350,8 +523,8 @@ impl Shell {
             .show_separator_line(true)
             .frame(
                 Frame::new()
-                    .fill(p.sidebar)
-                    .inner_margin(Margin::symmetric(24, 9)),
+                    .fill(p.canvas)
+                    .inner_margin(Margin::symmetric(16, 8)),
             )
             .show(ctx, |ui| {
                 let height = 36.0;
@@ -371,9 +544,11 @@ impl Shell {
                             "Profile",
                         )
                     });
-                    profile_icon(
-                        ui,
+                    icons::paint(
+                        ui.painter(),
+                        Icon::User,
                         profile.rect.center(),
+                        19.0,
                         if viewing_profile {
                             p.accent_ink
                         } else {
@@ -391,30 +566,70 @@ impl Shell {
                         || "Workspaces".to_owned(),
                         |name| format!("Workspaces · Active: {name}"),
                     );
-                    let workspace_width = 129.0;
+                    let workspace_text = active.unwrap_or("Workspaces").to_owned();
+                    let workspace_width = if ui.available_width() < 570.0 {
+                        127.0
+                    } else {
+                        146.0
+                    };
+                    let (_, rect) = ui.allocate_space(vec2(workspace_width, height));
                     let workspace = ui
-                        .add_sized([workspace_width, height], Button::new("").corner_radius(9))
+                        .interact(rect, egui::Id::new("workspace picker"), Sense::click())
                         .on_hover_text(tooltip.clone());
+                    self.workspaces.popup(&workspace);
+                    let open =
+                        egui::Popup::is_id_open(ctx, egui::Popup::default_response_id(&workspace));
+                    ui.painter().rect(
+                        rect,
+                        7,
+                        if open {
+                            p.selected
+                        } else if workspace.hovered() {
+                            p.hover
+                        } else {
+                            p.surface
+                        },
+                        Stroke::new(1.0_f32, if open { p.accent } else { p.border }),
+                        egui::StrokeKind::Inside,
+                    );
                     workspace.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, &tooltip)
+                        egui::WidgetInfo::selected(egui::WidgetType::Button, true, open, &tooltip)
                     });
                     let workspace_left = workspace.rect.left_center();
-                    workspace_icon(ui, workspace_left + vec2(16.0, 0.0), p.muted);
-                    ui.painter().text(
-                        workspace_left + vec2(30.0, 0.0),
-                        Align2::LEFT_CENTER,
-                        "Workspaces",
-                        bold(13.0),
+                    icons::paint(
+                        ui.painter(),
+                        Icon::Layers,
+                        workspace_left + vec2(15.0, 0.0),
+                        17.0,
+                        p.muted,
+                    );
+                    let title = ui_parts::ellipsized(
+                        ui,
+                        &workspace_text,
+                        bold(12.5),
+                        p.text,
+                        workspace_width - 53.0,
+                    );
+                    ui.painter().galley(
+                        workspace_left + vec2(27.0, -0.5 * title.size().y),
+                        title,
                         p.text,
                     );
-                    chevron(
-                        ui,
-                        workspace.rect.right_center() - vec2(12.0, 0.0),
-                        true,
+                    let turn = ctx.animate_bool_with_time(
+                        workspace.id.with("picker caret"),
+                        open,
+                        ui.style().animation_time,
+                    );
+                    let caret = workspace.rect.right_center() - vec2(11.0, 0.0);
+                    icons::paint_rotated(
+                        ui.painter(),
+                        Icon::Down,
+                        caret,
+                        14.0,
+                        turn * std::f32::consts::PI,
                         p.muted,
                     );
                     ui_parts::focus_ring(ui, &workspace, 9);
-                    self.workspaces.popup(&workspace);
                     ui.add_space(7.0);
 
                     Frame::new()
@@ -425,7 +640,12 @@ impl Shell {
                         .show(ui, |ui| {
                             ui.spacing_mut().item_spacing.x = 1.0;
                             for mode in [Theme::Amethyst, Theme::Moonlight] {
-                                let active = self.theme == mode;
+                                let preferred = if mode.is_light() {
+                                    self.light_theme
+                                } else {
+                                    self.dark_theme
+                                };
+                                let active = self.theme.is_light() == mode.is_light();
                                 let (_, rect) = ui.allocate_space(vec2(30.0, 28.0));
                                 let button = ui
                                     .interact(
@@ -433,7 +653,7 @@ impl Shell {
                                         egui::Id::new(("theme choice", mode.preference())),
                                         Sense::click(),
                                     )
-                                    .on_hover_text(mode.label());
+                                    .on_hover_text(preferred.label());
                                 let fill = if active {
                                     p.selected
                                 } else if button.hovered() {
@@ -455,40 +675,89 @@ impl Shell {
                                         egui::WidgetType::Button,
                                         true,
                                         active,
-                                        mode.label(),
+                                        preferred.label(),
                                     )
                                 });
-                                theme_icon(
-                                    ui,
+                                icons::paint(
+                                    ui.painter(),
+                                    if mode.is_light() {
+                                        Icon::Sun
+                                    } else {
+                                        Icon::Moon
+                                    },
                                     button.rect.center() - vec2(0.0, 1.0),
-                                    mode,
+                                    18.0,
                                     if active { p.accent_ink } else { p.muted },
-                                    fill,
                                 );
-                                if button.clicked() && !active {
-                                    self.theme = mode;
-                                    self.theme_changed_at = Some(ui.input(|input| input.time));
-                                    ctx.request_repaint();
+                                if button.clicked() {
+                                    self.select_theme(ctx, preferred);
                                 }
                             }
                         });
-                    if self.current == "Home" {
-                        ui.add_space(8.0);
-                        if ui.available_width() > 0.0 {
-                            let home = self
-                                .workspaces
-                                .active_home()
-                                .map_or(&mut self.home, |(_, home, _)| home);
-                            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                                home.search_input(ui, 298.0_f32.min(ui.available_width()));
-                            });
+                    ui.add_space(7.0);
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        let label = if self.sidebar_open {
+                            "Collapse sidebar"
+                        } else {
+                            "Expand sidebar"
+                        };
+                        let (_, toggle_rect) = ui.allocate_space(vec2(32.0, height));
+                        let toggle = ui
+                            .interact(toggle_rect, egui::Id::new("sidebar toggle"), Sense::click())
+                            .on_hover_text(label);
+                        toggle.widget_info(|| {
+                            egui::WidgetInfo::selected(
+                                egui::WidgetType::Button,
+                                true,
+                                self.sidebar_open,
+                                label,
+                            )
+                        });
+                        ui.painter().rect(
+                            toggle_rect,
+                            7,
+                            if toggle.hovered() { p.hover } else { p.surface },
+                            Stroke::new(1.0_f32, p.border),
+                            egui::StrokeKind::Inside,
+                        );
+                        icons::paint(
+                            ui.painter(),
+                            if self.sidebar_open {
+                                Icon::PanelClose
+                            } else {
+                                Icon::PanelOpen
+                            },
+                            toggle_rect.center(),
+                            21.0,
+                            p.text,
+                        );
+                        ui_parts::focus_ring(ui, &toggle, 7);
+                        if toggle.clicked() {
+                            self.toggle_sidebar(ctx);
                         }
-                    }
+                        if ui.available_width() > 0.0 {
+                            if self.current == "Home" {
+                                let home = self
+                                    .workspaces
+                                    .active_home()
+                                    .map_or(&mut self.home, |(_, home, _)| home);
+                                home.search_input(ui, 298.0_f32.min(ui.available_width()));
+                            } else if ui.available_width() > 28.0 {
+                                ui.add(icons::image(ctx, Icon::page(self.current), 17.0, p.muted));
+                                ui.add(
+                                    egui::Label::new(
+                                        RichText::new(self.current).size(13.0).color(p.muted),
+                                    )
+                                    .truncate(),
+                                );
+                            }
+                        }
+                    });
                 });
             });
     }
 
-    fn landing(&self, ctx: &egui::Context) {
+    fn landing(&self, ctx: &egui::Context) -> bool {
         let p = palette(ctx);
         egui::CentralPanel::default()
             .frame(Frame::new().fill(p.canvas))
@@ -496,11 +765,12 @@ impl Shell {
                 let center = ui.max_rect().center();
                 let painter = ui.painter();
                 painter.circle_filled(center - vec2(0.0, 18.0), 65.0, p.control);
-                painter.image(
-                    self.logo.id(),
-                    Rect::from_center_size(center - vec2(0.0, 18.0), vec2(86.0, 86.0)),
-                    Rect::from_min_max(Pos2::ZERO, pos2(1.0, 1.0)),
-                    Color32::WHITE,
+                icons::paint(
+                    painter,
+                    Icon::Mark,
+                    center - vec2(0.0, 18.0),
+                    84.0,
+                    p.accent_ink,
                 );
                 painter.text(
                     center + vec2(0.0, 77.0),
@@ -516,21 +786,40 @@ impl Shell {
                     FontId::proportional(14.0),
                     p.muted,
                 );
-            });
+                ui.scope_builder(
+                    egui::UiBuilder::new().max_rect(Rect::from_center_size(
+                        center + vec2(0.0, 150.0),
+                        vec2(166.0, 34.0),
+                    )),
+                    |ui| {
+                        let open = ui.add(ui_parts::icon_action(
+                            ui,
+                            "Continue to Home",
+                            Icon::Arrow,
+                            true,
+                        ));
+                        ui_parts::focus_ring(ui, &open, 7);
+                        open.clicked()
+                    },
+                )
+                .inner
+            })
+            .inner
     }
 
     fn settings(&mut self, ui: &mut Ui) {
-        ui_parts::page_heading(ui, "Settings", "This Wayfinder installation");
+        ui_parts::page_heading(
+            ui,
+            "Settings",
+            "Preferences for this Wayfinder installation.",
+        );
         ui.horizontal_wrapped(|ui| {
-            ui_parts::choice(
-                ui,
-                &mut self.connections_settings,
-                false,
-                "General settings",
-            );
-            ui_parts::choice(ui, &mut self.connections_settings, true, "Connections");
+            ui_parts::tab(ui, &mut self.connections_settings, false, "General");
+            ui_parts::tab(ui, &mut self.connections_settings, true, "Connections");
         });
-        ui.add_space(ui_parts::SECTION_GAP);
+        ui.separator();
+        ui.add_space(ui_parts::SECTION_GAP - 5.0);
+        ui_parts::reveal(ui, "settings section", self.connections_settings);
         if self.connections_settings {
             if let Some(destination) = pages::sections(ui, "Connections", &self.workspaces) {
                 self.current = destination;
@@ -544,31 +833,74 @@ impl Shell {
                     ui_parts::section_heading(ui, "Appearance");
                     ui_parts::supporting_text(
                         ui,
-                        "Choose the color theme for all Wayfinder pages.",
+                        format!("Current theme · {}", self.theme.label()),
                     );
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        for mode in [Theme::Amethyst, Theme::Moonlight] {
-                            if ui_parts::choice(ui, &mut self.theme, mode, mode.label()).changed() {
-                                self.theme_changed_at = Some(ui.input(|input| input.time));
-                                ui.ctx().request_repaint();
-                            }
-                        }
-                    });
+                    for (light, label) in [(false, "Dark themes"), (true, "Light themes")] {
+                        ui.add_space(8.0);
+                        let picker = egui::ComboBox::new(label, label)
+                            .selected_text(
+                                if light {
+                                    self.light_theme
+                                } else {
+                                    self.dark_theme
+                                }
+                                .label(),
+                            )
+                            .width(210.0_f32.min(ui.available_width() * 0.64))
+                            .height(240.0)
+                            .show_ui(ui, |ui| {
+                                for mode in Theme::all().filter(|mode| mode.is_light() == light) {
+                                    ui.horizontal(|ui| {
+                                        let (_, swatches) = ui.allocate_space(vec2(36.0, 17.0));
+                                        for (index, color) in
+                                            mode.swatches().into_iter().enumerate()
+                                        {
+                                            let dot = swatches.left_center()
+                                                + vec2(6.0 + index as f32 * 12.0, 0.0);
+                                            ui.painter().circle_filled(dot, 4.5, color);
+                                            ui.painter().circle_stroke(
+                                                dot,
+                                                4.5,
+                                                Stroke::new(1.0_f32, palette(ui.ctx()).border),
+                                            );
+                                        }
+                                        let choice =
+                                            ui.selectable_label(self.theme == mode, mode.label());
+                                        ui_parts::focus_ring(ui, &choice, 5);
+                                        if choice.has_focus() && choice.gained_focus() {
+                                            choice.scroll_to_me_animation(
+                                                None,
+                                                egui::style::ScrollAnimation::none(),
+                                            );
+                                        }
+                                        if choice.clicked() {
+                                            self.select_theme(ui.ctx(), mode);
+                                        }
+                                    });
+                                }
+                            });
+                        ui_parts::focus_ring(ui, &picker.response, 8);
+                    }
                 });
                 ui.add_space(ui_parts::SECTION_GAP);
+                ui_parts::section_heading(ui, "Tools on this device");
                 ui_parts::panel(ui, |ui| {
-                    ui_parts::section_heading(ui, "Tools on this device");
-                    ui.add_space(6.0);
-                    ui.horizontal_wrapped(|ui| {
-                        for page in ["Data", "Browser Sessions", "Security"] {
-                            let link = ui.add(ui_parts::action(page));
-                            ui_parts::focus_ring(ui, &link, 8);
-                            if link.clicked() {
-                                self.current = page;
-                            }
+                    for (index, (page, copy)) in [
+                        ("Data", "Storage, retention and backups"),
+                        ("Browser Sessions", "Saved browser sessions"),
+                        ("Security", "Permissions and approvals"),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        if index > 0 {
+                            ui.separator();
                         }
-                    });
+                        if device_link(ui, page, copy).clicked() {
+                            self.current = page;
+                            ui.ctx().request_repaint();
+                        }
+                    }
                 });
                 ui.add_space(ui_parts::SECTION_GAP);
                 ui_parts::panel(ui, |ui| {
@@ -584,6 +916,26 @@ impl Shell {
             });
     }
 
+    fn select_theme(&mut self, ctx: &egui::Context, mode: Theme) {
+        if self.theme == mode {
+            return;
+        }
+        self.theme = mode;
+        if mode.is_light() {
+            self.light_theme = mode;
+        } else {
+            self.dark_theme = mode;
+        }
+        self.theme_changed_at = Some(ctx.input(|input| input.time));
+        ctx.request_repaint();
+    }
+
+    fn save_themes(&self, storage: &mut dyn eframe::Storage) {
+        storage.set_string("theme", self.theme.preference().into());
+        storage.set_string("light_theme", self.light_theme.preference().into());
+        storage.set_string("dark_theme", self.dark_theme.preference().into());
+    }
+
     fn render(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
         #[cfg(windows)]
         handle_window_shortcuts(ctx);
@@ -591,7 +943,10 @@ impl Shell {
         if let Some(until) = self.startup_until {
             let remaining = until.saturating_duration_since(Instant::now());
             if !remaining.is_zero() {
-                self.landing(ctx);
+                if self.landing(ctx) {
+                    self.startup_until = None;
+                    ctx.request_repaint();
+                }
                 ctx.request_repaint_after(remaining);
                 return;
             }
@@ -599,6 +954,9 @@ impl Shell {
         }
         if self.workspaces.poll(ctx) {
             self.current = "Home";
+        }
+        if self.current == "Home" || self.current == "Activity" {
+            self.workspaces.refresh_dashboard(ctx);
         }
         let before = self.theme;
         self.sidebar(ctx);
@@ -611,25 +969,25 @@ impl Shell {
                     .inner_margin(Margin::symmetric(24, 16)),
             )
             .show(ctx, |ui| {
+                ui_parts::reveal(ui, "shell page", self.current);
                 if self.current == "Home" {
-                    if let Some((name, home, dashboard)) = self.workspaces.active_home() {
-                        home.show(
-                            ui,
-                            self.logo.id(),
-                            dashboard,
-                            window,
-                            &self.profile_name,
-                            Some(name),
-                        );
-                    } else {
-                        self.home.show(
-                            ui,
-                            self.logo.id(),
-                            &self.dashboard,
-                            window,
-                            &self.profile_name,
-                            None,
-                        );
+                    let action =
+                        if let Some((name, home, dashboard)) = self.workspaces.active_home() {
+                            home.show(ui, dashboard, window, &self.profile_name, Some(name))
+                        } else {
+                            self.home
+                                .show(ui, &self.dashboard, window, &self.profile_name, None)
+                        };
+                    match action {
+                        Some(home::HomeAction::Workspaces(anchor)) => {
+                            self.workspaces.popup(&anchor)
+                        }
+                        Some(home::HomeAction::Activity { workspace_only }) => {
+                            self.activity.open_scope(workspace_only);
+                            self.current = "Activity";
+                            ctx.request_repaint();
+                        }
+                        None => {}
                     }
                     return;
                 }
@@ -643,14 +1001,17 @@ impl Shell {
                     ui.set_width(size.x);
                     match self.current {
                         "Settings" => self.settings(ui),
-                        "Activity" => self.activity.show(ui, &self.workspaces),
+                        "Activity" => {
+                            if let Some(anchor) = self.activity.show(ui, &self.workspaces) {
+                                self.workspaces.popup(&anchor);
+                            }
+                        }
                         "Profile" => {
                             ui_parts::page_heading(ui, "Profile", "Local display preferences");
                             ui_parts::panel(ui, |ui| {
                                 let label =
                                     ui.label(RichText::new("Display name").font(bold(16.0)));
-                                ui_parts::supporting_text(ui, "Shown in your greeting on Home.");
-                                ui.add_space(8.0);
+                                ui.add_space(4.0);
                                 let input = ui
                                     .add(
                                         egui::TextEdit::singleline(&mut self.profile_name)
@@ -661,6 +1022,7 @@ impl Shell {
                                     )
                                     .labelled_by(label.id);
                                 ui_parts::focus_ring(ui, &input, 6);
+                                ui_parts::supporting_text(ui, "Shown in your greeting on Home.");
                             });
                         }
                         "Connections" => {
@@ -709,14 +1071,15 @@ impl eframe::App for Shell {
         if self.theme != before
             && let Some(storage) = frame.storage_mut()
         {
-            storage.set_string("theme", self.theme.preference().into());
+            self.save_themes(storage);
             storage.flush();
         }
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         storage.set_string("sidebar_open", self.sidebar_open.to_string());
-        storage.set_string("theme", self.theme.preference().into());
+        storage.set_string("sidebar_width", self.sidebar_width.round().to_string());
+        self.save_themes(storage);
         storage.set_string("profile_name", self.profile_name.trim().to_owned());
     }
 
@@ -742,35 +1105,59 @@ fn shortcut_row(ui: &mut Ui, label: &str, keys: &str) {
     });
 }
 
-fn workspace_icon(ui: &Ui, center: Pos2, color: Color32) {
-    for y in [-7.0, 1.0] {
-        for x in [-7.0, 1.0] {
-            ui.painter().rect_filled(
-                Rect::from_min_size(center + vec2(x, y), vec2(6.0, 6.0)),
-                1,
-                color,
-            );
-        }
+fn device_link(ui: &mut Ui, title: &str, copy: &str) -> Response {
+    let p = palette(ui.ctx());
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 51.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, title));
+    if response.hovered() {
+        ui.painter().rect_filled(rect, 7, p.hover);
     }
+    ui_parts::focus_ring(ui, &response, 7);
+    let icon = rect.left_center() + vec2(18.0, 0.0);
+    ui.painter()
+        .rect_filled(Rect::from_center_size(icon, vec2(29.0, 29.0)), 6, p.subtle);
+    icons::paint(ui.painter(), Icon::page(title), icon, 18.0, p.accent_ink);
+    ui.painter().text(
+        icon + vec2(23.0, -8.0),
+        Align2::LEFT_CENTER,
+        title,
+        bold(13.0),
+        p.text,
+    );
+    ui.painter().text(
+        icon + vec2(23.0, 9.0),
+        Align2::LEFT_CENTER,
+        copy,
+        FontId::proportional(12.0),
+        p.muted,
+    );
+    icons::paint(
+        ui.painter(),
+        Icon::Next,
+        rect.right_center() - vec2(12.0, 0.0),
+        15.0,
+        p.muted,
+    );
+    response
 }
 
-fn theme_icon(ui: &Ui, center: Pos2, mode: Theme, ink: Color32, fill: Color32) {
-    let painter = ui.painter();
-    match mode {
-        Theme::Moonlight => {
-            painter.circle_stroke(center, 4.0, Stroke::new(1.3_f32, ink));
-            for i in 0..8 {
-                let direction = Vec2::angled(i as f32 * std::f32::consts::FRAC_PI_4);
-                painter.line_segment(
-                    [center + direction * 6.1, center + direction * 8.0],
-                    Stroke::new(1.2_f32, ink),
-                );
-            }
-        }
-        Theme::Amethyst => {
-            painter.circle_filled(center, 6.3, ink);
-            painter.circle_filled(center + vec2(3.3, -2.9), 5.5, fill);
-        }
+fn paint_rail_label(
+    ui: &Ui,
+    rect: Rect,
+    start: Pos2,
+    text: &str,
+    font: FontId,
+    opacity: f32,
+    color: Color32,
+) {
+    if opacity > 0.0 {
+        ui.painter().with_clip_rect(rect.shrink(2.0)).text(
+            start - vec2((1.0 - opacity) * 4.0, 0.0),
+            Align2::LEFT_CENTER,
+            text,
+            font,
+            color.gamma_multiply(opacity),
+        );
     }
 }
 
@@ -778,7 +1165,7 @@ fn nav(
     ui: &mut Ui,
     label: &str,
     selected: bool,
-    expanded: bool,
+    opacity: f32,
     nested: bool,
     height: f32,
 ) -> Response {
@@ -788,158 +1175,55 @@ fn nav(
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::WidgetType::Button, true, selected, label)
     });
-    let radius = 7;
+    let hover = ui.ctx().animate_bool_with_time(
+        response.id.with("navigation feedback"),
+        response.hovered() || response.has_focus(),
+        ui.style().animation_time * 0.7,
+    );
     if selected {
-        ui.painter().rect_filled(rect, radius, p.selected);
-        let bar = Rect::from_min_max(
-            rect.left_top() + vec2(2.0, 8.0),
-            pos2(rect.left() + 4.0, rect.bottom() - 8.0),
+        ui.painter().rect(
+            rect,
+            7,
+            p.selected,
+            Stroke::new(1.0_f32, theme::tint(p.border, p.accent, 0.22)),
+            egui::StrokeKind::Inside,
         );
+    } else if hover > 0.0 {
         ui.painter()
-            .rect_filled(bar, CornerRadius::same(2), p.accent);
-    } else if response.hovered() || response.has_focus() {
-        ui.painter().rect_filled(rect, radius, p.hover);
+            .rect_filled(rect, 7, p.hover.gamma_multiply(hover));
     }
-    ui_parts::focus_ring(ui, &response, radius);
-    if !nested {
-        let center = rect.left_center() + vec2(21.0, 0.0);
-        match label {
-            "Security" | "Settings" => footer_icon(ui, center, label),
-            "Agents" => profile_icon(ui, center, p.muted),
-            _ => nav_icon(ui, center, label),
-        }
-    }
-    if expanded {
-        ui.painter().text(
-            rect.left_center() + vec2(if nested { 58.0 } else { 42.0 }, 0.0),
-            Align2::LEFT_CENTER,
-            label,
-            if selected {
-                bold(14.0)
-            } else {
-                FontId::proportional(14.0)
-            },
-            if selected { p.text } else { p.muted },
-        );
-        response
+    ui_parts::focus_ring(ui, &response, 7);
+    let center = rect.left_center() + vec2(if nested { 32.0 } else { 22.0 }, 0.0);
+    icons::paint(
+        ui.painter(),
+        Icon::page(label),
+        center,
+        if nested { 18.0 } else { 21.0 },
+        if selected { p.accent_ink } else { p.muted },
+    );
+    let text_rect = if label == "Resources" {
+        Rect::from_min_max(rect.min, rect.max - vec2(25.0, 0.0))
     } else {
+        rect
+    };
+    paint_rail_label(
+        ui,
+        text_rect,
+        center + vec2(18.0, 0.0),
+        label,
+        if selected {
+            bold(13.0)
+        } else {
+            FontId::proportional(13.0)
+        },
+        opacity,
+        p.text,
+    );
+    if opacity < 0.4 {
         response.on_hover_text(label)
-    }
-}
-
-fn nav_icon(ui: &Ui, center: Pos2, label: &str) {
-    let p = palette(ui.ctx());
-    let stroke = Stroke::new(1.55_f32, p.muted);
-    let points: &[(f32, f32)] = match label {
-        "Home" => &[
-            (-8.0, -1.0),
-            (0.0, -8.0),
-            (8.0, -1.0),
-            (6.0, -1.0),
-            (6.0, 7.0),
-            (-6.0, 7.0),
-            (-6.0, -1.0),
-            (-8.0, -1.0),
-        ],
-        "Activity" => &[
-            (-8.0, 0.0),
-            (-4.0, 0.0),
-            (-1.0, -6.0),
-            (2.0, 6.0),
-            (5.0, 0.0),
-            (8.0, 0.0),
-        ],
-        "Artifacts" => &[
-            (-6.0, -8.0),
-            (2.0, -8.0),
-            (7.0, -3.0),
-            (7.0, 8.0),
-            (-6.0, 8.0),
-            (-6.0, -8.0),
-        ],
-        _ => &[
-            (2.0, -8.0),
-            (-6.0, 1.0),
-            (-0.5, 1.0),
-            (-2.0, 8.0),
-            (6.0, -1.0),
-            (0.5, -1.0),
-            (2.0, -8.0),
-        ],
-    };
-    ui.painter().add(Shape::line(
-        points.iter().map(|&(x, y)| center + vec2(x, y)).collect(),
-        stroke,
-    ));
-    if label == "Artifacts" {
-        ui.painter()
-            .line_segment([center + vec2(-3.0, 3.0), center + vec2(4.0, 3.0)], stroke);
-    }
-}
-
-fn chevron(ui: &Ui, center: Pos2, expanded: bool, color: Color32) {
-    let points = if expanded {
-        [vec2(-5.0, -2.5), vec2(0.0, 2.5), vec2(5.0, -2.5)]
     } else {
-        [vec2(-2.5, -5.0), vec2(2.5, 0.0), vec2(-2.5, 5.0)]
-    };
-    ui.painter().add(Shape::line(
-        points.map(|p| center + p).to_vec(),
-        Stroke::new(2.0_f32, color),
-    ));
-}
-
-fn footer_icon(ui: &Ui, center: Pos2, label: &str) {
-    let p = palette(ui.ctx());
-    let stroke = Stroke::new(2.0_f32, p.muted);
-    let p = ui.painter();
-    if label == "Security" {
-        let shield = [
-            (0.0, -10.0),
-            (9.0, -6.0),
-            (8.0, 3.0),
-            (5.0, 7.0),
-            (0.0, 11.0),
-            (-5.0, 7.0),
-            (-8.0, 3.0),
-            (-9.0, -6.0),
-            (0.0, -10.0),
-        ];
-        p.add(Shape::line(
-            shield.map(|(x, y)| center + vec2(x, y)).to_vec(),
-            stroke,
-        ));
-        p.add(Shape::line(
-            vec![
-                center + vec2(-3.0, 0.0),
-                center + vec2(-0.5, 2.5),
-                center + vec2(4.0, -2.0),
-            ],
-            stroke,
-        ));
-    } else {
-        let outline = (0..=32)
-            .map(|i| {
-                let angle = i as f32 * std::f32::consts::TAU / 32.0;
-                center + Vec2::angled(angle) * if i % 4 < 2 { 10.0 } else { 8.0 }
-            })
-            .collect();
-        p.add(Shape::line(outline, stroke));
-        p.circle_stroke(center, 3.4, stroke);
+        response
     }
-}
-
-fn profile_icon(ui: &Ui, center: Pos2, tint: Color32) {
-    let stroke = Stroke::new(2.1_f32, tint);
-    ui.painter()
-        .circle_stroke(center - vec2(0.0, 5.0), 4.1, stroke);
-    let arc = (0..=16)
-        .map(|i| {
-            let angle = std::f32::consts::PI * i as f32 / 16.0;
-            center + vec2(angle.cos() * 8.5, 8.0 - angle.sin() * 6.0)
-        })
-        .collect();
-    ui.painter().add(Shape::line(arc, stroke));
 }
 
 #[cfg(test)]
@@ -951,14 +1235,15 @@ mod tests {
         Theme::Amethyst.apply(ctx);
         ctx.style_mut(|style| style.animation_time = 0.0);
         Shell {
-            logo: ctx.load_texture(
-                "test logo",
-                ColorImage::filled([1, 1], Color32::WHITE),
-                Default::default(),
-            ),
-            agents_open: false,
+            resources_open: false,
             sidebar_open: true,
+            sidebar_width: SIDEBAR_DEFAULT,
+            sidebar_drawn: SIDEBAR_DEFAULT,
+            sidebar_drag: None,
+            sidebar_transition: None,
             theme: Theme::Amethyst,
+            light_theme: Theme::Moonlight,
+            dark_theme: Theme::Amethyst,
             theme_changed_at: None,
             profile_name: String::new(),
             workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::in_memory()),
@@ -1053,20 +1338,43 @@ mod tests {
             }
             frame(shell, vec![])
         };
-        assert!(!shell.agents_open);
+        assert!(!shell.resources_open);
         let card = click(&mut shell, label_center(&initial, "Running Tasks"));
-        let dashboard = click(&mut shell, label_center(&card, "← Dashboard"));
+        let dashboard = click(&mut shell, label_center(&card, "Dashboard"));
         let _ = label_center(&dashboard, "Robot");
 
-        let collapsed = click(&mut shell, pos2(115.0, 440.0));
+        let center = |id| {
+            ctx.read_response(egui::Id::new(id))
+                .expect("control rendered")
+                .rect
+                .center()
+        };
+        let resources_y = label_center(&dashboard, "Resources").y;
+        let collapsed = click(&mut shell, center("sidebar toggle"));
         assert!(!shell.sidebar_open);
         assert!(!contains_label(&collapsed, "Artifacts"));
-        let restored = click(&mut shell, pos2(51.0, 400.0));
+        let resources = click(&mut shell, pos2(32.0, resources_y));
+        assert!(contains_label(&resources, "Skills"));
+        let _ = frame(
+            &mut shell,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        let compact = frame(&mut shell, vec![]);
+        assert!(!contains_label(&compact, "Skills"));
+        let restored = click(&mut shell, center("sidebar toggle"));
         assert!(shell.sidebar_open);
         let _ = label_center(&restored, "Artifacts");
+        assert!((shell.sidebar_drawn - SIDEBAR_DEFAULT).abs() < 0.1);
 
-        let start = pos2(221.0, 400.0);
-        let end = start - vec2(25.0, 0.0);
+        let _ = frame(&mut shell, vec![]);
+        let start = center("sidebar divider");
+        let end = start + vec2(34.0, 0.0);
         let _ = frame(&mut shell, vec![egui::Event::PointerMoved(start)]);
         let _ = frame(
             &mut shell,
@@ -1087,11 +1395,50 @@ mod tests {
                 modifiers: egui::Modifiers::NONE,
             }],
         );
-        assert!(!shell.sidebar_open);
-        click(&mut shell, pos2(51.0, 400.0));
         assert!(shell.sidebar_open);
+        assert!(
+            (shell.sidebar_width - (SIDEBAR_DEFAULT + 34.0)).abs() < 2.0,
+            "expected drag from {start:?} to {end:?} to resize, actual {}",
+            shell.sidebar_width
+        );
+        let resized_toggle = center("sidebar toggle");
+        click(&mut shell, resized_toggle);
+        assert!(!shell.sidebar_open, "collapse toggle at {resized_toggle:?}");
+        let _ = frame(&mut shell, vec![]);
+        let compact_toggle = center("sidebar toggle");
+        click(&mut shell, compact_toggle);
+        assert!(shell.sidebar_open, "expand toggle at {compact_toggle:?}");
+        let _ = frame(&mut shell, vec![]);
+        assert!((shell.sidebar_drawn - shell.sidebar_width).abs() < 0.1);
+        let expanded_width = shell.sidebar_width;
+        ctx.memory_mut(|memory| memory.request_focus(egui::Id::new("sidebar divider")));
+        let _ = frame(&mut shell, vec![]);
+        let _ = frame(&mut shell, vec![]);
+        for (key, expected) in [
+            (egui::Key::ArrowLeft, expanded_width - 12.0),
+            (egui::Key::ArrowRight, expanded_width),
+        ] {
+            for pressed in [true, false] {
+                let _ = frame(
+                    &mut shell,
+                    vec![egui::Event::Key {
+                        key,
+                        physical_key: None,
+                        pressed,
+                        repeat: false,
+                        modifiers: egui::Modifiers::NONE,
+                    }],
+                );
+            }
+            assert!(
+                (shell.sidebar_width - expected).abs() < 0.1,
+                "{key:?}: {}",
+                shell.sidebar_width
+            );
+        }
 
-        let menu = click(&mut shell, pos2(1116.0, 29.0));
+        let home = frame(&mut shell, vec![]);
+        let menu = click(&mut shell, label_center(&home, "Choose workspace"));
         assert!(contains_label(&menu, "No workspace available"));
         assert!(!contains_label(&menu, "Connections"));
         let dialog = click(&mut shell, label_center(&menu, "Create workspace"));
@@ -1109,11 +1456,29 @@ mod tests {
         assert_eq!(shell.workspaces.active_name(), Some("Research"));
 
         let dashboard = frame(&mut shell, vec![]);
-        let global = click(&mut shell, label_center(&dashboard, "Activity"));
-        assert!(contains_label(&global, "Global Activity"));
+        click(
+            &mut shell,
+            label_center(&dashboard, "Write a local message…"),
+        );
+        let dashboard = frame(
+            &mut shell,
+            vec![egui::Event::Text("Keep this local draft".into())],
+        );
+        let chat = click(&mut shell, label_center(&dashboard, "Chat"));
+        assert!(contains_label(&chat, "Local chat"));
+        assert!(contains_label(&chat, "Keep this local draft"));
+        let dashboard = click(&mut shell, label_center(&chat, "Close"));
+        assert!(!contains_label(&dashboard, "Local chat"));
+        assert!(contains_label(&dashboard, "Keep this local draft"));
+        let history = click(&mut shell, label_center(&dashboard, "Recent Activity"));
+        assert!(contains_label(&history, "Open Activity"));
+        assert!(contains_label(&history, "Keep this local draft"));
+        let global = click(&mut shell, label_center(&history, "Open Activity"));
+        assert_eq!(shell.current, "Activity");
+        assert!(contains_label(&global, "All workspaces"));
         assert!(contains_label(&global, "Workspace created"));
-        let scoped = click(&mut shell, label_center(&global, "Workspace Activity"));
-        assert!(contains_label(&scoped, "Active workspace: Research"));
+        let scoped = click(&mut shell, label_center(&global, "Current workspace"));
+        assert!(contains_label(&scoped, "Research"));
         let _ = click(&mut shell, label_center(&scoped, "Table"));
         let minimum = Rect::from_min_size(Pos2::ZERO, vec2(700.0, 520.0));
         let mut minimum_frame = || {
@@ -1136,17 +1501,14 @@ mod tests {
         );
 
         let menu = click(&mut shell, pos2(1116.0, 29.0));
-        let delete_buttons: Vec<_> = menu
-            .shapes
-            .iter()
-            .filter_map(|shape| match &shape.shape {
-                Shape::Text(text) if text.galley.text() == "Delete" => {
-                    Some(text.visual_bounding_rect().center())
-                }
-                _ => None,
+        let delete_buttons = (0..2)
+            .map(|index: usize| {
+                ctx.read_response(egui::Id::new("workspace picker").with(("delete", index)))
+                    .expect("interactive delete icon was rendered")
+                    .rect
+                    .center()
             })
-            .collect();
-        assert_eq!(delete_buttons.len(), 2);
+            .collect::<Vec<_>>();
         let target = delete_buttons
             .into_iter()
             .min_by(|left, right| {
@@ -1166,8 +1528,8 @@ mod tests {
 
         let closed = frame(&mut shell, vec![]);
         assert!(!contains_label(&closed, "Tools"));
-        let expanded = click(&mut shell, label_center(&closed, "Agents"));
-        assert!(shell.agents_open);
+        let expanded = click(&mut shell, label_center(&closed, "Resources"));
+        assert!(shell.resources_open);
         click(&mut shell, label_center(&expanded, "Tools"));
         assert_eq!(shell.current, "Tools");
 
@@ -1183,7 +1545,7 @@ mod tests {
         let connections = click(&mut shell, label_center(&settings, "Connections"));
         assert!(contains_label(
             &connections,
-            "No connections configured. Adding an account is unavailable in this build."
+            "Adding an account is unavailable in this build."
         ));
         click(&mut shell, label_center(&connections, "Wayfinder"));
         assert_eq!(shell.current, "Home");
@@ -1197,11 +1559,30 @@ mod tests {
         let light = click(&mut shell, theme_position(Theme::Moonlight));
         assert_eq!(shell.theme, Theme::Moonlight);
         assert!(!ctx.style().visuals.dark_mode);
-        let card = click(&mut shell, label_center(&light, "Running Tasks"));
-        let _ = label_center(&card, "← Dashboard");
+        assert!(contains_label(&light, "Keep this local draft"));
+        let board = click(&mut shell, label_center(&light, "Dashboard"));
+        assert!(contains_label(&board, "Keep this local draft"));
+        let card = click(&mut shell, label_center(&board, "Running Tasks"));
+        let _ = label_center(&card, "Dashboard");
         click(&mut shell, theme_position(Theme::Amethyst));
         assert_eq!(shell.theme, Theme::Amethyst);
         assert!(ctx.style().visuals.dark_mode);
+
+        let home = frame(&mut shell, vec![]);
+        let settings = click(&mut shell, label_center(&home, "Settings"));
+        let general = click(&mut shell, label_center(&settings, "General"));
+        let picker = click(&mut shell, label_center(&general, "Moonlight Silver"));
+        click(&mut shell, label_center(&picker, "Ayu Light"));
+        let ayu = Theme::from_preference(Some("ayu-light"));
+        assert_eq!(shell.theme, ayu);
+        assert_eq!(shell.light_theme, ayu);
+        click(&mut shell, theme_position(Theme::Amethyst));
+        assert_eq!(shell.theme, Theme::Amethyst);
+        click(&mut shell, theme_position(Theme::Moonlight));
+        assert_eq!(shell.theme, ayu);
+        click(&mut shell, theme_position(Theme::Amethyst));
+        let settings = frame(&mut shell, vec![]);
+        click(&mut shell, label_center(&settings, "Wayfinder"));
 
         let compact_home = |shell: &mut Shell, events| {
             ctx.run(
@@ -1216,7 +1597,7 @@ mod tests {
         let _ = compact_home(&mut shell, vec![]);
         let home = compact_home(&mut shell, vec![]);
         assert!(home.shapes.iter().any(|shape| matches!(&shape.shape,
-            Shape::Text(text) if text.galley.text() == "Search this session"
+            Shape::Text(text) if matches!(text.galley.text(), "Search this session" | "Search session" | "Search")
                 && shape.clip_rect.contains_rect(text.visual_bounding_rect()))));
         let _ = compact_home(
             &mut shell,

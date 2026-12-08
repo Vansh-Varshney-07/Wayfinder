@@ -1,7 +1,7 @@
 use std::{
     fs::{self, File, OpenOptions},
     path::{Path, PathBuf},
-    sync::mpsc::{self, Receiver, SyncSender},
+    sync::mpsc::{self, Receiver, Sender},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -40,6 +40,7 @@ pub struct Snapshot {
 }
 
 pub enum Request {
+    Refresh,
     Create(String),
     Select(String),
     Delete { id: String, confirmation: String },
@@ -59,17 +60,17 @@ impl std::error::Error for DeletionError {}
 pub type Reply = Result<Snapshot, String>;
 
 pub struct StoreClient {
-    requests: SyncSender<Request>,
+    requests: Sender<Request>,
     replies: Receiver<Reply>,
     #[cfg(test)]
     memory: Option<Store>,
     #[cfg(test)]
-    test_reply: Option<Reply>,
+    test_replies: std::collections::VecDeque<Reply>,
 }
 
 impl StoreClient {
     pub fn start(ctx: Context) -> Self {
-        let (requests, receiver) = mpsc::sync_channel(1);
+        let (requests, receiver) = mpsc::channel();
         let (sender, replies) = mpsc::sync_channel(1);
         std::thread::spawn(move || {
             let publish = |reply| {
@@ -100,24 +101,25 @@ impl StoreClient {
             #[cfg(test)]
             memory: None,
             #[cfg(test)]
-            test_reply: None,
+            test_replies: Default::default(),
         }
     }
 
     pub fn send(&mut self, request: Request) -> Result<(), &'static str> {
         #[cfg(test)]
         if let Some(store) = self.memory.as_mut() {
-            self.test_reply = Some(store.apply(request).map_err(report));
+            self.test_replies
+                .push_back(store.apply(request).map_err(report));
             return Ok(());
         }
         self.requests
-            .try_send(request)
+            .send(request)
             .map_err(|_| "Workspace storage is unavailable. Restart Wayfinder and try again.")
     }
 
     pub fn poll(&mut self) -> Option<Reply> {
         #[cfg(test)]
-        if let Some(reply) = self.test_reply.take() {
+        if let Some(reply) = self.test_replies.pop_front() {
             return Some(reply);
         }
         match self.replies.try_recv() {
@@ -131,7 +133,7 @@ impl StoreClient {
 
     #[cfg(test)]
     pub fn in_memory() -> Self {
-        let (requests, _) = mpsc::sync_channel(1);
+        let (requests, _) = mpsc::channel();
         let (_, replies) = mpsc::sync_channel(1);
         let store = Store {
             db: Connection::open_in_memory().unwrap(),
@@ -141,7 +143,7 @@ impl StoreClient {
         Self {
             requests,
             replies,
-            test_reply: Some(store.snapshot().map_err(report)),
+            test_replies: [store.snapshot().map_err(report)].into(),
             memory: Some(store),
         }
     }
@@ -206,11 +208,17 @@ impl Store {
     }
 
     fn apply(&mut self, request: Request) -> StoreResult<Snapshot> {
+        if matches!(request, Request::Refresh) {
+            return self.snapshot();
+        }
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
         let id = match request {
+            Request::Refresh => {
+                unreachable!("Refresh reads the snapshot before opening a write transaction")
+            }
             Request::Create(name) => {
                 let name = name.trim();
                 if name.is_empty()
@@ -388,6 +396,44 @@ fn report(error: Box<dyn std::error::Error>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn refreshing_reads_new_task_status_in_the_selected_workspace() {
+        let mut client = StoreClient::in_memory();
+        let store = client.memory.as_mut().unwrap();
+        let older = store
+            .apply(Request::Create("Other".into()))
+            .unwrap()
+            .workspaces
+            .remove(0);
+        let selected = store
+            .apply(Request::Create("Current".into()))
+            .unwrap()
+            .workspaces
+            .into_iter()
+            .find(|workspace| workspace.selected)
+            .unwrap();
+        for workspace in [&older.id, &selected.id] {
+            store.db.execute(
+                "INSERT INTO task (workspace_id, id, title, state, stage, persistence_class, created_at_ms)
+                 VALUES (?1, 'task', ?1, 'running', 'Preparing files', 'durable', 0)",
+                [workspace],
+            ).unwrap();
+        }
+        let refreshed = store.apply(Request::Refresh).unwrap();
+        assert_eq!(refreshed.tasks.len(), 1);
+        assert_eq!(refreshed.tasks[0].title, selected.id);
+        assert_eq!(refreshed.tasks[0].stage.as_deref(), Some("Preparing files"));
+        store
+            .db
+            .execute(
+                "UPDATE task SET state = 'completed' WHERE workspace_id = ?1",
+                [&selected.id],
+            )
+            .unwrap();
+        let refreshed = store.apply(Request::Refresh).unwrap();
+        assert_eq!(refreshed.tasks[0].state, "completed");
+    }
 
     #[test]
     fn deletion_checks_confirmation_selection_and_content() {

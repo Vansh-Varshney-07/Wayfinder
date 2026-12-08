@@ -5,20 +5,89 @@ pub enum Theme {
     Moonlight,
     #[default]
     Amethyst,
+    Catalog(usize),
 }
+
+struct Preset {
+    id: &'static str,
+    name: &'static str,
+    light: bool,
+    canvas: u32,
+    surface: u32,
+    accent: u32,
+}
+
+// Wayfinder palette adaptations, based on the VS Code Themes catalog.
+#[rustfmt::skip]
+const PRESETS: [Preset; 30] = [
+    Preset { id: "github-dark", name: "GitHub Dark", light: false, canvas: 0x0d1117, surface: 0x161b22, accent: 0x79c0ff },
+    Preset { id: "github-light", name: "GitHub Light", light: true, canvas: 0xf6f8fa, surface: 0xffffff, accent: 0x0455a4 },
+    Preset { id: "one-dark-pro", name: "One Dark Pro", light: false, canvas: 0x21252b, surface: 0x282c34, accent: 0x61afef },
+    Preset { id: "dracula", name: "Dracula", light: false, canvas: 0x21222c, surface: 0x282a36, accent: 0xbd93f9 },
+    Preset { id: "atom-one-dark", name: "Atom One Dark", light: false, canvas: 0x21252b, surface: 0x2a3039, accent: 0x98c379 },
+    Preset { id: "ayu-mirage", name: "Ayu Mirage", light: false, canvas: 0x171b24, surface: 0x222733, accent: 0xffcc66 },
+    Preset { id: "ayu-light", name: "Ayu Light", light: true, canvas: 0xf2f1ed, surface: 0xfcfcfa, accent: 0x88501c },
+    Preset { id: "monokai-pro", name: "Monokai Pro", light: false, canvas: 0x221f22, surface: 0x2d2a2e, accent: 0xf9cc6c },
+    Preset { id: "winter-dark", name: "Winter Is Coming Dark", light: false, canvas: 0x101827, surface: 0x172237, accent: 0xa4c6ff },
+    Preset { id: "winter-light", name: "Winter Is Coming Light", light: true, canvas: 0xe8f0f5, surface: 0xf8fcff, accent: 0x165577 },
+    Preset { id: "night-owl", name: "Night Owl", light: false, canvas: 0x01111f, surface: 0x071c2d, accent: 0x82aaff },
+    Preset { id: "light-owl", name: "Light Owl", light: true, canvas: 0xefeeea, surface: 0xfaf9f6, accent: 0x006b68 },
+    Preset { id: "tokyo-night", name: "Tokyo Night", light: false, canvas: 0x16161e, surface: 0x202332, accent: 0x7aa2f7 },
+    Preset { id: "one-monokai", name: "One Monokai", light: false, canvas: 0x1e2228, surface: 0x292d33, accent: 0xe5bd70 },
+    Preset { id: "palenight", name: "Palenight", light: false, canvas: 0x202331, surface: 0x2a2e40, accent: 0xc792ea },
+    Preset { id: "synthwave-84", name: "SynthWave '84", light: false, canvas: 0x21182c, surface: 0x2b213a, accent: 0xf4a2ce },
+    Preset { id: "shades-of-purple", name: "Shades of Purple", light: false, canvas: 0x201941, surface: 0x2d2455, accent: 0xddbc69 },
+    Preset { id: "cobalt2", name: "Cobalt2", light: false, canvas: 0x102a3e, surface: 0x19384e, accent: 0xffcc66 },
+    Preset { id: "andromeda", name: "Andromeda", light: false, canvas: 0x191c25, surface: 0x242733, accent: 0x77d6c4 },
+    Preset { id: "bearded-anthracite", name: "Bearded Anthracite", light: false, canvas: 0x1b1d22, surface: 0x24272e, accent: 0x97c2a1 },
+    Preset { id: "catppuccin-mocha", name: "Catppuccin Mocha", light: false, canvas: 0x181825, surface: 0x232336, accent: 0xcba6f7 },
+    Preset { id: "catppuccin-latte", name: "Catppuccin Latte", light: true, canvas: 0xe6e9ef, surface: 0xf3f4f8, accent: 0x6940a2 },
+    Preset { id: "atom-one-light", name: "Atom One Light", light: true, canvas: 0xeeecea, surface: 0xfafafa, accent: 0x784298 },
+    Preset { id: "noctis-lux", name: "Noctis Lux", light: true, canvas: 0xf0e7d4, surface: 0xfff7e7, accent: 0x7f4220 },
+    Preset { id: "nord", name: "Nord", light: false, canvas: 0x282e39, surface: 0x323a49, accent: 0x8fbcbb },
+    Preset { id: "panda", name: "Panda", light: false, canvas: 0x202126, surface: 0x2d2e34, accent: 0xe8a3b6 },
+    Preset { id: "gruvbox-dark", name: "Gruvbox Dark", light: false, canvas: 0x23211d, surface: 0x302b23, accent: 0xd6b660 },
+    Preset { id: "gruvbox-light", name: "Gruvbox Light", light: true, canvas: 0xf2e4c2, surface: 0xfaf0d6, accent: 0x735018 },
+    Preset { id: "darcula", name: "Darcula", light: false, canvas: 0x252627, surface: 0x303133, accent: 0xe1a767 },
+    Preset { id: "min-dark", name: "Min Dark", light: false, canvas: 0x1b1b1b, surface: 0x252525, accent: 0x9cbfa0 },
+];
 
 impl Theme {
     pub fn from_preference(value: Option<&str>) -> Self {
         match value {
             Some("moonlight") => Self::Moonlight,
+            Some(id) => PRESETS
+                .iter()
+                .position(|preset| preset.id == id)
+                .map_or(Self::Amethyst, Self::Catalog),
             _ => Self::Amethyst,
         }
+    }
+
+    pub fn all() -> impl Iterator<Item = Self> {
+        [Self::Amethyst, Self::Moonlight]
+            .into_iter()
+            .chain((0..PRESETS.len()).map(Self::Catalog))
+    }
+
+    pub fn is_light(self) -> bool {
+        match self {
+            Self::Moonlight => true,
+            Self::Amethyst => false,
+            Self::Catalog(index) => PRESETS[index].light,
+        }
+    }
+
+    pub fn swatches(self) -> [Color32; 3] {
+        let palette = self.palette();
+        [palette.canvas, palette.surface, palette.accent]
     }
 
     pub fn preference(self) -> &'static str {
         match self {
             Self::Moonlight => "moonlight",
             Self::Amethyst => "amethyst",
+            Self::Catalog(index) => PRESETS[index].id,
         }
     }
 
@@ -26,19 +95,22 @@ impl Theme {
         match self {
             Self::Moonlight => "Moonlight Silver",
             Self::Amethyst => "Royal Amethyst",
+            Self::Catalog(index) => PRESETS[index].name,
         }
     }
 
     pub fn apply(self, ctx: &Context) {
         let palette = self.palette();
         ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder palette"), palette));
-        let mut visuals = match self {
-            Self::Moonlight => egui::Visuals::light(),
-            Self::Amethyst => egui::Visuals::dark(),
+        let mut visuals = if self.is_light() {
+            egui::Visuals::light()
+        } else {
+            egui::Visuals::dark()
         };
-        ctx.set_theme(match self {
-            Self::Moonlight => egui::Theme::Light,
-            Self::Amethyst => egui::Theme::Dark,
+        ctx.set_theme(if self.is_light() {
+            egui::Theme::Light
+        } else {
+            egui::Theme::Dark
         });
         visuals.override_text_color = Some(palette.text);
         visuals.weak_text_color = Some(palette.muted);
@@ -83,17 +155,18 @@ impl Theme {
             widget.corner_radius = CornerRadius::same(8);
         }
         ctx.set_visuals(visuals);
-        ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(match self {
-            Self::Moonlight => egui::SystemTheme::Light,
-            Self::Amethyst => egui::SystemTheme::Dark,
+        ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(if self.is_light() {
+            egui::SystemTheme::Light
+        } else {
+            egui::SystemTheme::Dark
         }));
     }
 
     fn palette(self) -> Palette {
         match self {
+            Self::Catalog(index) => PRESETS[index].palette(),
             Self::Moonlight => Palette {
                 canvas: rgb(0xececf0),
-                silver: rgb(0xc9c8d5),
                 sidebar: rgb(0xe6e6eb),
                 surface: rgb(0xfcfcfd),
                 subtle: rgb(0xf0f0f4),
@@ -112,7 +185,6 @@ impl Theme {
             },
             Self::Amethyst => Palette {
                 canvas: rgb(0x101014),
-                silver: rgb(0x342047),
                 sidebar: rgb(0x17171d),
                 surface: rgb(0x1d1d25),
                 subtle: rgb(0x22212c),
@@ -133,10 +205,49 @@ impl Theme {
     }
 }
 
+impl Preset {
+    fn palette(&self) -> Palette {
+        let canvas = rgb(self.canvas);
+        let surface = rgb(self.surface);
+        let accent = rgb(self.accent);
+        let (text, muted, attention, on_primary) = if self.light {
+            (rgb(0x25252a), rgb(0x4d4a4c), rgb(0x9b2738), Color32::WHITE)
+        } else {
+            (rgb(0xf4f2ee), rgb(0xbebbc2), rgb(0xffb6b8), rgb(0x17151a))
+        };
+        Palette {
+            canvas,
+            sidebar: tint(canvas, surface, 0.7),
+            surface,
+            subtle: tint(surface, text, 0.035),
+            control: tint(surface, text, 0.055),
+            hover: tint(surface, accent, 0.095),
+            text,
+            muted,
+            border: tint(surface, text, 0.18),
+            selected: tint(surface, accent, 0.16),
+            primary: accent,
+            on_primary,
+            accent,
+            accent_ink: accent,
+            attention,
+            shadow: shadow(if self.light { 36 } else { 100 }),
+        }
+    }
+}
+
+pub(crate) fn tint(from: Color32, to: Color32, amount: f32) -> Color32 {
+    let mix = |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * amount).round() as u8;
+    Color32::from_rgb(
+        mix(from.r(), to.r()),
+        mix(from.g(), to.g()),
+        mix(from.b(), to.b()),
+    )
+}
+
 #[derive(Clone, Copy)]
 pub struct Palette {
     pub canvas: Color32,
-    pub silver: Color32,
     pub sidebar: Color32,
     pub surface: Color32,
     pub subtle: Color32,
@@ -177,9 +288,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn stored_theme_restores_and_both_palettes_meet_text_contrast() {
+    fn every_stored_theme_restores_and_meets_text_and_focus_contrast() {
         assert_eq!(Theme::from_preference(None), Theme::Amethyst);
-        for theme in [Theme::Moonlight, Theme::Amethyst] {
+        assert_eq!(Theme::from_preference(Some("unknown")), Theme::Amethyst);
+        assert_eq!(Theme::all().count(), 32);
+        for theme in Theme::all() {
             assert_eq!(Theme::from_preference(Some(theme.preference())), theme);
             let p = theme.palette();
             let contrast = |fg, bg| {
@@ -201,12 +314,20 @@ mod tests {
                 (p.muted, p.subtle),
                 (p.attention, p.surface),
             ] {
-                assert!(contrast(fg, bg) >= 4.5);
+                assert!(
+                    contrast(fg, bg) >= 4.5,
+                    "{}: {fg:?} on {bg:?}",
+                    theme.label()
+                );
             }
             for bg in [
                 p.canvas, p.sidebar, p.surface, p.control, p.hover, p.selected,
             ] {
-                assert!(contrast(p.accent, bg) >= 3.0);
+                assert!(
+                    contrast(p.accent, bg) >= 3.0,
+                    "{}: focus on {bg:?}",
+                    theme.label()
+                );
             }
         }
     }

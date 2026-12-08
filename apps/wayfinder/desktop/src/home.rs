@@ -1,13 +1,15 @@
 use std::{borrow::Cow, num::NonZeroU32, path::PathBuf, time::Duration};
 
 use eframe::egui::{
-    self, Align, Button, Color32, FontId, Frame, Layout, Margin, Rect, RichText, ScrollArea, Sense,
-    Stroke, TextEdit, TextureId, Ui, pos2, vec2,
+    self, Align, Button, Color32, Frame, Layout, Margin, Rect, RichText, ScrollArea, Sense, Stroke,
+    TextEdit, Ui, vec2,
 };
 
 use crate::{
-    bold, native,
-    theme::{Palette, palette},
+    bold,
+    icons::{self, Icon},
+    native,
+    theme::{palette, tint},
     ui_parts,
 };
 
@@ -140,9 +142,20 @@ struct Message {
     files: Vec<PathBuf>,
 }
 
+struct ChatExit {
+    started: f64,
+    shapes: Vec<egui::epaint::ClippedShape>,
+}
+
+pub enum HomeAction {
+    Workspaces(egui::Response),
+    Activity { workspace_only: bool },
+}
+
 #[derive(Default)]
 pub struct Home {
     expanded: Option<Card>,
+    dashboard_item: Option<usize>,
     dashboard_focus: Option<egui::Id>,
     focus_dashboard_back: bool,
     transition_started: Option<f64>,
@@ -150,6 +163,7 @@ pub struct Home {
     category: Category,
     newest_first: bool,
     chat_open: bool,
+    chat_exit: Option<ChatExit>,
     chat_return_focus: Option<egui::Id>,
     focus_draft: bool,
     draft: String,
@@ -161,49 +175,26 @@ impl Home {
     pub fn show(
         &mut self,
         ui: &mut Ui,
-        logo: TextureId,
         snapshot: &DashboardSnapshot,
         window: Option<&eframe::Frame>,
         profile_name: &str,
         workspace_name: Option<&str>,
-    ) {
-        let bounds = ui.available_rect_before_wrap();
-        let p = palette(ui.ctx());
-        let compact = bounds.height() < 485.0;
-        ambient(ui, bounds, p);
-        if !compact && self.expanded.is_none() && self.query.trim().is_empty() {
-            welcome_mark(ui, logo, bounds);
-        }
-        let (greeting, clock) = native::local_time();
-        ui.ctx().request_repaint_after(Duration::from_secs(15));
-        let name = profile_name.trim();
-        let title = if name.is_empty() {
-            Cow::Borrowed(greeting)
-        } else {
-            Cow::Owned(format!("{greeting}, {name}"))
-        };
-        ui.heading(RichText::new(title).font(bold(if compact { 24.0 } else { 32.0 })));
-        ui.horizontal_wrapped(|ui| {
-            if !clock.is_empty() {
-                ui_parts::supporting_text(ui, clock);
-                ui.separator();
-            }
-            let scope = workspace_name.map_or_else(
-                || "No workspace selected".to_owned(),
-                |workspace| format!("Active workspace: {workspace}"),
-            );
-            ui_parts::supporting_text(ui, scope);
-        });
-
+    ) -> Option<HomeAction> {
+        let compact = ui.available_height() < 485.0;
+        let mut action = self.welcome(ui, profile_name, workspace_name, compact);
         ui.add_space(if compact { 7.0 } else { 18.0 });
-        let composer_height = if compact { 44.0 } else { 52.0 };
+        let composer_height = if compact { 44.0 } else { 85.0 };
         let board_height = (ui.available_height() - composer_height - 13.0).max(0.0);
         ui.allocate_ui(vec2(ui.available_width(), board_height), |ui| {
             if !self.query.trim().is_empty() {
                 self.search(ui, board_height);
             } else if let Some(card) = self.expanded {
                 let inset = self.board_transition(ui);
-                self.expanded_card(ui, card, card.items(snapshot), board_height - inset);
+                if let Some(next) =
+                    self.expanded_card(ui, card, card.items(snapshot), board_height - inset)
+                {
+                    action = Some(next);
+                }
             } else {
                 let inset = self.board_transition(ui);
                 ScrollArea::vertical()
@@ -220,12 +211,167 @@ impl Home {
             self.chat(ui.ctx(), window, workspace_name);
         } else {
             ui_parts::restore_modal_focus(ui.ctx(), &mut self.chat_return_focus);
+            self.draw_chat_exit(ui.ctx());
         }
+        action
+    }
+
+    fn welcome(
+        &mut self,
+        ui: &mut Ui,
+        profile: &str,
+        workspace: Option<&str>,
+        compact: bool,
+    ) -> Option<HomeAction> {
+        let p = palette(ui.ctx());
+        let (greeting, clock) = native::local_time();
+        ui.ctx().request_repaint_after(Duration::from_secs(15));
+        let title = if profile.trim().is_empty() {
+            greeting.to_owned()
+        } else {
+            format!("{greeting}, {}", profile.trim())
+        };
+        let hero = tint(p.surface, p.selected, 0.55);
+        Frame::new()
+            .fill(hero)
+            .stroke(Stroke::new(1.0_f32, tint(p.border, p.accent, 0.15)))
+            .corner_radius(if compact { 9 } else { 14 })
+            .inner_margin(if compact {
+                Margin::symmetric(9, 4)
+            } else {
+                Margin::symmetric(22, 16)
+            })
+            .show(ui, |ui| {
+                let width = ui.available_width();
+                let height = if compact { 41.0 } else { 112.0 };
+                let scope_width = if compact {
+                    (width * 0.44).clamp(126.0, 218.0)
+                } else {
+                    (width * 0.38).clamp(182.0, 248.0)
+                };
+                let position = ui.cursor().min;
+                if !compact {
+                    let art_width = width.min(440.0);
+                    let rect = Rect::from_min_size(
+                        position + vec2(width - art_width + 6.0, 0.0),
+                        vec2(art_width, height),
+                    );
+                    icons::contours(ui.painter(), rect, p.accent.gamma_multiply(0.24));
+                }
+                ui.allocate_ui_with_layout(
+                    vec2(width, height),
+                    Layout::left_to_right(Align::Center),
+                    |ui| {
+                        ui.set_min_height(height);
+                        let text_width = (width - scope_width - 16.0).max(1.0);
+                        ui.allocate_ui_with_layout(
+                            vec2(text_width, if compact { 38.0 } else { 61.0 }),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(text_width);
+                                ui.add(
+                                    egui::Label::new(RichText::new(title).font(bold(if compact {
+                                        22.0
+                                    } else {
+                                        38.0
+                                    })))
+                                    .truncate(),
+                                );
+                                if !clock.is_empty() && (!compact || width >= 365.0) {
+                                    ui.add(
+                                        egui::Label::new(
+                                            RichText::new(clock).size(12.0).color(p.muted),
+                                        )
+                                        .truncate(),
+                                    );
+                                }
+                            },
+                        );
+                        ui.allocate_ui_with_layout(
+                            vec2(
+                                scope_width,
+                                if compact {
+                                    if workspace.is_some() { 41.0 } else { 23.0 }
+                                } else {
+                                    77.0
+                                },
+                            ),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(scope_width);
+                                if !compact {
+                                    ui_parts::supporting_text(ui, "Active workspace");
+                                }
+                                if !compact || workspace.is_some() {
+                                    ui.horizontal(|ui| {
+                                        ui.add(icons::image(
+                                            ui.ctx(),
+                                            Icon::Folder,
+                                            16.0,
+                                            p.accent_ink,
+                                        ));
+                                        ui.add(
+                                            egui::Label::new(
+                                                RichText::new(
+                                                    workspace.unwrap_or("No workspace selected"),
+                                                )
+                                                .font(bold(if compact { 11.0 } else { 15.0 })),
+                                            )
+                                            .truncate(),
+                                        );
+                                    });
+                                }
+                                if !compact {
+                                    ui.add_space(2.0);
+                                }
+                                let label = if workspace.is_none() {
+                                    "Choose workspace"
+                                } else if compact {
+                                    "Overview"
+                                } else {
+                                    "Workspace overview"
+                                };
+                                let button = if compact {
+                                    ui.add(Button::new(label).min_size(vec2(0.0, 21.0)))
+                                } else {
+                                    ui.add(ui_parts::icon_action(
+                                        ui,
+                                        label,
+                                        if workspace.is_some() {
+                                            Icon::Arrow
+                                        } else {
+                                            Icon::Layers
+                                        },
+                                        workspace.is_none(),
+                                    ))
+                                };
+                                ui_parts::focus_ring(ui, &button, 7);
+                                if workspace.is_none() {
+                                    return Some(HomeAction::Workspaces(button));
+                                }
+                                if button.clicked() {
+                                    self.dashboard_focus = Some(button.id);
+                                    self.focus_dashboard_back = true;
+                                    self.select_card(ui, Some(Card::Workspace));
+                                }
+                                None
+                            },
+                        )
+                        .inner
+                    },
+                )
+                .inner
+            })
+            .inner
     }
 
     pub fn search_input(&mut self, ui: &mut Ui, width: f32) {
         let p = palette(ui.ctx());
-        let hint = if width < 245.0 {
+        let hint = if width < 118.0 {
+            "Search"
+        } else if width < 147.0 {
+            "Search session"
+        } else if width < 245.0 {
             "Search this session"
         } else {
             "Search this session · Ctrl+K"
@@ -245,10 +391,7 @@ impl Home {
             )
             .on_hover_text("Search messages and attachment names in this session · Ctrl+K");
         let center = response.rect.left_center() + vec2(15.0, -1.0);
-        let stroke = Stroke::new(1.4_f32, p.muted);
-        ui.painter().circle_stroke(center, 4.6, stroke);
-        ui.painter()
-            .line_segment([center + vec2(3.7, 3.7), center + vec2(7.0, 7.0)], stroke);
+        icons::paint(ui.painter(), Icon::Search, center, 17.0, p.muted);
         ui_parts::name_editor(&response, "Search this Home session", &self.query);
         ui_parts::focus_ring(ui, &response, 8);
         if !self.chat_open
@@ -263,7 +406,11 @@ impl Home {
         let Some(start) = self.transition_started else {
             return 0.0;
         };
-        let duration = f64::from(ui.style().animation_time);
+        let duration = if ui.style().animation_time > 0.0 {
+            0.145
+        } else {
+            0.0
+        };
         let elapsed = ui.input(|input| input.time) - start;
         if duration <= 0.0 || elapsed >= duration {
             self.transition_started = None;
@@ -301,10 +448,11 @@ impl Home {
                     } else {
                         available * 0.27
                     };
-                    let preview =
+                    let (header, item) =
                         self.card(ui, card, card.items(snapshot), card_width, columns == 2);
-                    if preview.clicked() && !card.is_placeholder() {
-                        self.dashboard_focus = Some(preview.id);
+                    if header.clicked() || item.is_some() {
+                        self.dashboard_item = item;
+                        self.dashboard_focus = Some(header.id);
                         self.focus_dashboard_back = true;
                         self.select_card(ui, Some(card));
                     }
@@ -320,173 +468,262 @@ impl Home {
         items: &[DashboardItem],
         width: f32,
         compact: bool,
-    ) -> egui::Response {
+    ) -> (egui::Response, Option<usize>) {
         let theme = palette(ui.ctx());
-        let pad = if compact { 10.0 } else { 14.0 };
-        let gap = if compact { 4.0 } else { 7.0 };
-        let icon_space = if compact { 28.0 } else { 33.0 };
-        let content_width = (width - 2.0 * pad - icon_space).max(1.0);
-        let arrow_width = if card.is_placeholder() { 0.0 } else { 13.0 };
-        let heading = ui.painter().layout(
-            card.title().to_owned(),
-            bold(if compact { 12.5 } else { 14.0 }),
-            theme.text,
-            (content_width - arrow_width).max(1.0),
-        );
-        let recent = self.messages.last().filter(|_| card == Card::Recent);
-        let line = |text: &str, max_rows| {
-            ui.painter().layout_job(egui::text::LayoutJob {
-                wrap: egui::text::TextWrapping {
-                    max_width: content_width,
-                    max_rows,
-                    ..Default::default()
-                },
-                ..egui::text::LayoutJob::simple(
-                    text.chars().take(320).collect(),
-                    FontId::proportional(if compact { 11.5 } else { 13.0 }),
-                    theme.muted,
-                    content_width,
-                )
-            })
-        };
-        let mut previews = Vec::new();
-        const PREVIEW_COUNT: usize = 4;
-        if items.is_empty() {
-            let preview = match recent {
-                Some(message) if !message.text.is_empty() => Cow::Borrowed(message.text.as_str()),
-                Some(message) => message
-                    .files
-                    .first()
-                    .map_or(Cow::Borrowed(card.empty()), |file| file_name(file)),
-                None => Cow::Borrowed(card.empty()),
-            };
-            let max_rows = match (recent.is_some(), compact) {
-                (true, false) => 5,
-                (true, true) | (false, false) => 3,
-                (false, true) => 2,
-            };
-            previews.push(line(&preview, max_rows));
-        } else {
-            previews.extend(
-                items
-                    .iter()
-                    .take(PREVIEW_COUNT)
-                    .map(|item| line(&item.title, 1)),
-            );
-            if items.len() > PREVIEW_COUNT {
-                previews.push(line(&format!("+{} more", items.len() - PREVIEW_COUNT), 1));
-            }
-        }
-        let preview_height = previews.iter().map(|line| line.size().y).sum::<f32>()
-            + 3.0 * previews.len().saturating_sub(1) as f32;
-        let height = (pad * 2.0 + heading.size().y + gap + preview_height).max(if compact {
-            60.0
-        } else {
-            88.0
-        });
-        let (rect, response) = ui.allocate_exact_size(
-            vec2(width, height),
-            if card.is_placeholder() {
-                Sense::hover()
-            } else {
+        let height = if compact { 74.0 } else { 119.0 };
+        let pad = if compact { 9.0 } else { 12.0 };
+        let (rect, slot) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+        let header_bottom = rect.top() + if compact { 31.0 } else { 39.0 };
+        let header_rect = Rect::from_min_max(rect.min, egui::pos2(rect.right(), header_bottom));
+        let can_expand = !card.is_placeholder();
+        let header = ui.interact(
+            header_rect,
+            slot.id.with("expand"),
+            if can_expand {
                 Sense::click()
+            } else {
+                Sense::hover()
             },
         );
-        response.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::WidgetType::Button,
-                !card.is_placeholder(),
-                card.title(),
-            )
-        });
-        let p = ui.painter().with_clip_rect(rect.shrink(1.0));
-        let hovered = (response.hovered() || response.has_focus()) && !card.is_placeholder();
+        if can_expand {
+            header.widget_info(|| {
+                egui::WidgetInfo::labeled(
+                    egui::WidgetType::Button,
+                    true,
+                    if card == Card::Recent {
+                        "View history".into()
+                    } else {
+                        format!("Expand {}", card.title())
+                    },
+                )
+            });
+        }
         let glow = ui.ctx().animate_bool_with_time(
-            response.id.with("card hover"),
-            hovered,
+            header.id.with("preview hover"),
+            header.hovered() || header.has_focus(),
             ui.style().animation_time * 0.7,
         );
-        let resting_fill = if card.is_placeholder() {
-            theme.subtle
+        let fill = if can_expand {
+            crate::theme::tint(theme.surface, theme.hover, glow)
         } else {
-            theme.surface
+            theme.subtle
         };
-        let resting = egui::Rgba::from(resting_fill);
-        let fill = Color32::from(resting * (1.0 - glow) + egui::Rgba::from(theme.hover) * glow);
-        p.rect(
+        let painter = ui.painter().with_clip_rect(rect);
+        painter.rect(
             rect.shrink(0.75),
             12,
             fill,
             Stroke::new(1.0_f32, theme.border),
             egui::StrokeKind::Inside,
         );
+        let message_count = if card == Card::Recent {
+            self.messages.len()
+        } else {
+            0
+        };
+        let center = header_rect.left_center();
         card_icon(
             ui,
             card,
-            rect.left_top() + vec2(pad + 10.0, pad + 10.0),
-            !items.is_empty(),
+            center + vec2(pad + 9.0, 0.0),
+            !items.is_empty() || message_count > 0,
         );
-        let top = rect.left_top() + vec2(pad + icon_space, pad);
-        let mut preview_top = top + vec2(0.0, heading.size().y + gap);
-        p.galley(top, heading, theme.text);
-        if !card.is_placeholder() {
-            let c = rect.right_top() + vec2(-pad - 2.0, pad + 7.0);
-            p.add(egui::Shape::line(
-                vec![
-                    c + vec2(-2.0, -4.0),
-                    c + vec2(2.0, 0.0),
-                    c + vec2(-2.0, 4.0),
-                ],
-                Stroke::new(1.4_f32, theme.muted),
-            ));
-        }
-        for preview in previews {
-            let advance = preview.size().y + 3.0;
-            p.galley(preview_top, preview, theme.muted);
-            preview_top.y += advance;
-        }
-        ui_parts::focus_ring(ui, &response, 12);
-        response
-    }
-
-    fn expanded_card(&mut self, ui: &mut Ui, card: Card, items: &[DashboardItem], height: f32) {
-        let theme = palette(ui.ctx());
-        ui_parts::surface(ui.ctx()).inner_margin(13).show(ui, |ui| {
-            ui.set_min_size(vec2(ui.available_width(), (height - 28.0).max(0.0)));
-            let back = ui.add(ui_parts::action("← Dashboard"));
-            if std::mem::take(&mut self.focus_dashboard_back) {
-                back.request_focus();
+        let title_at = center + vec2(pad + 27.0, 0.0);
+        painter
+            .with_clip_rect(Rect::from_min_max(
+                rect.min,
+                egui::pos2(
+                    rect.right() - if can_expand { 27.0 } else { pad },
+                    header_bottom,
+                ),
+            ))
+            .text(
+                title_at,
+                egui::Align2::LEFT_CENTER,
+                card.title(),
+                bold(if compact { 12.5 } else { 14.0 }),
+                theme.text,
+            );
+        if can_expand {
+            let c = header_rect.right_center() - vec2(pad + 4.0, 0.0);
+            icons::paint(&painter, Icon::Next, c, 15.0, theme.muted);
+            if card == Card::Recent && width >= 242.0 {
+                painter.text(
+                    c - vec2(12.0, 0.0),
+                    egui::Align2::RIGHT_CENTER,
+                    "View history",
+                    bold(11.0),
+                    theme.accent_ink,
+                );
             }
-            ui_parts::focus_ring(ui, &back, 8);
-            if back.clicked() {
-                self.select_card(ui, None);
-                if let Some(anchor) = self.dashboard_focus.take() {
-                    ui.ctx().memory_mut(|memory| memory.request_focus(anchor));
-                }
-            }
-            ui.add_space(7.0);
-            ui.heading(RichText::new(card.title()).font(bold(22.0)));
-            ui.add_space(5.0);
-            ScrollArea::vertical()
-                .id_salt(("expanded home card", card.title()))
-                .max_height((height - 98.0).max(12.0))
-                .show(ui, |ui| {
-                    let has_local_activity = card == Card::Recent && !self.messages.is_empty();
-                    if items.is_empty() && !has_local_activity {
-                        ui.label(RichText::new(card.empty()).color(theme.muted));
+            ui_parts::focus_ring(ui, &header, 9);
+        }
+        let feed = Rect::from_min_max(
+            egui::pos2(rect.left() + pad, header_bottom),
+            rect.right_bottom() - vec2(pad, 6.0),
+        );
+        let mut feed_ui = ui.new_child(
+            egui::UiBuilder::new()
+                .id_salt((card.title(), "feed"))
+                .max_rect(feed)
+                .layout(Layout::top_down(Align::Min)),
+        );
+        feed_ui.set_clip_rect(ui.clip_rect().intersect(feed));
+        let mut chosen = None;
+        let populated = !items.is_empty() || message_count > 0;
+        ui_parts::reveal(&mut feed_ui, "first card items", populated);
+        if !populated {
+            feed_ui.add_space(3.0);
+            feed_ui.label(RichText::new(card.empty()).size(12.0).color(theme.muted));
+        } else {
+            let scroll = ScrollArea::vertical()
+                .id_salt("preview scroll")
+                .max_height(feed.height())
+                .min_scrolled_height(0.0)
+                .auto_shrink([false, false])
+                .show(&mut feed_ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.spacing_mut().button_padding.y = 2.0;
+                    let mut row = |index, title: &str, status: &str| {
+                        if dashboard_preview_item(ui, title, status) {
+                            chosen = Some(index);
+                        }
+                    };
+                    for (index, item) in items.iter().enumerate() {
+                        let status = match &item.progress {
+                            Some(progress) if progress.completed <= progress.total.get() => {
+                                Cow::Owned(format!(
+                                    "{} · {}/{}",
+                                    item.status, progress.completed, progress.total
+                                ))
+                            }
+                            _ => Cow::Borrowed(item.status.as_str()),
+                        };
+                        row(index, &item.title, &status);
                     }
-                    for item in items {
-                        dashboard_detail(ui, item);
-                        ui.add_space(7.0);
-                    }
-                    if has_local_activity {
-                        for message in self.messages.iter().rev() {
-                            message_content(ui, message);
-                            ui.separator();
+                    if message_count > 0 {
+                        for (index, message) in self.messages.iter().rev().enumerate() {
+                            let title = if message.text.is_empty() {
+                                message
+                                    .files
+                                    .first()
+                                    .map_or(Cow::Borrowed("Attachment"), |file| file_name(file))
+                            } else {
+                                Cow::Borrowed(message.text.lines().next().unwrap_or(&message.text))
+                            };
+                            row(items.len() + index, &title, "Local chat");
                         }
                     }
                 });
-        });
+            let below = scroll.content_size.y - scroll.state.offset.y - scroll.inner_rect.height();
+            if below > 1.0 {
+                let edge = scroll.inner_rect;
+                let mut fade = egui::Mesh::default();
+                fade.colored_vertex(edge.left_bottom() - vec2(0.0, 7.0), Color32::TRANSPARENT);
+                fade.colored_vertex(edge.right_bottom() - vec2(0.0, 7.0), Color32::TRANSPARENT);
+                fade.colored_vertex(edge.right_bottom(), fill);
+                fade.colored_vertex(edge.left_bottom(), fill);
+                fade.add_triangle(0, 1, 2);
+                fade.add_triangle(0, 2, 3);
+                ui.painter()
+                    .with_clip_rect(feed)
+                    .add(egui::Shape::mesh(fade));
+            }
+        }
+        (
+            if card == Card::Recent {
+                header.on_hover_text("View history")
+            } else {
+                header
+            },
+            chosen,
+        )
+    }
+
+    fn expanded_card(
+        &mut self,
+        ui: &mut Ui,
+        card: Card,
+        items: &[DashboardItem],
+        height: f32,
+    ) -> Option<HomeAction> {
+        let theme = palette(ui.ctx());
+        ui_parts::surface(ui.ctx())
+            .inner_margin(13)
+            .show(ui, |ui| {
+                ui.set_min_size(vec2(ui.available_width(), (height - 28.0).max(0.0)));
+                let (back, open_activity) = ui
+                    .horizontal(|ui| {
+                        let back =
+                            ui.add(ui_parts::icon_action(ui, "Dashboard", Icon::Back, false));
+                        let open = if card == Card::Recent
+                            || (card == Card::Workspace && !items.is_empty())
+                        {
+                            let label = if card == Card::Recent {
+                                "Open Activity"
+                            } else {
+                                "Workspace activity"
+                            };
+                            let button =
+                                ui.add(ui_parts::icon_action(ui, label, Icon::Arrow, false));
+                            ui_parts::focus_ring(ui, &button, 7);
+                            button.clicked()
+                        } else {
+                            false
+                        };
+                        (back, open)
+                    })
+                    .inner;
+                if std::mem::take(&mut self.focus_dashboard_back) {
+                    back.request_focus();
+                }
+                ui_parts::focus_ring(ui, &back, 8);
+                if back.clicked() {
+                    self.select_card(ui, None);
+                    if let Some(anchor) = self.dashboard_focus.take() {
+                        ui.ctx().memory_mut(|memory| memory.request_focus(anchor));
+                    }
+                }
+                ui.add_space(7.0);
+                ui.heading(RichText::new(card.title()).font(bold(22.0)));
+                ui.add_space(5.0);
+                ScrollArea::vertical()
+                    .id_salt(("expanded home card", card.title()))
+                    .max_height((height - 98.0).max(12.0))
+                    .show(ui, |ui| {
+                        let has_local_activity = card == Card::Recent && !self.messages.is_empty();
+                        if items.is_empty() && !has_local_activity {
+                            ui.label(RichText::new(card.empty()).color(theme.muted));
+                        }
+                        let selected = self.dashboard_item.take();
+                        for (index, item) in items.iter().enumerate() {
+                            let detail = dashboard_detail(ui, item);
+                            if selected == Some(index) {
+                                detail.scroll_to_me_animation(
+                                    Some(Align::Min),
+                                    egui::style::ScrollAnimation::none(),
+                                );
+                            }
+                            ui.add_space(7.0);
+                        }
+                        if has_local_activity {
+                            for (index, message) in self.messages.iter().rev().enumerate() {
+                                let detail = ui.group(|ui| message_content(ui, message)).response;
+                                if selected == Some(items.len() + index) {
+                                    detail.scroll_to_me_animation(
+                                        Some(Align::Min),
+                                        egui::style::ScrollAnimation::none(),
+                                    );
+                                }
+                                ui.separator();
+                            }
+                        }
+                    });
+                open_activity.then_some(HomeAction::Activity {
+                    workspace_only: card == Card::Workspace,
+                })
+            })
+            .inner
     }
 
     fn search(&mut self, ui: &mut Ui, height: f32) {
@@ -592,6 +829,7 @@ impl Home {
     }
 
     fn open_chat(&mut self, opener: egui::Id) {
+        self.chat_exit = None;
         self.chat_open = true;
         self.focus_draft = true;
         self.chat_return_focus = Some(opener);
@@ -599,60 +837,83 @@ impl Home {
 
     fn composer(&mut self, ui: &mut Ui, height: f32, window: Option<&eframe::Frame>) {
         let p = palette(ui.ctx());
+        let compact = height < 60.0;
         ui_parts::surface(ui.ctx())
             .inner_margin(Margin::symmetric(9, 5))
             .show(ui, |ui| {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 5.0;
-                    let button_height = (height - 10.0).max(24.0);
-                    let controls = 50.0 + 61.0 + 58.0 + 3.0 * ui.spacing().item_spacing.x;
-                    let width = (ui.available_width() - controls).max(50.0);
+                let row = |ui: &mut Ui, home: &mut Self| {
+                    let width = if compact {
+                        (ui.available_width() - 224.0).max(40.0)
+                    } else {
+                        ui.available_width()
+                    };
                     let draft = ui.add_sized(
-                        [width, button_height],
-                        TextEdit::singleline(&mut self.draft)
+                        [width, if compact { 32.0 } else { 35.0 }],
+                        TextEdit::singleline(&mut home.draft)
                             .frame(false)
                             .hint_text(RichText::new("Write a local message…").color(p.muted))
-                            .margin(Margin::symmetric(9, 5)),
+                            .margin(Margin::symmetric(8, 5)),
                     );
-                    ui_parts::name_editor(&draft, "Local chat message", &self.draft);
+                    ui_parts::name_editor(&draft, "Local chat message", &home.draft);
                     ui_parts::focus_ring(ui, &draft, 7);
-                    let enter =
-                        draft.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-                    let chat = ui
-                        .add_sized([50.0, button_height], Button::new("Chat"))
-                        .on_hover_text("Open local conversation");
-                    ui_parts::focus_ring(ui, &chat, 8);
-                    if chat.clicked() {
-                        self.open_chat(chat.id);
-                    }
-                    let attach = ui
-                        .add_sized([61.0, button_height], Button::new("Attach"))
-                        .on_hover_text("Attach a file");
-                    attach.widget_info(|| {
-                        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Attach a file")
+                    draft
+                };
+                if compact {
+                    ui.horizontal(|ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        let draft = row(ui, self);
+                        self.composer_actions(ui, draft, window);
                     });
-                    ui_parts::focus_ring(ui, &attach, 8);
-                    if attach.clicked() {
-                        self.open_chat(attach.id);
-                        self.attach(window);
-                    }
-                    let can_send = !self.draft.trim().is_empty() || !self.attachments.is_empty();
-                    let send = ui
-                        .add_enabled_ui(can_send, |ui| {
-                            ui.add_sized(
-                                [58.0, button_height],
-                                ui_parts::primary_action(ui, "Send"),
-                            )
-                        })
-                        .inner
-                        .on_hover_text("Add this message to the local conversation");
-                    ui_parts::focus_ring(ui, &send, 9);
-                    if can_send && (send.clicked() || enter) {
-                        self.submit();
-                        self.open_chat(draft.id);
-                    }
-                });
+                } else {
+                    let draft = row(ui, self);
+                    ui.horizontal(|ui| {
+                        ui_parts::supporting_text(ui, "Local to this session");
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.allocate_ui_with_layout(
+                                vec2(225.0, 34.0),
+                                Layout::left_to_right(Align::Center),
+                                |ui| {
+                                    self.composer_actions(ui, draft, window);
+                                },
+                            );
+                        });
+                    });
+                }
             });
+    }
+
+    fn composer_actions(
+        &mut self,
+        ui: &mut Ui,
+        draft: egui::Response,
+        window: Option<&eframe::Frame>,
+    ) {
+        let enter = draft.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+        let chat = ui
+            .add(ui_parts::icon_action(ui, "Chat", Icon::Chat, false))
+            .on_hover_text("Open local conversation");
+        ui_parts::focus_ring(ui, &chat, 7);
+        if chat.clicked() {
+            self.open_chat(chat.id);
+        }
+        let attach = ui
+            .add(ui_parts::icon_action(ui, "Attach", Icon::Attach, false))
+            .on_hover_text("Attach a file");
+        ui_parts::focus_ring(ui, &attach, 7);
+        if attach.clicked() {
+            self.open_chat(attach.id);
+            self.attach(window);
+        }
+        let can_send = !self.draft.trim().is_empty() || !self.attachments.is_empty();
+        let send = ui.add_enabled(
+            can_send,
+            ui_parts::icon_action(ui, "Send", Icon::Arrow, true),
+        );
+        ui_parts::focus_ring(ui, &send, 7);
+        if can_send && (send.clicked() || enter) {
+            self.submit();
+            self.open_chat(draft.id);
+        }
     }
 
     fn chat(
@@ -673,9 +934,9 @@ impl Home {
             ui_parts::dialog(ctx, egui::Id::new(("home chat", workspace))).show(ctx, |ui| {
                 ui.set_width(width);
                 ui.horizontal(|ui| {
-                    ui.heading(RichText::new("Wayfinder chat").font(bold(22.0)));
+                    ui.heading(RichText::new("Local chat").font(bold(22.0)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let close = ui.add(ui_parts::action("Close"));
+                        let close = ui.add(ui_parts::icon_action(ui, "Close", Icon::Close, false));
                         ui_parts::focus_ring(ui, &close, 8);
                         if close.clicked() {
                             self.chat_open = false;
@@ -764,7 +1025,7 @@ impl Home {
                 }
                 ui_parts::focus_ring(ui, &editor, 7);
                 ui.horizontal(|ui| {
-                    let attach = ui.add(ui_parts::action("Attach"));
+                    let attach = ui.add(ui_parts::icon_action(ui, "Attach", Icon::Attach, false));
                     ui_parts::focus_ring(ui, &attach, 8);
                     if attach.clicked() {
                         self.attach(window);
@@ -772,7 +1033,7 @@ impl Home {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let send = ui.add_enabled(
                             !self.draft.trim().is_empty() || !self.attachments.is_empty(),
-                            ui_parts::primary_action(ui, "Send"),
+                            ui_parts::icon_action(ui, "Send", Icon::Arrow, true),
                         );
                         ui_parts::focus_ring(ui, &send, 8);
                         if send.clicked() {
@@ -784,8 +1045,46 @@ impl Home {
             });
         if !self.chat_open || response.should_close() {
             self.chat_open = false;
+            if ctx.style().animation_time > 0.0 {
+                self.chat_exit = Some(ChatExit {
+                    started: ctx.input(|input| input.time),
+                    shapes: ctx.graphics(|graphics| {
+                        graphics
+                            .get(response.response.layer_id)
+                            .map_or_else(Vec::new, |list| list.all_entries().cloned().collect())
+                    }),
+                });
+            }
             ctx.request_repaint();
         }
+    }
+
+    fn draw_chat_exit(&mut self, ctx: &egui::Context) {
+        let Some(exit) = &self.chat_exit else {
+            return;
+        };
+        let duration = if ctx.style().animation_time > 0.0 {
+            0.125
+        } else {
+            0.0
+        };
+        let elapsed = ctx.input(|input| input.time) - exit.started;
+        if elapsed >= duration {
+            self.chat_exit = None;
+            return;
+        }
+        // Paint the closing dialog without registering widgets or another modal layer.
+        let mut painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            egui::Id::new("chat exit"),
+        ));
+        painter.set_opacity(1.0 - (elapsed / duration) as f32);
+        for shape in &exit.shapes {
+            painter
+                .with_clip_rect(shape.clip_rect)
+                .add(shape.shape.clone());
+        }
+        ctx.request_repaint();
     }
 
     fn attach(&mut self, window: Option<&eframe::Frame>) {
@@ -814,7 +1113,34 @@ fn file_name(path: &std::path::Path) -> std::borrow::Cow<'_, str> {
         .to_string_lossy()
 }
 
-fn dashboard_detail(ui: &mut Ui, item: &DashboardItem) {
+fn dashboard_preview_item(ui: &mut Ui, title: &str, status: &str) -> bool {
+    let theme = palette(ui.ctx());
+    let width = ui.available_width();
+    let label = ui.add_sized(
+        [width, 20.0],
+        Button::new((RichText::new(title).size(12.5), egui::Atom::grow()))
+            .truncate()
+            .frame(false),
+    );
+    label.widget_info(|| {
+        let name = if status.is_empty() {
+            title.to_owned()
+        } else {
+            format!("{title} · {status}")
+        };
+        egui::WidgetInfo::labeled(egui::WidgetType::Button, true, name)
+    });
+    if label.gained_focus() {
+        label.scroll_to_me_animation(None, egui::style::ScrollAnimation::none());
+    }
+    ui_parts::focus_ring(ui, &label, 5);
+    if !status.is_empty() {
+        ui.add(egui::Label::new(RichText::new(status).size(11.0).color(theme.muted)).truncate());
+    }
+    label.on_hover_text(title).clicked()
+}
+
+fn dashboard_detail(ui: &mut Ui, item: &DashboardItem) -> egui::Response {
     let theme = palette(ui.ctx());
     Frame::new()
         .fill(theme.subtle)
@@ -849,7 +1175,8 @@ fn dashboard_detail(ui: &mut Ui, item: &DashboardItem) {
                     ui.label(RichText::new(format!("{label} · {value}")).color(theme.muted));
                 }
             }
-        });
+        })
+        .response
 }
 
 fn message_content(ui: &mut Ui, message: &Message) {
@@ -862,119 +1189,35 @@ fn message_content(ui: &mut Ui, message: &Message) {
     }
 }
 
-fn ambient(ui: &Ui, bounds: Rect, theme: Palette) {
-    let mut mesh = egui::Mesh::default();
-    let radius = bounds.width().max(bounds.height()) * 0.82;
-    let center = bounds.center() + vec2(bounds.width() * 0.28, bounds.height() * 0.20);
-    mesh.colored_vertex(center, theme.silver.gamma_multiply(0.72));
-    for i in 0..=40 {
-        let angle = i as f32 * std::f32::consts::TAU / 40.0;
-        let v = egui::Vec2::angled(angle);
-        mesh.colored_vertex(
-            center + vec2(v.x, v.y * 0.63) * radius,
-            Color32::TRANSPARENT,
-        );
-        if i > 0 {
-            mesh.add_triangle(0, i, i + 1);
-        }
-    }
-    ui.painter().add(egui::Shape::mesh(mesh));
-}
-
-fn welcome_mark(ui: &Ui, logo: TextureId, bounds: Rect) {
-    let center = bounds.lerp_inside(vec2(0.50, 0.65));
-    let size = (bounds.width() * 0.15).clamp(68.0, 140.0);
-    ui.painter().image(
-        logo,
-        Rect::from_center_size(center, vec2(size, size)),
-        Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-        Color32::WHITE.gamma_multiply(0.28),
-    );
-}
-
 fn card_icon(ui: &Ui, card: Card, center: egui::Pos2, populated: bool) {
-    let theme = palette(ui.ctx());
-    let painter = ui.painter();
+    let p = palette(ui.ctx());
+    let icon = match card {
+        Card::Running => Icon::Play,
+        Card::Attention => Icon::Alert,
+        Card::Scheduled => Icon::Calendar,
+        Card::Widget => Icon::Grid,
+        Card::Completed => Icon::CheckCircle,
+        Card::Recent => Icon::Activity,
+        Card::Workspace => Icon::Folder,
+        Card::Robot => Icon::Agents,
+    };
     let ink = if card == Card::Attention && populated {
-        theme.attention
-    } else if populated && !card.is_placeholder() {
-        theme.accent_ink
+        p.attention
     } else {
-        theme.muted
+        p.accent_ink
     };
-    let stroke = Stroke::new(1.4_f32, ink);
-    let line = |points: &[(f32, f32)]| {
-        painter.add(egui::Shape::line(
-            points.iter().map(|&(x, y)| center + vec2(x, y)).collect(),
-            stroke,
-        ));
-    };
-    painter.rect_filled(
-        Rect::from_center_size(center, vec2(22.0, 22.0)),
-        6,
-        theme.control,
+    ui.painter().rect_filled(
+        Rect::from_center_size(center, vec2(21.0, 21.0)),
+        5,
+        p.subtle,
     );
-    match card {
-        Card::Running => line(&[(-3.0, -5.0), (6.0, 0.0), (-3.0, 5.0), (-3.0, -5.0)]),
-        Card::Attention => {
-            line(&[(0.0, -6.0), (6.0, 5.0), (-6.0, 5.0), (0.0, -6.0)]);
-            line(&[(0.0, -1.8), (0.0, 0.8)]);
-            painter.circle_filled(center + vec2(0.0, 2.8), 0.7, ink);
-        }
-        Card::Scheduled => {
-            painter.rect_stroke(
-                Rect::from_center_size(center + vec2(0.0, 1.0), vec2(10.0, 9.0)),
-                1,
-                stroke,
-                egui::StrokeKind::Inside,
-            );
-            line(&[(-3.0, -6.0), (-3.0, -2.0)]);
-            line(&[(3.0, -6.0), (3.0, -2.0)]);
-        }
-        Card::Completed => {
-            painter.circle_stroke(center, 6.0, stroke);
-            line(&[(-3.0, 0.0), (-1.0, 2.0), (3.5, -2.5)]);
-        }
-        Card::Recent => line(&[
-            (-6.0, 0.0),
-            (-3.0, 0.0),
-            (-1.0, -4.0),
-            (1.0, 4.0),
-            (3.0, 0.0),
-            (6.0, 0.0),
-        ]),
-        Card::Workspace => {
-            painter.rect_stroke(
-                Rect::from_center_size(center - vec2(0.0, 0.7), vec2(10.0, 7.0)),
-                1,
-                stroke,
-                egui::StrokeKind::Inside,
-            );
-            line(&[(-6.0, 4.5), (6.0, 4.5)]);
-        }
-        Card::Widget => {
-            for x in [-5.0, 1.0] {
-                for y in [-5.0, 1.0] {
-                    painter.rect_filled(
-                        Rect::from_min_size(center + vec2(x, y), vec2(4.0, 4.0)),
-                        1,
-                        ink,
-                    );
-                }
-            }
-        }
-        Card::Robot => {
-            painter.rect_stroke(
-                Rect::from_center_size(center + vec2(0.0, 0.8), vec2(11.0, 8.0)),
-                2,
-                stroke,
-                egui::StrokeKind::Inside,
-            );
-            line(&[(0.0, -3.5), (0.0, -6.0)]);
-            painter.circle_filled(center - vec2(2.2, 0.2), 0.9, ink);
-            painter.circle_filled(center + vec2(2.2, -0.2), 0.9, ink);
-        }
-    }
+    icons::paint(
+        ui.painter(),
+        icon,
+        center,
+        17.0,
+        if populated { ink } else { p.muted },
+    );
 }
 
 #[cfg(test)]
@@ -1014,7 +1257,7 @@ mod tests {
     }
 
     #[test]
-    fn four_running_task_names_are_visible_and_details_appear_on_expand() {
+    fn scroll_reveals_more_running_tasks_in_place_and_expansion_shows_details() {
         let ctx = egui::Context::default();
         crate::configure_ui(&ctx);
         crate::Theme::Amethyst.apply(&ctx);
@@ -1038,27 +1281,67 @@ mod tests {
             screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(900.0, 520.0))),
             ..Default::default()
         };
-        let preview = ctx.run(input(), |ctx| {
-            egui::CentralPanel::default().show(ctx, |ui| {
-                home.card(
-                    ui,
-                    Card::Running,
-                    Card::Running.items(&snapshot),
-                    240.0,
-                    false,
-                );
-            });
-        });
+        let selected = std::cell::Cell::new(None);
+        let render_card = |input| {
+            ctx.run(input, |ctx| {
+                egui::CentralPanel::default().show(ctx, |ui| {
+                    selected.set(
+                        home.card(ui, Card::Running, &snapshot.running, 240.0, false)
+                            .1,
+                    );
+                });
+            })
+        };
+        let preview = render_card(input());
+        let mut wheel = input();
+        wheel.events.extend([
+            egui::Event::PointerMoved(egui::pos2(60.0, 76.0)),
+            egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: vec2(0.0, -600.0),
+                modifiers: egui::Modifiers::NONE,
+            },
+        ]);
+        render_card(wheel);
+        let scrolled = render_card(input());
+        assert_eq!(home.expanded, None);
+        let last_row = scrolled
+            .shapes
+            .iter()
+            .find_map(|shape| match &shape.shape {
+                egui::Shape::Text(text) if text.galley.text() == "Task 4" => {
+                    Some(text.visual_bounding_rect().center())
+                }
+                _ => None,
+            })
+            .expect("last row is rendered after scrolling");
+        let frame_with = |event| egui::RawInput {
+            events: vec![egui::Event::PointerMoved(last_row), event],
+            ..input()
+        };
+        for pressed in [true, false] {
+            render_card(frame_with(egui::Event::PointerButton {
+                pos: last_row,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            }));
+        }
+        assert_eq!(selected.get(), Some(3));
         let expanded = ctx.run(input(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 home.expanded_card(ui, Card::Running, Card::Running.items(&snapshot), 480.0);
             });
         });
         let has_text = |frame: &egui::FullOutput, label: &str| {
-            frame.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(text) if text.galley.text() == label))
+            frame.shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(text)
+                if text.galley.text() == label && shape.clip_rect.intersects(text.visual_bounding_rect())))
         };
+        assert!(has_text(&preview, "Task 1"));
+        assert!(has_text(&preview, "Running · 2/5"));
+        assert!(!has_text(&preview, "Task 4"));
+        assert!(has_text(&scrolled, "Task 4"));
         for index in 1..=4 {
-            assert!(has_text(&preview, &format!("Task {index}")));
             assert!(has_text(&expanded, &format!("Task {index}")));
         }
         assert!(!has_text(&preview, "Stage · Step 1"));
@@ -1068,7 +1351,7 @@ mod tests {
     }
 
     #[test]
-    fn card_height_grows_when_its_preview_wraps() {
+    fn card_height_stays_fixed_when_its_preview_changes() {
         let ctx = egui::Context::default();
         crate::configure_ui(&ctx);
         crate::Theme::Amethyst.apply(&ctx);
@@ -1082,9 +1365,11 @@ mod tests {
         };
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
-                let short = empty.card(ui, Card::Recent, &[], 180.0, false);
-                let long = filled.card(ui, Card::Recent, &[], 180.0, false);
-                assert!(long.rect.height() > short.rect.height());
+                for compact in [false, true] {
+                    let short = ui.scope(|ui| empty.card(ui, Card::Recent, &[], 180.0, compact));
+                    let long = ui.scope(|ui| filled.card(ui, Card::Recent, &[], 180.0, compact));
+                    assert_eq!(long.response.rect.height(), short.response.rect.height());
+                }
             });
         });
     }
@@ -1094,11 +1379,6 @@ mod tests {
         let ctx = egui::Context::default();
         crate::configure_ui(&ctx);
         crate::Theme::Amethyst.apply(&ctx);
-        let logo = ctx.load_texture(
-            "test watermark",
-            egui::ColorImage::filled([1, 1], Color32::WHITE),
-            Default::default(),
-        );
         let mut home = Home::default();
         let input = || egui::RawInput {
             screen_rect: Some(Rect::from_min_size(egui::Pos2::ZERO, vec2(700.0, 520.0))),
@@ -1114,7 +1394,7 @@ mod tests {
             egui::CentralPanel::default()
                 .frame(Frame::new().inner_margin(Margin::symmetric(20, 10)))
                 .show(ctx, |ui| {
-                    home.show(ui, logo.id(), &DashboardSnapshot::default(), None, "", None)
+                    home.show(ui, &DashboardSnapshot::default(), None, "", None)
                 });
         };
         let _ = ctx.run(input(), &mut render);

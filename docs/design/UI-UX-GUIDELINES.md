@@ -6,11 +6,11 @@ Use this guide for the native Windows Wayfinder checkpoint. [Product design](../
 
 | Area | Wayfinder guideline |
 | --- | --- |
-| Color and type | Reuse the Royal Amethyst and Moonlight Silver roles in `theme.rs`, Inter regular and bold, and the existing W artwork. Use the text role for primary content, muted for supporting context, accent for focus, and attention plus readable text for warnings. The selected state needs a visible marker or label besides color. |
+| Color and type | Reuse the semantic roles in `theme.rs`, Inter regular and bold, and the monochrome Wayfinder SVG set. Tint the mark and icons from the active palette. Use the text role for primary content, muted for supporting context, accent for focus, and attention plus readable text for warnings. The selected state needs a visible marker or label alongside color. Apply those roles to every optional theme. |
 | Page hierarchy | Use one page heading. Present workspace or application scope where it changes the user's interpretation. Keep Settings and Profile distinct from workspace data. Group preference controls, status, optional help and actions into sections with clear links where an action exists. |
 | Shared parts | Use the shared heading, surface, choice, action and focus treatment across the native pages. Give the primary action a filled control and use readable warning copy at the point of a destructive choice. Mark selection with a visible indicator in addition to its fill. Use the same dialog surface for chat, creation and deletion. Keep Home's dashboard cards, conversation and ambience bound to Home. [Component inventory](COMPONENT-INVENTORY.md) |
 | Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 930 logical points for broad desktop pages, 760 for settings and information panels, and 560 for the Profile form. Size each within its actual available space. Use compact search copy where needed at the 700×520 logical minimum. Wrap workspace names and Activity columns, and keep focus and actions reachable when content scrolls. |
-| Navigation | Preserve the checkpoint's destination hierarchy, home return and saved sidebar preference. Use a quiet sidebar and a consistent toolbar with Home search, themes, Workspaces and Profile in their defined contexts. The brand leads to Home. Provide a visible sidebar toggle as well as the edge gesture. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
+| Navigation | The brand leads to Home. Put the sidebar toggle at the start of the toolbar and use the divider for direct and keyboard resizing. Preserve the last expanded width. Group Agents, Skills and Tools under Resources. Show the links inline in the expanded rail and in an anchored flyout in the compact rail. Keep Home search, theme controls, active workspace and Profile discoverable. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
 | Workspace scope | The toolbar exposes Workspaces and clearly displays the active workspace where it changes data. In peer workspaces, preserve explicit activation and per-workspace drafts. Keep display, validation and destructive targets traceable to one selected record. |
 | Forms and focus | Use a real field label when possible and a meaningful programmatic name for a compact input. Place action-specific help beside the applicable field. On dialog entry place focus at the appropriate input or Cancel. Restore focus to the initiating control after the modal layer clears, or to the editor when Send becomes disabled. Keep typed delete confirmation and database protections. |
 | States and copy | Name what happened and the next available action. Distinguish loading, usable results, no results, available but empty, and capability unavailable. Home chat, search and attachments describe their local scope. Preserve honest task state, approved action boundaries and recovery. |
@@ -29,10 +29,10 @@ The December 7 native polish covers the existing shell, Home cards and session, 
 
 ## Maintaining this guide
 
-Invoke [the guideline maintenance skill](../../.agents/skills/wayfinder-ui-ux-guidelines/SKILL.md) when the user requests a UI/UX change, an agent makes one, or a human change is visible in the checkout. Start by recording the affected rule and expected check. After implementation, update the applicable rule or verification record from actual evidence, preserve existing product decisions, and sync the source snapshot. An earlier manual edit can be handled during the next agent session. The desktop CI check detects stale snapshots in branches and pull requests.
+Invoke [the guideline maintenance skill](../../.agents/skills/wayfinder-ui-ux-guidelines/SKILL.md) at intake for UI/UX work. In each turn that changes the Wayfinder interface or its review preview, update the affected guideline and record what was verified before closing the work. Record review proposals in the preview section. For implemented behavior, update the current rule using evidence from the relevant runtime and sync the source snapshot when monitored native files change. The desktop CI check detects stale snapshots in branches and pull requests.
 
 - Check with `python -B testing/verify_desktop_ui.py --check`.
-- After reviewing and recording UI/UX changes, sync with `python -B testing/verify_desktop_ui.py --sync`. This replaces only the generated fingerprint.
+- After reviewing and recording changes to monitored native UI files, sync with `python -B testing/verify_desktop_ui.py --sync`. The generated fingerprint represents the reviewed native source.
 - For backend changes that alter visible behavior, update the affected guarantee and evidence even when the native source fingerprint is unchanged. Keep representative screenshots with the audit or affected feature.
 
 ## Applied decisions and verification
@@ -53,6 +53,57 @@ Applied to the native desktop on 2026-12-06.
 - Activity groups search and filtering on one surface. Use one event list with dividers, show a compact summary while the entry is closed and show labeled detail when it opens. Retain all four table columns at the minimum window size.
 - The current render comparison, viewport and interaction checks are in the [December 7 audit](DESKTOP-UI-AUDIT.md#december-7-native-interface-polish).
 
+### December 8 native themes, Home cards and motion
+
+- **Appearance.** Offer 30 local palette adaptations in Settings → General → Appearance alongside Royal Amethyst and Moonlight Silver. Use separate lists with swatches for light and dark. Restore each mode's last choice and the last active theme. Existing theme IDs and default behavior remain valid. Selection uses catalog visibility, Marketplace install rankings and a useful mix of light and dark variants. [VS Code Themes](https://vscodethemes.com/) · [Marketplace install rankings](https://vsxrank.com/tools/color-themes)
+- **Home.** Keep the order in the supplied eight-card reference, with the secondary right column narrower on wide screens and a two-column layout at minimum size. Give every card the same resting height within its layout. Scroll records inside an operational card, use its heading to expand the section, and use a preview row to open its details. Keep the composer available and restore dashboard context on Back. Refresh saved records for the active workspace while Home or Activity is visible. Show measured progress only when supplied. Keep scheduled, shortcut and companion stubs explicit when their data or capability is unavailable.
+- **Motion.** Use the shared Windows animation setting. Give sidebar and picker controls, navigation, page and section changes, populated card feeds, dashboard details and chat a short response to deliberate interaction. Reveals take up to 170 ms. Chat leaves with a roughly 110 ms paint-only fade so the closing visuals cannot intercept input. Keep scroll, focus targets and the composer stable. Skip these transitions when Windows animations are disabled. See the motion references in the preview section for the earlier exploration.
+
+The Windows egui fixture rendered Gruvbox Light and Catppuccin Mocha at 1200×800 logical points and the compact Home grid at 700×520, all at 125% scale with synthetic tasks. The 14 Rust tests passed, including theme switching and palette contrast, scrolling and selecting rows in place, minimum-size layout, and refresh ordering and scope. Clippy with warnings denied and the locked desktop build passed. Native screen-reader, Windows contrast theme and mixed-DPI qualification remain separate.
+
+### December 8 preview integration
+
+The founder approved the preview as the presentation for the native checkpoint and retained the 32 available palettes and the eight fixed-height, independently scrollable Home cards. The Windows app applies the preview's visual hierarchy directly in egui with its local workspace, Activity and session state.
+
+- **Sidebar and toolbar.** The toolbar toggle controls a 64-point compact rail. The divider drags directly, accepts Left and Right for 12-point steps, uses Home to collapse and End for the maximum, and resets to 218 points on double-click. Expanded width respects the available window and persists with the sidebar preference. Icons retain their horizontal anchors while labels fade. Use the compact Resources flyout without opening the rail. Return focus on Escape. The Workspaces button displays the active workspace name with a complete accessible label.
+- **Home and session.** The welcome panel contains the greeting, workspace action and contour artwork. Keep working cards in the eight-card grid. View history uses the Recent Activity card's inline detail view and links to Activity. Workspace overview links to scoped Activity. Back retains the draft and card scroll positions. Use the composer with a session-scope note at roomy sizes and a single control row at short heights. Local chat remains attached to the selected session and restores focus on close.
+- **Shared screens and assets.** Apply the preview's section tabs, scope headings, empty states with real actions, and labeled device-navigation rows. Use the original SVG mark, interface glyphs and welcome artwork from `assets/preview-icons.svg` and its native coverage mask. Regenerate the mask with `testing/generate_preview_icons.ps1` when editing the sprite.
+- **Motion.** Sidebar toggles ease over 200 ms and labels fade over 130 ms. Resources opens inline and menus make a small movement from their anchors on entry over 155 ms. Their 110 ms exit is paint-only. Home details reveal over 145 ms and the 125 ms chat exit leaves controls available immediately. Disable these transitions with the Windows motion preference.
+
+The Windows egui fixture rendered nine states at 125% scale, including both sidebar widths, Settings, View history, local chat and the 700×520 minimum layout. The fixture used an isolated SQLite profile with a sample workspace and saved tasks. All 14 Rust tests passed, including the pointer resize and keyboard width steps, compact Resources dismissal, workspace create/select/delete, scrolling and opening card items, and draft continuity through chat, View history and Activity. Clippy and the locked Windows build passed. Native screen-reader, Windows contrast theme and mixed-DPI qualification remain separate.
+
+## December 8 desktop redesign preview
+
+This section preserves the original review proposal. The capture set covers 46 native views in both themes, for 92 screenshots from the Windows egui checkpoint at **5df8681**. The fixture uses synthetic workspace data. The separate offline HTML preview uses demo data. The native integration and the approved palette and card choices are recorded above.
+
+| Surface | Current proposal |
+| --- | --- |
+| Home | Put the active workspace and its first action beside the greeting. Group Running tasks, Needs attention, Scheduled and Completed into one task-status list. Keep recent activity and the local composer easy to find. Put reserved shortcuts and companion slots behind a disclosure. |
+| Shared pages | Use a consistent heading, visible scope, control hierarchy and focus treatment across the shell, workspace picker, Profile, Settings and library pages. Activity groups search, event filters, workspace scope and timeline or table controls. Feature stubs state availability and link to an existing action where one is available. |
+| Sidebar | Group Agents, Skills and Tools under Resources. Keep their labels inline in the expanded rail and in an anchored flyout in the compact rail. Put the collapse and expand button at the top beside the sidebar. The divider supports direct drag, keyboard resizing and double-click reset. Expansion restores the last selected width. |
+| Identity and themes | Use original SVG symbols throughout the preview. Paper & Olive uses warm paper surfaces and an olive accent. Charcoal & Brass uses charcoal surfaces and a muted brass accent. Give each theme its own selected, focus and semantic status treatments, with text or another visible cue alongside color. |
+| Chat and workspace scope | Keep the Workspaces control and the active workspace readable. Demo workspace switching preserves each session's draft. Keep Chat and search local to the selected session and return focus to the invoking control after dismissal. |
+
+The first preview explored the structure in the incumbent palette families. The sidebar revision introduced the Resources group, the independent light and dark palettes and 38 original SVG symbols. The source palettes below informed that revision. [Figma color combinations](https://www.figma.com/resource-library/color-combinations/) · [Visme website color schemes](https://visme.co/blog/website-color-schemes/)
+
+### Motion for small interactions
+
+Use brief motion in response to a control or a change of state. Keep labels readable, icon centers steady during rail transitions, and keyboard targets usable while the visuals settle. The timings below describe the HTML preview. Use the Windows animation preference when implementing the proposal in the native app.
+
+| Interaction | Preview treatment | Acceptance check |
+| --- | --- | --- |
+| Sidebar toggle and resize | The top toggle eases the desktop rail width over 200 ms. Labels fade and shift slightly over 130 ms. The divider tracks the pointer directly and keyboard width adjustments act immediately. | Reverse a toggle mid-transition. Drag in both directions and use arrow keys, Home, End and double-click reset. Check the width, visible labels, focus and restored size at default and minimum windows. |
+| Resources and Workspaces | Inline Resources opens over 155 ms. The compact flyout and Workspaces picker open in 155 ms and close in 110 ms, with a small movement from the trigger. The workspace chevron follows the open state. | Open from keyboard and pointer, dismiss with Escape or an outside click, and test near a viewport edge. Ensure folded rows stay out of tab order and Escape restores focus. |
+| Chat | The dialog and scrim appear in 180 ms and fade out in 125 ms. The dialog uses a small shift and scale around its center. | Focus the editor on entry and return focus on dismissal. Close and reopen quickly with a draft and verify that the new dialog stays intact. |
+| View history and dashboard return | Reveal the content inside the Home dashboard over 145 ms with a small fade and shift. Keep the composer reachable. | Open View history with a draft present, then return to the dashboard. Verify the draft, scope and focus on the original control. |
+| Reduced motion | Apply final states immediately when the browser reports reduced motion. Keep open, selected and focus indicators visible. | Repeat the interaction paths with reduced motion and compare their final state and keyboard operation. |
+
+Use SVGator and Tubik for control feedback, the Awwwards and Jitter examples for short reveals, and Motion's layout and exit examples for interrupted transitions. [SVGator animation examples](https://www.svgator.com/blog/website-animation-examples-and-effects/) · [Tubik on interface microinteractions](https://uxplanet.org/ui-animation-microinteraction-for-macroresult-668cd9e71101) · [Awwwards animation collection](https://www.awwwards.com/websites/animation/) · [Motion examples](https://motion.dev/) · [Jitter website templates](https://jitter.video/templates/websites/)
+
+Offline checks exercised the preview's sidebar toggle, pointer and keyboard resizing, menu focus return, rapid chat reopen, and draft retention through View history and Back. The stylesheet check covered the reduced-motion rules. Live browser playback remains unverified for this revision.
+
+Use paired default and 700×520 captures with synthetic records, keyboard and focus tests, and the Windows motion setting when reviewing the native application.
+
 ## Windows accessibility qualification
 
 Keep Narrator, Windows contrast themes and monitor DPI as separate verification cases. Use the actual Windows desktop build and a disposable workspace. Record the Windows build, monitor DPI, active contrast scheme, and the controls and actions exercised.
@@ -63,4 +114,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 6bf2785afacd59c6185db10901afb5f5eab769c98fbc00d7e550a4cca3321f27 -->
+<!-- wayfinder-desktop-ui-source: 9104174ffb9f525327ee9571b69888cb8f7a859908f6162b23e91b6c34c8a537 -->

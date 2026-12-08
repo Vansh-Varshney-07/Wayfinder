@@ -189,13 +189,14 @@
       "description": "Theme roles and identity for Wayfinder user-facing work.",
       "domain": "ui-ux",
       "subsystem": "visual system",
-      "behavior": "Reuse established roles for surfaces, text, selection, errors and focus in both approved palettes.",
+      "behavior": "Reuse established roles for surfaces, text, selection, errors and focus across the built-in palettes and optional presets. Save a separate palette for each appearance mode.",
       "rationale": "Semantic roles preserve consistency and permit contrast checks for each state.",
       "applies_when": "A token, theme, icon cue, motion treatment or styled component changes.",
       "does_not_apply_when": "A code change has no effect on styling, motion or semantics.",
       "triggers": [
         "token",
         "theme",
+        "theme-preset",
         "motion",
         "focus-cue",
         "button"
@@ -211,7 +212,7 @@
       "failure_scenarios": [
         "Focus and error roles become visually indistinguishable after a palette change."
       ],
-      "acceptance": "Changed roles remain readable and recognizable in both palettes with visible focus and noncolor cues.",
+      "acceptance": "Every built-in palette and optional preset has readable roles, visible focus and noncolor cues. The light and dark controls recall their assigned palettes.",
       "verification": "Inspect paired captures and measure relevant text, control and focus states. Test OS motion and contrast where applicable.",
       "priority": "P1",
       "risk": "medium",
@@ -687,15 +688,17 @@
       "description": "Evidence grounded in the affected journey for Wayfinder user-facing work.",
       "domain": "ui-ux",
       "subsystem": "design verification",
-      "behavior": "Select proportional static, deterministic, rendered, accessible and human checks for the affected journey.",
+      "behavior": "Select proportional static, deterministic, rendered, accessible and human checks for the affected journey. Update the desktop UI/UX guidelines in every turn that changes the interface or its review preview.",
       "rationale": "Each evidence type covers different outcomes and exposes different uncertainty.",
-      "applies_when": "A change affects presentation, interaction, usability or displayed outcomes.",
+      "applies_when": "A change affects presentation, interaction, usability or displayed outcomes, including a standalone UI prototype.",
       "does_not_apply_when": "A headless change does not affect any user-visible state or contract.",
       "triggers": [
         "rendered-verification",
         "ui-change",
         "usability-evaluation",
-        "visual-critique"
+        "visual-critique",
+        "ui-preview",
+        "guideline-maintenance"
       ],
       "depends_on": [],
       "related": [
@@ -707,10 +710,11 @@
         "Planned Tauri 2 WebView2 where applicable"
       ],
       "failure_scenarios": [
-        "A screenshot is stale, applied to a different theme, or cited as proof of usability."
+        "A screenshot is stale, applied to a different theme, or cited as proof of usability.",
+        "A preview iteration is missing from the guideline or appears there as verified native behavior."
       ],
-      "acceptance": "Evidence identifies affected runtime, data, version, window and eligible states with gaps stated.",
-      "verification": "Compare incumbent and changed render when available and run the relevant interaction and regression checks.",
+      "acceptance": "Evidence identifies the affected runtime, data, version, window and eligible states with gaps stated. The guideline records the turn's UI change and its proposal or implementation status.",
+      "verification": "Compare incumbent and changed render when available and run the relevant interaction and regression checks. Verify the guideline entry and run the source fingerprint check when reviewing the native checkpoint.",
       "priority": "P1",
       "risk": "medium",
       "severity": "major",
@@ -733,21 +737,28 @@
       ],
       "implementation_status": "IMPLEMENTED",
       "implementation_paths": [
-        "docs/engineering/DEVELOPMENT-METHODOLOGY.md"
+        "docs/engineering/DEVELOPMENT-METHODOLOGY.md",
+        "docs/design/UI-UX-GUIDELINES.md",
+        "AGENTS.md"
       ],
       "test_status": "proposed-check",
-      "test_paths": [],
+      "test_paths": [
+        "testing/verify_desktop_ui.py"
+      ],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "Wayfinder development methodology, UI/UX evidence workflow",
+      "approval_basis": "Wayfinder development methodology and founder instruction on 2026-12-08 to keep the UI/UX guidelines current after each UI or preview revision.",
       "decision_refs": [
-        "docs/engineering/DEVELOPMENT-METHODOLOGY.md"
+        "docs/engineering/DEVELOPMENT-METHODOLOGY.md",
+        "docs/design/UI-UX-GUIDELINES.md",
+        "AGENTS.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ],
-      "last_reviewed": "2026-12-06"
+      "last_reviewed": "2026-12-08"
     },
     {
       "id": "UIUX-013",
