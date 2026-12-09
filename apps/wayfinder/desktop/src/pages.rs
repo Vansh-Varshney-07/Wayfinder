@@ -1,6 +1,13 @@
 use eframe::egui::{self, Align, Layout, RichText, ScrollArea, Ui};
 
-use crate::{bold, icons::Icon, theme::palette, ui_parts, workspaces::Workspaces};
+use crate::{
+    bold,
+    icons::Icon,
+    resource_library::{Kind, ResourceLibrary},
+    theme::palette,
+    ui_parts,
+    workspaces::Workspaces,
+};
 
 type Section = (
     &'static str,
@@ -9,7 +16,6 @@ type Section = (
     Option<(&'static str, &'static str)>,
 );
 const ACTIVITY: Option<(&str, &str)> = Some(("View activity", "Activity"));
-const TOOLS: Option<(&str, &str)> = Some(("View tool groups", "Tools"));
 
 pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
     ui_parts::page_intro(
@@ -149,27 +155,36 @@ pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Wo
     }
 }
 
-pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
+pub fn show(
+    ui: &mut Ui,
+    page: &'static str,
+    workspaces: &Workspaces,
+    resources: &ResourceLibrary,
+) -> Option<&'static str> {
     let introduction = match page {
         "Automations" => "Recurring workflows and their runs.",
-        "Agents" => "Agents available to the workspace.",
+        "Agents" => "Discover reusable agents on this device.",
         "Skills" => "Reusable instructions for agents.",
-        "Tools" => "Tools available to the workspace.",
         "Browser Sessions" => "Browser sessions saved for this workspace.",
         "Data" => "Workspace records and recent activity on this device.",
         "Security" => "Permissions, approvals and recorded events.",
         _ => "",
     };
-    let scope = if matches!(page, "Data" | "Security") {
+    let scope = if matches!(page, "Data" | "Security" | "Agents" | "Skills") {
         "This device"
     } else {
         workspaces.active_name().unwrap_or("No workspace selected")
     };
     ui_parts::page_intro(ui, page, introduction, Some(scope));
-    sections(ui, page, workspaces)
+    sections(ui, page, workspaces, resources)
 }
 
-pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
+fn sections(
+    ui: &mut Ui,
+    page: &'static str,
+    workspaces: &Workspaces,
+    resources: &ResourceLibrary,
+) -> Option<&'static str> {
     let sections: &[Section] = match page {
         "Automations" => &[
             (
@@ -197,26 +212,6 @@ pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Opt
             "Installing or assigning skills is unavailable in this build.",
             None,
         )],
-        "Tools" => &[(
-            "Tool groups",
-            "Tool configuration is pending",
-            "Running or configuring registered tools is unavailable in this build.",
-            Some(("Manage connections", "Connections")),
-        )],
-        "Connections" => &[
-            (
-                "Accounts",
-                "Account setup",
-                "Use Gmail setup for the active workspace.",
-                TOOLS,
-            ),
-            (
-                "Tool dependencies",
-                "Account assignment is pending",
-                "Assigning accounts to tools is unavailable in this build.",
-                TOOLS,
-            ),
-        ],
         "Browser Sessions" => &[(
             "Saved sessions",
             "Session management is pending",
@@ -295,7 +290,12 @@ pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Opt
         .id_salt(page)
         .show(ui, |ui| {
             ui_parts::reveal(ui, "page section", section);
-            if page == "Data" && section == 0 {
+            if section == 0
+                && let Some(kind) = Kind::for_page(page)
+            {
+                resources.show(ui, kind);
+                None
+            } else if page == "Data" && section == 0 {
                 ui_parts::panel(ui, |ui| {
                     ui_parts::section_heading(ui, title);
                     ui_parts::supporting_text(ui, copy);

@@ -9,10 +9,10 @@ Use this guide for the native Windows Wayfinder checkpoint. [Product design](../
 | Color and type | Reuse the semantic roles in `theme.rs`, Inter regular and bold, and the monochrome Wayfinder SVG set. Tint the mark and icons from the active palette. Use the text role for primary content, muted for supporting context, accent for focus, and attention plus readable text for warnings. The selected state needs a visible marker or label alongside color. Apply those roles to every optional theme. |
 | Page hierarchy | Use one page heading. Present workspace or application scope where it changes the user's interpretation. Keep Settings and Profile distinct from workspace data. Group preference controls, status, optional help and actions into sections with clear links where an action exists. |
 | Shared parts | Use the shared heading, surface, choice, action and focus treatment across the native pages. Give the primary action a filled control and use readable warning copy at the point of a destructive choice. Mark selection with a visible indicator in addition to its fill. Use the same dialog surface for chat, creation and deletion. Keep Home's dashboard cards, conversation and ambience bound to Home. [Component inventory](COMPONENT-INVENTORY.md) |
-| Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 930 logical points for broad desktop pages, 760 for settings and information panels, and 560 for the Profile form. Size each within its actual available space. Use compact search copy where needed at the 700×520 logical minimum. Wrap workspace names and Activity columns, and keep focus and actions reachable when content scrolls. |
+| Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 1360 logical points for Tools, 930 for Activity, 760 for settings and information panels, and 560 for the Profile form. Tool cards use one column below 640 logical points of content width, two from 640, and three from 1000. Keep focus and actions reachable when content scrolls at the 700×520 logical minimum. |
 | Navigation | The brand leads to Home. Put the sidebar toggle at the start of the toolbar and use the divider for direct and keyboard resizing. Preserve the last expanded width. Group Agents, Skills and Tools under Resources. Show the links inline in the expanded rail and in an anchored flyout in the compact rail. Keep Home search, theme controls, active workspace and Profile discoverable. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
 | Workspace scope | The toolbar exposes Workspaces and clearly displays the active workspace where it changes data. In peer workspaces, preserve explicit activation and per-workspace drafts. Keep display, validation and destructive targets traceable to one selected record. |
-| Forms and focus | Use a real field label when possible and a meaningful programmatic name for a compact input. Place action-specific help beside the applicable field. On dialog entry place focus at the appropriate input or Cancel. Restore focus to the initiating control after the modal layer clears, or to the editor when Send becomes disabled. Keep typed delete confirmation and database protections. |
+| Forms and focus | Use a visible field label or a meaningful programmatic name for a compact input. Group action-specific help and status with the relevant form. Use 32-point actions and checkbox targets in the connection, model and search controls. Keep a visible checkmark, a distinct checked fill, and an outline with keyboard focus. Preserve the native checkbox role and activation. On dialog entry place focus at the appropriate input or Cancel, then restore focus on dismissal. Keep typed delete confirmation and database protections. |
 | States and copy | Name what happened and the next available action. Distinguish loading, usable results, no results, available but empty, and capability unavailable. Home chat, search and attachments describe their local scope. Preserve honest task state, approved action boundaries and recovery. |
 | Accessibility and motion | Use explicit focus outlines on custom targets and visible text beside status color. Verify Tab, Shift+Tab, Enter, Space and Escape in the affected path, plus supported shortcuts. Honor Windows motion preference. Test UI Automation, Narrator, Windows contrast themes, and mixed-DPI behavior in the target environment before claiming support. |
 
@@ -103,6 +103,17 @@ the active workspace. It opens Google consent in the system browser and
 provides check, waiting, cancellation and error states. Consent and health
 checks grant send-only access and operate on the connection itself.
 
+### December 9 tool library and connection controls
+
+- Tools shows seven groups and thirteen actions from the bundled library. Search group names, source, descriptions, requirements and action labels or IDs. The Google Workspace filter narrows the list to Docs, Calendar and Gmail. Each group opens a detail view with requirements, actions, and approval labels where applicable. Back and Escape return to the originating action and keep the library search.
+- Connections groups account setup and tool dependencies into separate views. The account view shows the current workspace and attaches setup progress and results to the relevant service. Dependency rows come from the tool library. Account assignment, per-action readiness and execution from the Tools page remain pending. Showing an action grants no access.
+- The [December 9 audit](DESKTOP-UI-AUDIT.md#december-9-tool-library-and-connection-controls) records the Windows render and interaction checks.
+
+### Folder discovery and app assistant
+
+- Tools, Skills, Agents and Automations rescan on page entry and list discovered resources with their registration status. Keep folder and manifest instructions in the README. Show empty or failed states where applicable. Keep the built-in assistant under Settings → App assistant.
+- Tool cards use **Details** to open requirements and included actions. Artifacts imports from the user's chosen location and keeps the imported record in the active workspace.
+
 ## December 8 desktop redesign preview
 
 This section preserves the original review proposal. The capture set covers 46 native views in both themes, for 92 screenshots from the Windows egui checkpoint at **5df8681**. The fixture uses synthetic workspace data. The separate offline HTML preview uses demo data. The native integration and the approved palette and card choices are recorded above.
@@ -145,4 +156,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 8f4a226307d18ea94ec307ece387f768a9f104f4e6e50eef40d0631e14edfb43 -->
+<!-- wayfinder-desktop-ui-source: 9b90ff04c7394f5af7c98b4ca77f38787a12a340d810a0b907322c2eb37c1cbd -->

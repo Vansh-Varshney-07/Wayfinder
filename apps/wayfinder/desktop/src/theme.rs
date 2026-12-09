@@ -140,7 +140,11 @@ impl Theme {
                 palette.control,
                 palette.border,
             ),
-            (&mut visuals.widgets.hovered, palette.hover, palette.border),
+            (
+                &mut visuals.widgets.hovered,
+                palette.hover,
+                palette.border.lerp_to_gamma(palette.accent, 0.28),
+            ),
             (
                 &mut visuals.widgets.active,
                 palette.selected,
@@ -153,6 +157,7 @@ impl Theme {
             widget.bg_stroke = Stroke::new(1.0_f32, border);
             widget.fg_stroke = Stroke::new(1.5_f32, palette.text);
             widget.corner_radius = CornerRadius::same(8);
+            widget.expansion = 0.0;
         }
         ctx.set_visuals(visuals);
         ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(if self.is_light() {

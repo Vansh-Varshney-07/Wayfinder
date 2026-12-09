@@ -346,7 +346,7 @@ fn delete_workspace(db: &Connection, id: &str, confirmation: &str) -> StoreResul
     Ok(())
 }
 
-fn app_path() -> StoreResult<PathBuf> {
+pub(crate) fn app_path() -> StoreResult<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")
         .filter(|path| !path.is_empty())
         .ok_or("No local application data directory is available")?;

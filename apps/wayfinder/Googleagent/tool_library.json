@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "groups": [
+    {
+      "name": "Google Docs",
+      "source": "Google Workspace",
+      "description": "Read a document or create a new one from reviewed text.",
+      "requires": "Google Docs consent",
+      "connection": true,
+      "actions": [
+        ["docs.read", "Read a document", false],
+        ["docs.create", "Create a document", true]
+      ]
+    },
+    {
+      "name": "Google Calendar",
+      "source": "Google Workspace",
+      "description": "Look up events in a date range or prepare a new event with invitees.",
+      "requires": "Google Calendar consent",
+      "connection": true,
+      "actions": [
+        ["calendar.list", "List calendar events", false],
+        ["calendar.create", "Create a calendar event", true]
+      ]
+    },
+    {
+      "name": "Gmail",
+      "source": "Google Workspace",
+      "description": "Send an approved follow-up from the workspace’s connected account.",
+      "requires": "Gmail sending permission",
+      "connection": true,
+      "actions": [
+        ["gmail.send", "Send an email", true]
+      ]
+    },
+    {
+      "name": "Web research",
+      "source": "Gemini Google Search",
+      "description": "Search public sources and return links for review.",
+      "requires": "Gemini configuration and public query approval",
+      "actions": [
+        ["research.public_web", "Search the public web", true]
+      ]
+    },
+    {
+      "name": "Microphone capture",
+      "source": "Windows device",
+      "description": "List microphones and capture audio from an explicitly selected input.",
+      "requires": "Windows microphone access for capture",
+      "actions": [
+        ["capture.list_microphones", "List microphones", false],
+        ["capture.microphone", "Capture microphone audio", true]
+      ]
+    },
+    {
+      "name": "Transcription",
+      "source": "Local or Google Speech",
+      "description": "Turn authorized audio into timestamped text.",
+      "requires": "Local speech model or Google Speech configuration",
+      "actions": [
+        ["speech.transcribe_local", "Transcribe locally", false],
+        ["speech.transcribe_google", "Transcribe with Google Speech", true]
+      ]
+    },
+    {
+      "name": "Meeting follow-ups",
+      "source": "Built in",
+      "description": "Prepare transcript analysis, validate the results, and stage reviewable files.",
+      "requires": "Meeting transcript and an analysis result for staging",
+      "actions": [
+        ["meeting.prepare_analysis", "Prepare meeting analysis", false],
+        ["meeting.validate_analysis", "Validate analysis and follow-up drafts", false],
+        ["meeting.stage_artifacts", "Stage the transcript, notes, and Word draft", false]
+      ]
+    }
+  ]
+}

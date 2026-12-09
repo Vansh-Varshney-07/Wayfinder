@@ -23,11 +23,11 @@ The desktop audit began at f42effe2951f73415ff58b597390bed295f02e69. This invent
 | Area | Checkpoint behavior | Planned contract to verify when applicable |
 | --- | --- | --- |
 | Artifacts | Library imports and previews workspace-scoped UTF-8 meeting text. Collections and Trash show availability. | Automatic publication, document previews, edit and recovery, and native and webview accessibility. |
-| Automations | Library and Runs panels with Activity handoff | Draft, publish, paused, queued and scheduled transitions; DST and recoverable failure. |
-| Agents | Library stub within shell routing | Version, workspace authorization, progress and approval and safely disabled states. |
-| Skills | Library stub | Source, version, scope and failed validation with trust and accessibility cues. |
-| Tools | Tool group panel and Connections handoff | Approval, dependencies, disconnected and unavailable outcomes with durable scope. |
-| Connections | Google setup check and workspace-scoped Gmail consent and connection check. Tool assignment remains pending. | Verified account selection at dispatch, native browser handoff and provider revocation. |
+| Automations | Local draft discovery with a separate Runs view and Activity handoff. | Draft, publish, paused, queued and scheduled transitions; DST and recoverable failure. |
+| Agents | Local agent descriptor discovery. The built-in assistant has a separate Settings view. | Version, workspace authorization, progress and approval and safely disabled states. |
+| Skills | Local descriptor and `SKILL.md` package discovery. | Source, version, scope and failed validation with trust and accessibility cues. |
+| Tools | Searchable [tool library](../../apps/wayfinder/desktop/src/tool_library.rs) with group details, action IDs, requirements and approval labels. The bundled manifest is checked against the Python registry. Discovered tools appear in a separate list when present. | Workspace enablement, per-action readiness, execution and Activity evidence. |
+| Connections | Accounts and Tool dependencies views. Google setup check and workspace-scoped Gmail consent and connection check. The dependency list shares the tool-library manifest. | Account assignment, verified account selection at dispatch, native browser handoff and provider revocation. |
 | Browser Sessions | Saved sessions placeholder and Activity link | Authorized visible handoff, safe restoration and no implicit account access. |
 | Data | Overview shows local workspace and event counts. Cleanup, retention and portable backup are placeholders. | Scoped review, deletion, restore, provenance and the approved memory capabilities. |
 | Security | Overview, permissions, approvals and security events panels, with an Activity link | Truthful scope, effect identity, refusal, expiration and user-verifiable outcomes. |

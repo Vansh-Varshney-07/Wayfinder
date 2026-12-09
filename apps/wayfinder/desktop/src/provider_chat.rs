@@ -15,7 +15,7 @@ use std::{
 use eframe::egui::{self, RichText, ScrollArea, TextEdit, Ui};
 use serde_json::{Value, json};
 
-use crate::{bold, ui_parts};
+use crate::{bold, icons::Icon, ui_parts};
 
 const PROVIDERS: [(&str, &str, &str); 8] = [
     ("ollama", "Ollama", "This device · 127.0.0.1:11434"),
@@ -39,6 +39,7 @@ struct Pending {
     cancellation: Arc<AtomicBool>,
     submission: Option<(String, String)>,
     gmail: bool,
+    google_setup: bool,
 }
 
 impl Drop for Pending {
@@ -102,6 +103,7 @@ impl ProviderChat {
     }
 
     fn start(&mut self, ctx: &egui::Context, request: Value, submission: Option<(String, String)>) {
+        let google_setup = request["operation"].as_str() == Some("google_status");
         let gmail = matches!(
             request["operation"].as_str(),
             Some("gmail_connect" | "gmail_check")
@@ -121,6 +123,7 @@ impl ProviderChat {
             cancellation,
             submission,
             gmail,
+            google_setup,
         });
     }
 
@@ -135,6 +138,7 @@ impl ProviderChat {
         let submission = completed.submission.take();
         match reply {
             Err(error) if completed.gmail => self.gmail_notice = error,
+            Err(error) if completed.google_setup => self.google_status = error,
             Err(error) => self.notice = error,
             Ok(value) => {
                 if value.get("gmail_connected").and_then(Value::as_bool) == Some(true) {
@@ -168,15 +172,16 @@ impl ProviderChat {
     pub fn show_google_setup(&mut self, ui: &mut Ui) {
         self.poll();
         ui_parts::panel(ui, |ui| {
-            ui_parts::section_heading(ui, "Google Workspace");
+            ui_parts::icon_heading(ui, Icon::Connections, "Google Workspace");
             ui_parts::supporting_text(
                 ui,
-                "Docs, Calendar and Gmail use Google consent. The Gemini model uses its own API key.",
+                "Check whether Wayfinder has an OAuth client for Docs, Calendar and Gmail.",
             );
-            let check =
-                ui.add_enabled(self.task.is_none(), egui::Button::new("Check Google setup"));
+            ui.add_space(9.0);
+            let check = ui.add_enabled(self.task.is_none(), ui_parts::action("Check Google setup"));
             ui_parts::focus_ring(ui, &check, 7);
             if check.clicked() {
+                self.google_status = "Checking Google Workspace setup…".into();
                 self.start(
                     ui.ctx(),
                     json!({"version": 1, "operation": "google_status"}),
@@ -184,26 +189,31 @@ impl ProviderChat {
                 );
             }
             if !self.google_status.is_empty() {
-                ui_parts::supporting_text(ui, &self.google_status);
-            } else if !self.notice.is_empty() {
-                ui_parts::supporting_text(ui, &self.notice);
+                ui_parts::status_line(ui, &self.google_status);
             }
         });
         ui.add_space(ui_parts::SECTION_GAP);
         ui_parts::panel(ui, |ui| {
-            ui_parts::section_heading(ui, "Gmail");
+            ui_parts::icon_heading(ui, Icon::Connections, "Gmail");
             ui_parts::supporting_text(
                 ui,
                 "Connect Gmail with permission to send reviewed follow-ups.",
             );
+            ui.add_space(10.0);
             let pending = self.task.as_ref().is_some_and(|task| task.gmail);
             ui.add_enabled_ui(self.task.is_none(), |ui| {
                 if field(ui, "Google account email", &mut self.gmail_account, false, 254) {
                     self.gmail_notice.clear();
                 }
+                ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
                     for (label, operation) in [("Connect Gmail", "gmail_connect"), ("Check connection", "gmail_check")] {
-                        let button = ui.add_enabled(!self.gmail_account.trim().is_empty(), egui::Button::new(label));
+                        let control = if operation == "gmail_connect" {
+                            ui_parts::primary_action(ui, label)
+                        } else {
+                            ui_parts::action(label)
+                        };
+                        let button = ui.add_enabled(self.task.is_none() && !self.gmail_account.trim().is_empty(), control);
                         ui_parts::focus_ring(ui, &button, 7);
                         if button.clicked() {
                             self.gmail_notice = if operation == "gmail_connect" {
@@ -219,13 +229,17 @@ impl ProviderChat {
                     }
                 });
             });
-            if pending && ui.button("Cancel Gmail setup").clicked() {
-                self.task.take();
-                self.gmail_notice =
-                    "Gmail setup stopped. Check the connection before reconnecting.".into();
+            if pending {
+                let cancel = ui.add(ui_parts::action("Cancel Gmail setup"));
+                ui_parts::focus_ring(ui, &cancel, 8);
+                if cancel.clicked() {
+                    self.task.take();
+                    self.gmail_notice =
+                        "Gmail setup stopped. Check the connection before reconnecting.".into();
+                }
             }
             if !self.gmail_notice.is_empty() {
-                ui_parts::supporting_text(ui, &self.gmail_notice);
+                ui_parts::status_line(ui, &self.gmail_notice);
             }
         });
     }
@@ -274,7 +288,7 @@ impl ProviderChat {
                             if ui
                                 .add_enabled(
                                     !self.key.trim().is_empty(),
-                                    egui::Button::new("Save key"),
+                                    ui_parts::primary_action(ui, "Save key"),
                                 )
                                 .clicked()
                             {
@@ -282,10 +296,18 @@ impl ProviderChat {
                                 request["key"] = json!(std::mem::take(&mut self.key));
                                 self.start(ui.ctx(), request, None);
                             }
-                            if self.task.is_none() && ui.button("Check saved key").clicked() {
+                            let check = ui.add_enabled(
+                                self.task.is_none(),
+                                ui_parts::action("Check saved key"),
+                            );
+                            ui_parts::focus_ring(ui, &check, 8);
+                            if check.clicked() {
                                 self.start(ui.ctx(), self.request("status"), None);
                             }
-                            if self.task.is_none() && ui.button("Remove key").clicked() {
+                            let remove =
+                                ui.add_enabled(self.task.is_none(), ui_parts::action("Remove key"));
+                            ui_parts::focus_ring(ui, &remove, 8);
+                            if remove.clicked() {
                                 self.key.clear();
                                 self.start(ui.ctx(), self.request("remove_key"), None);
                             }
@@ -304,7 +326,8 @@ impl ProviderChat {
         let remote = provider != "ollama";
         if remote {
             let old = self.allow_remote;
-            ui.checkbox(
+            ui_parts::checkbox(
+                ui,
                 &mut self.allow_remote,
                 "Allow remote models in this workspace",
             );
@@ -384,11 +407,14 @@ impl ProviderChat {
                 && (provider != "custom" || !self.endpoint.trim().is_empty());
             let send = ui.add_enabled(
                 ready,
-                egui::Button::new(if remote {
-                    "Send to provider"
-                } else {
-                    "Send locally"
-                }),
+                ui_parts::primary_action(
+                    ui,
+                    if remote {
+                        "Send to provider"
+                    } else {
+                        "Send locally"
+                    },
+                ),
             );
             ui_parts::focus_ring(ui, &send, 7);
             if send.clicked() {
@@ -446,11 +472,13 @@ impl ProviderChat {
 }
 
 fn field(ui: &mut Ui, label: &str, value: &mut String, secret: bool, limit: usize) -> bool {
-    let caption = ui.label(label);
+    let caption = ui.label(RichText::new(label).font(bold(13.0)));
     let input = ui
         .add(
             TextEdit::singleline(value)
                 .password(secret)
+                .desired_width(304.0_f32.min((ui.available_width() - 20.0).max(80.0)))
+                .margin(egui::Margin::symmetric(10, 8))
                 .char_limit(limit),
         )
         .labelled_by(caption.id);

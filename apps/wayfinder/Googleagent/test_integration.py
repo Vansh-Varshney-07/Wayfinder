@@ -15,10 +15,25 @@ from zipfile import ZipFile
 
 import google_connection as oauth
 from meeting_agent import artifact_package
+from tool_catalog import catalog
 from transcription import GOOGLE_CHUNK_BYTES, TranscriptionError, local_segments, transcript
 
 
 class AgentIntegrationTests(unittest.TestCase):
+    def test_desktop_tool_library_matches_registry(self):
+        library = json.loads(Path(__file__).with_name("tool_library.json").read_text(encoding="utf-8"))
+        registry = catalog()
+        self.assertEqual(library["version"], registry.pop("version"))
+        expected = {name: tool.get("approval_required", False)
+                    for tools in registry.values() for name, tool in tools.items()}
+        actions = [action for group in library["groups"] for action in group["actions"]]
+        self.assertEqual(len(actions), len(expected))
+        self.assertEqual({name: approval for name, _, approval in actions}, expected)
+        for group in library["groups"]:
+            self.assertTrue(all(group[key].strip() for key in ("name", "source", "description", "requires")))
+            self.assertTrue(group["actions"])
+            self.assertTrue(all(label.strip() for _, label, _ in group["actions"]))
+
     def test_package_only_contains_text_and_word_documents(self):
         example = json.loads(Path(__file__).with_name("example.json").read_text(encoding="utf-8"))
         package = artifact_package(**example)

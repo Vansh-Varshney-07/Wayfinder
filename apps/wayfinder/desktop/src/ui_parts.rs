@@ -39,17 +39,58 @@ pub fn page_heading(ui: &mut Ui, title: &str, context: &str) {
 }
 
 pub fn page_intro(ui: &mut Ui, title: &str, description: &str, scope: Option<&str>) {
-    ui.heading(RichText::new(title).font(bold(33.0)));
-    ui.add_space(4.0);
+    ui.heading(RichText::new(title).font(bold(32.0)));
+    ui.add_space(2.0);
     supporting_text(ui, description);
     if let Some(scope) = scope {
+        ui.add_space(6.0);
         ui.horizontal(|ui| {
             let p = palette(ui.ctx());
             ui.add(icons::image(ui.ctx(), Icon::Folder, 15.0, p.accent_ink));
             supporting_text(ui, scope);
         });
     }
-    ui.add_space(SECTION_GAP);
+    ui.add_space(SECTION_GAP + 3.0);
+}
+
+pub fn icon_heading(ui: &mut Ui, icon: Icon, title: &str) {
+    ui.horizontal(|ui| {
+        let p = palette(ui.ctx());
+        let (_, tile) = ui.allocate_space(vec2(28.0, 28.0));
+        ui.painter().rect_filled(tile, 7, p.selected);
+        icons::paint(ui.painter(), icon, tile.center(), 16.0, p.accent_ink);
+        section_heading(ui, title);
+    });
+}
+
+pub fn checkbox(ui: &mut Ui, checked: &mut bool, label: &str) -> Response {
+    let p = palette(ui.ctx());
+    ui.scope(|ui| {
+        let style = ui.style_mut();
+        style.spacing.interact_size.y = CONTROL_HEIGHT;
+        style.spacing.icon_width = 18.0;
+        style.spacing.icon_width_inner = 10.0;
+        style.spacing.icon_spacing = 9.0;
+        for widget in [
+            &mut style.visuals.widgets.inactive,
+            &mut style.visuals.widgets.hovered,
+            &mut style.visuals.widgets.active,
+        ] {
+            widget.expansion = 0.0;
+            widget.corner_radius = egui::CornerRadius::same(5);
+            if *checked {
+                widget.bg_fill = p.selected;
+                widget.bg_stroke = Stroke::new(1.0_f32, p.accent);
+            }
+        }
+        let response = ui.checkbox(checked, label);
+        if response.changed() {
+            ui.ctx().request_repaint();
+        }
+        focus_ring(ui, &response, 8);
+        response
+    })
+    .inner
 }
 
 pub fn empty_panel<R>(
@@ -87,6 +128,18 @@ pub fn supporting_text(ui: &mut Ui, text: impl Into<String>) -> Response {
             .size(13.0)
             .color(palette(ui.ctx()).muted),
     )
+}
+
+pub fn status_line(ui: &mut Ui, message: &str) {
+    ui.add_space(10.0);
+    Frame::new()
+        .fill(palette(ui.ctx()).subtle)
+        .corner_radius(7)
+        .inner_margin(egui::Margin::symmetric(10, 8))
+        .show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            supporting_text(ui, message);
+        });
 }
 
 pub fn panel<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> InnerResponse<R> {

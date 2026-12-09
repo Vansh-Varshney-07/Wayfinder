@@ -764,8 +764,7 @@ impl Home {
                     });
                 let combo = combo.response.labelled_by(label.id);
                 ui_parts::focus_ring(ui, &combo, 8);
-                let sort = ui.checkbox(&mut self.newest_first, "Newest first");
-                ui_parts::focus_ring(ui, &sort, 5);
+                ui_parts::checkbox(ui, &mut self.newest_first, "Newest first");
             });
             ui.separator();
 

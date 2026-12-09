@@ -3,9 +3,9 @@ name: Wayfinder desktop
 on:
   push:
     branches: [main]
-    paths: ['apps/wayfinder/desktop/**', 'docs/design/UI-UX-GUIDELINES.md', 'testing/verify_desktop_ui.py', '.github/workflows/wayfinder.yml']
+    paths: ['apps/wayfinder/desktop/**', 'apps/wayfinder/Googleagent/**', 'docs/design/UI-UX-GUIDELINES.md', 'testing/verify_desktop_ui.py', '.github/workflows/wayfinder.yml']
   pull_request:
-    paths: ['apps/wayfinder/desktop/**', 'docs/design/UI-UX-GUIDELINES.md', 'testing/verify_desktop_ui.py', '.github/workflows/wayfinder.yml']
+    paths: ['apps/wayfinder/desktop/**', 'apps/wayfinder/Googleagent/**', 'docs/design/UI-UX-GUIDELINES.md', 'testing/verify_desktop_ui.py', '.github/workflows/wayfinder.yml']
   workflow_dispatch:
 
 permissions:
@@ -20,6 +20,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -B testing/verify_desktop_ui.py --check
+        working-directory: .
+      - run: python -B -m unittest discover -s apps/wayfinder/Googleagent -p 'test_*.py'
         working-directory: .
       - run: rustup update stable --no-self-update
       - run: rustup component add rustfmt clippy

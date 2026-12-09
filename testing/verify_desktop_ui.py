@@ -19,11 +19,11 @@ def source_snapshot():
         path for path in (DESKTOP / "assets").rglob("*")
         if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".png", ".svg", ".ico", ".webp", ".mask"}
     )
-    sources = sorted([DESKTOP / "Cargo.toml", *views, *assets])
+    sources = sorted([DESKTOP / "Cargo.toml", DESKTOP.parent / "Googleagent/tool_library.json", *views, *assets])
     digest = hashlib.sha256()
     for path in sources:
         contents = path.read_bytes()
-        if path.suffix in {".rs", ".toml", ".svg"}:
+        if path.suffix in {".json", ".rs", ".toml", ".svg"}:
             contents = contents.replace(b"\r\n", b"\n")
         digest.update(path.relative_to(ROOT).as_posix().encode("utf-8"))
         digest.update(b"\0")

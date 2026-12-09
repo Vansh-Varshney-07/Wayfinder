@@ -97,6 +97,34 @@ The applied screens use the same fixture data and viewport sizes. I reviewed the
 
 The screenshots use actual native framebuffer output and disposable data. The keyboard evidence covers the tested paths in egui. Direct Narrator/UI Automation, Windows contrast themes, IME, mixed-DPI monitor transitions, the OS-native attachment picker, and representative human usability remain separate runtime checks. The eventual WebView2 frontend has its own implementation and qualification.
 
+## December 9 tool library and connection controls
+
+The reported Tools route rendered a static placeholder even though the Google agent had a callable catalog. Settings displayed account controls above a second set of tabs and a redundant setup card. The change traces to Tools Q01–Q05 and Connections Q01, and to UIUX-001, UIUX-003, UIUX-005, UIUX-007, UIUX-008, UIUX-009 and UIUX-013. The manifest describes capabilities, dependencies and review requirements. It carries no workspace grants, credentials or execution parameters. Connector authorization and readiness checks retain their existing owners.
+
+| Before | After | Why |
+| --- | --- | --- |
+| Tools displays a single placeholder. | Seven groups support search, Google Workspace filtering and action details. | The desktop exposes the existing catalog and what each action requires. |
+| Account controls sit above a second setup card. | Accounts and Tool dependencies each show task-specific content. | Connection status stays beside the service and the dependency list can be inspected independently. |
+| Small account buttons and checkbox marks blend into nearby content. | Form actions use the shared height and hierarchy. Checkboxes have a larger box, a visible checkmark and a focus outline. | The pointer target, keyboard target and selected state are easier to see. |
+
+- Rendered the rebuilt Windows egui Home and Tools screens at the default 1200×800 client size with an isolated SQLite workspace named Catalog review. Observed Tools in Moonlight Silver and Royal Amethyst with real catalog group names, counts and descriptions. The interactive native review stopped before opening a detail, Connections, or the model form. The attached screenshots are the light-theme baseline for Tools and Connections.
+- The 700×520 egui regression exercised search by action ID, group detail, approval label, Escape, focus restoration with Enter, the Connections link and the dependency view. Native pointer and keyboard checks at minimum size, Narrator, mixed DPI and Windows contrast themes remain unverified for this pass. No browser view was changed.
+- Verified 41 Python tests, including catalog parity, 18 Rust tests with two opt-in tests skipped, formatting, Clippy and a locked Windows GNU build. The build refreshed the local launcher.
+
+## Folder discovery and all-page captures
+
+Inspected the native egui desktop using an isolated Windows profile with two demo workspaces, a redacted activity event, an imported text artifact record and synthetic library packages. The [screenshot folder](../../screenshots/) contains all 13 product surfaces, including the Workspaces picker and Connections within Settings. It also contains Profile, Gmail tool details and the App assistant tab. Captures are at 1202×831 and 1536×816 window bounds in Moonlight Silver. The maximized Tools view shows three columns and the distinct local discovery section. Opened Gmail Details and followed its connection link. The Agents page showed the external fixture and Settings showed the built-in assistant.
+
+The impact review applied architecture E02 and E04, ART-001 and ART-005, and UIUX-001, UIUX-005, UIUX-008 and UIUX-013. The native folder scanner handles presentation metadata and skips linked paths, wrong kinds, oversized descriptors and invalid entries. It does not load skill instructions or alter tool registration, workspace permissions, scheduler state, or managed artifact storage. Folder discovery creates its directories lazily; page entry and Refresh folder rescan them. No database migration was needed.
+
+Verified 19 Rust tests with two opt-in tests skipped, 41 Python tests, formatting, Clippy and the UI guidelines fingerprint. Windows initially denied Cargo's replacement of the debug executable. The freshly linked executable ran successfully in the isolated profile and was then copied into place; the hash and launcher target were verified. Native assistive technology, mixed DPI and actual connector calls were outside this pass.
+
+### Resource list cleanup
+
+Removed the shared folder header, Refresh folder control, path and setup copy from Tools, Agents, Skills and Automations. The entry scan still runs on page entry, and discovered items display their registration status. The Tools list omits its discovery section when there are no discovered tools. Folder guidance lives in the [README](../../README.md#local-resource-folders). The impact review applied UIUX-001, UIUX-005 and UIUX-008 to the shared native list. The scanner, data ownership and registration boundary kept their existing behavior.
+
+Observed all four populated resource views in the isolated Windows egui profile and replaced their captures in the [screenshot folder](../../screenshots/). Tools was checked at default and maximized size. The locked Windows build, formatting, Clippy and 19 Rust tests passed. Two opt-in provider tests were skipped. Native assistive technology was outside this pass.
+
 ## Windows accessibility qualification status
 
 On 2026-12-07 the read-only baseline reported Windows build 10.0.26300, one active integrated display, an installed Narrator executable, and system contrast off. The approval service stopped the isolated build because the workspace was out of credits. The standard Windows shell and the desktop control tool both also failed to start with process error 1920. The contrast setting stayed off throughout the checks.

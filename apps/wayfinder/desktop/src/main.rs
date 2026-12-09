@@ -8,7 +8,9 @@ mod meeting_artifacts;
 mod native;
 mod pages;
 mod provider_chat;
+mod resource_library;
 mod theme;
+mod tool_library;
 mod ui_parts;
 mod workspace_store;
 mod workspaces;
@@ -98,7 +100,7 @@ fn configure_ui(ctx: &egui::Context) {
         0.0
     };
     ctx.all_styles_mut(|style| {
-        style.spacing.button_padding = vec2(9.0, 4.0);
+        style.spacing.button_padding = vec2(11.0, 4.0);
         style.animation_time = animation_time;
         if animation_time == 0.0 {
             style.scroll_animation = egui::style::ScrollAnimation::none();
@@ -118,6 +120,13 @@ struct SidebarDrag {
     was_open: bool,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum SettingsPage {
+    General,
+    Connections,
+    Assistant,
+}
+
 struct Shell {
     resources_open: bool,
     sidebar_open: bool,
@@ -132,7 +141,10 @@ struct Shell {
     profile_name: String,
     workspaces: workspaces::Workspaces,
     activity: activity::Activity,
-    connections_settings: bool,
+    settings_page: SettingsPage,
+    tool_dependencies: bool,
+    tools: tool_library::ToolLibrary,
+    resources: resource_library::ResourceLibrary,
     startup_until: Option<Instant>,
     dashboard: home::DashboardSnapshot,
     home: home::Home,
@@ -192,7 +204,10 @@ impl Shell {
                 cc.egui_ctx.clone(),
             )),
             activity: activity::Activity::default(),
-            connections_settings: false,
+            settings_page: SettingsPage::General,
+            tool_dependencies: false,
+            tools: tool_library::ToolLibrary::default(),
+            resources: resource_library::ResourceLibrary::new(),
             startup_until: Some(Instant::now() + Duration::from_secs(2)),
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
@@ -816,25 +831,94 @@ impl Shell {
             "Preferences for this Wayfinder installation.",
         );
         ui.horizontal_wrapped(|ui| {
-            ui_parts::tab(ui, &mut self.connections_settings, false, "General");
-            ui_parts::tab(ui, &mut self.connections_settings, true, "Connections");
+            for (page, title) in [
+                (SettingsPage::General, "General"),
+                (SettingsPage::Connections, "Connections"),
+                (SettingsPage::Assistant, "App assistant"),
+            ] {
+                ui_parts::tab(ui, &mut self.settings_page, page, title);
+            }
         });
         ui.separator();
         ui.add_space(ui_parts::SECTION_GAP - 5.0);
-        ui_parts::reveal(ui, "settings section", self.connections_settings);
-        if self.connections_settings {
-            let destination = egui::ScrollArea::vertical()
+        ui_parts::reveal(ui, "settings section", self.settings_page);
+        if self.settings_page == SettingsPage::Assistant {
+            ui_parts::panel(ui, |ui| {
+                ui_parts::icon_heading(ui, Icon::Agents, "Wayfinder assistant");
+                ui_parts::supporting_text(
+                    ui,
+                    "Built-in assistant for workspace chat and meeting transcript review.",
+                );
+                ui.add_space(9.0);
+                ui.label("Model and provider");
+                ui_parts::supporting_text(
+                    ui,
+                    "Choose your provider and model in Home → Chat → Model chat.",
+                );
+                ui.add_space(9.0);
+                let home = ui.add(ui_parts::icon_action(ui, "Open Home", Icon::Arrow, false));
+                ui_parts::focus_ring(ui, &home, 8);
+                if home.clicked() {
+                    self.current = "Home";
+                }
+            });
+            return;
+        }
+        if self.settings_page == SettingsPage::Connections {
+            let mut show_tools = false;
+            egui::ScrollArea::vertical()
                 .id_salt("connections setup")
                 .show(ui, |ui| {
-                    if let Some((_, home, _)) = self.workspaces.active_home() {
+                    ui.horizontal_wrapped(|ui| {
+                        ui_parts::choice(ui, &mut self.tool_dependencies, false, "Accounts");
+                        ui_parts::choice(
+                            ui,
+                            &mut self.tool_dependencies,
+                            true,
+                            "Tool dependencies",
+                        );
+                    });
+                    ui.add_space(12.0);
+                    if self.tool_dependencies {
+                        tool_library::dependencies(ui);
+                    } else if let Some((workspace, home, _)) = self.workspaces.active_home() {
+                        ui_parts::supporting_text(ui, format!("Accounts for {workspace}"));
+                        ui.add_space(7.0);
                         home.show_google_setup(ui);
-                        ui.add_space(ui_parts::SECTION_GAP);
+                    } else {
+                        let workspace = ui_parts::empty_panel(
+                            ui,
+                            Icon::Connections,
+                            "Choose a workspace",
+                            "Google account connections are scoped to a workspace.",
+                            |ui| {
+                                ui.add_space(7.0);
+                                let choose = ui.add(ui_parts::icon_action(
+                                    ui,
+                                    "Choose workspace",
+                                    Icon::Layers,
+                                    true,
+                                ));
+                                ui_parts::focus_ring(ui, &choose, 8);
+                                choose.clicked().then_some(choose)
+                            },
+                        );
+                        if let Some(anchor) = workspace {
+                            self.workspaces.popup(&anchor);
+                        }
                     }
-                    pages::sections(ui, "Connections", &self.workspaces)
-                })
-                .inner;
-            if let Some(destination) = destination {
-                self.current = destination;
+                    ui.add_space(12.0);
+                    let library = ui.add(ui_parts::icon_action(
+                        ui,
+                        "Browse tools",
+                        Icon::Arrow,
+                        false,
+                    ));
+                    ui_parts::focus_ring(ui, &library, 8);
+                    show_tools = library.clicked();
+                });
+            if show_tools {
+                self.current = "Tools";
             }
             return;
         }
@@ -982,6 +1066,8 @@ impl Shell {
             )
             .show(ctx, |ui| {
                 ui_parts::reveal(ui, "shell page", self.current);
+                self.resources
+                    .open(resource_library::Kind::for_page(self.current));
                 if self.current == "Home" {
                     let action =
                         if let Some((name, home, dashboard)) = self.workspaces.active_home() {
@@ -1004,6 +1090,7 @@ impl Shell {
                     return;
                 }
                 let width_limit = match self.current {
+                    "Tools" => 1360.0,
                     "Activity" => 930.0,
                     "Profile" => 560.0,
                     _ => 760.0,
@@ -1038,15 +1125,26 @@ impl Shell {
                             });
                         }
                         "Connections" => {
-                            self.connections_settings = true;
+                            self.settings_page = SettingsPage::Connections;
+                            self.tool_dependencies = false;
                             self.current = "Settings";
                             self.settings(ui);
                         }
                         "Artifacts" => {
                             pages::artifacts(ui, window, &mut self.workspaces);
                         }
+                        "Tools" => {
+                            if let Some(destination) =
+                                self.tools
+                                    .show(ui, self.workspaces.active_name(), &self.resources)
+                            {
+                                self.current = destination;
+                            }
+                        }
                         page => {
-                            if let Some(destination) = pages::show(ui, page, &self.workspaces) {
+                            if let Some(destination) =
+                                pages::show(ui, page, &self.workspaces, &self.resources)
+                            {
                                 self.current = destination;
                             }
                         }
@@ -1263,12 +1361,84 @@ mod tests {
             profile_name: String::new(),
             workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::in_memory()),
             activity: activity::Activity::default(),
-            connections_settings: false,
+            settings_page: SettingsPage::General,
+            tool_dependencies: false,
+            tools: tool_library::ToolLibrary::default(),
+            resources: resource_library::ResourceLibrary::default(),
             startup_until: None,
             dashboard: home::DashboardSnapshot::default(),
             home: home::Home::default(),
             current: "Home",
         }
+    }
+
+    #[test]
+    fn tool_library_search_details_and_back_work_at_minimum_size() {
+        let ctx = egui::Context::default();
+        let mut shell = test_shell(&ctx);
+        shell.current = "Tools";
+        let frame = |shell: &mut Shell, events| {
+            ctx.run(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 520.0))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| shell.render(ctx, None),
+            )
+        };
+        let key = |key| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let click = |shell: &mut Shell, pos| {
+            let mut results = None;
+            for pressed in [true, false] {
+                results = Some(frame(
+                    shell,
+                    vec![
+                        egui::Event::PointerMoved(pos),
+                        egui::Event::PointerButton {
+                            pos,
+                            button: egui::PointerButton::Primary,
+                            pressed,
+                            modifiers: egui::Modifiers::NONE,
+                        },
+                    ],
+                ));
+            }
+            results.unwrap()
+        };
+        let initial = frame(&mut shell, vec![]);
+        assert!(contains_label(&initial, "7 tool groups"));
+        click(
+            &mut shell,
+            label_center(&initial, "Search groups and actions"),
+        );
+        let filtered = frame(&mut shell, vec![egui::Event::Text("GMAIL.SEND".into())]);
+        assert!(contains_label(&filtered, "1 tool group"));
+        assert!(contains_label(&filtered, "Gmail"));
+        click(&mut shell, label_center(&filtered, "Details"));
+        let details = frame(&mut shell, vec![]);
+        assert!(contains_label(&details, "gmail.send"));
+        assert!(contains_label(&details, "Approval required"));
+        frame(&mut shell, vec![key(egui::Key::Escape)]);
+        let restored = frame(&mut shell, vec![]);
+        assert!(contains_label(&restored, "1 tool group"));
+        let _ = frame(&mut shell, vec![key(egui::Key::Enter)]);
+        let details = frame(&mut shell, vec![]);
+        assert!(contains_label(&details, "gmail.send"));
+        click(&mut shell, label_center(&details, "Manage connections"));
+        let settings = frame(&mut shell, vec![]);
+        assert!(contains_label(&settings, "Choose a workspace"));
+        let dependencies = click(&mut shell, label_center(&settings, "Tool dependencies"));
+        assert!(contains_label(
+            &dependencies,
+            "Google Workspace dependencies"
+        ));
     }
 
     #[test]
