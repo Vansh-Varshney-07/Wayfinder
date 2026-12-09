@@ -25,6 +25,7 @@ pub struct Workspaces {
     store: StoreClient,
     initializing: bool,
     pending: bool,
+    selecting: bool,
     refreshing: bool,
     next_refresh: Instant,
     ready: bool,
@@ -48,6 +49,7 @@ impl Workspaces {
             store,
             initializing: true,
             pending: false,
+            selecting: false,
             refreshing: false,
             next_refresh: Instant::now() + Duration::from_secs(2),
             ready: false,
@@ -101,7 +103,8 @@ impl Workspaces {
             }
             return false;
         }
-        let switched = self.pending;
+        let selected = std::mem::take(&mut self.selecting);
+        let completed = self.pending;
         self.initializing = false;
         self.pending = false;
         match reply {
@@ -109,10 +112,10 @@ impl Workspaces {
                 self.ready = true;
                 self.error = None;
                 self.update(snapshot);
-                if switched {
+                if completed && (self.creating || self.deleting.is_some()) {
                     self.close_dialogs(ctx);
                 }
-                switched
+                selected
             }
             Err(error) => {
                 self.error = Some(error);
@@ -140,8 +143,12 @@ impl Workspaces {
             return;
         }
         self.error = None;
+        let selecting = matches!(&request, Request::Select(_) | Request::Create(_));
         match self.store.send(request) {
-            Ok(()) => self.pending = true,
+            Ok(()) => {
+                self.pending = true;
+                self.selecting = selecting;
+            }
             Err(error) => self.error = Some(error.into()),
         }
     }
@@ -222,6 +229,10 @@ impl Workspaces {
 
     pub fn active_name(&self) -> Option<&str> {
         self.active.map(|index| self.entries[index].name.as_str())
+    }
+
+    pub fn active_id(&self) -> Option<&str> {
+        self.active.map(|index| self.entries[index].id.as_str())
     }
 
     pub fn artifact_actions_available(&self) -> bool {
@@ -439,7 +450,7 @@ impl Workspaces {
             ui_parts::restore_modal_focus(ctx, &mut self.dialog_anchor);
             return;
         }
-        let result = ui_parts::dialog(ctx, Id::new("new workspace")).show(ctx, |ui| {
+        let result = ui_parts::dialog(ctx, Id::new("new workspace"), |ui| {
             ui.set_width(340.0);
             ui_parts::section_heading(ui, "New workspace");
             ui_parts::supporting_text(
@@ -511,7 +522,7 @@ impl Workspaces {
             && self
                 .active
                 .is_some_and(|index| self.entries[index].id == id);
-        let result = ui_parts::dialog(ctx, Id::new("delete workspace")).show(ctx, |ui| {
+        let result = ui_parts::dialog(ctx, Id::new("delete workspace"), |ui| {
             ui.set_width(340.0);
             ui_parts::section_heading(ui, "Delete workspace");
             ui.label(format!(
@@ -604,6 +615,39 @@ impl Workspaces {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn importing_and_previewing_artifacts_do_not_change_the_route() -> std::io::Result<()> {
+        let ctx = Context::default();
+        let root =
+            std::env::temp_dir().join(format!("wayfinder-artifact-route-{}", std::process::id()));
+        std::fs::create_dir(&root)?;
+        let verify = || -> std::io::Result<()> {
+            let mut workspaces =
+                Workspaces::new(StoreClient::in_memory_with_artifacts(Some(root.clone())));
+            assert!(!workspaces.poll(&ctx));
+            workspaces.send(Request::Create("Research".into()));
+            assert!(workspaces.poll(&ctx));
+            let source = root.join("demo.txt");
+            std::fs::write(&source, "A synthetic meeting note")?;
+            workspaces.import_artifact(source);
+            assert!(!workspaces.poll(&ctx));
+            assert_eq!(workspaces.artifacts.len(), 1);
+            workspaces.preview_artifact(workspaces.artifacts[0].id.clone());
+            assert!(!workspaces.poll(&ctx));
+            assert_eq!(
+                workspaces
+                    .artifact_preview
+                    .as_ref()
+                    .map(|preview| preview.text.as_str()),
+                Some("A synthetic meeting note")
+            );
+            Ok(())
+        };
+        let result = verify();
+        std::fs::remove_dir_all(root)?;
+        result
+    }
 
     #[test]
     fn background_refresh_does_not_consume_a_workspace_change_or_clear_home_state() {

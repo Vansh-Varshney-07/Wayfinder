@@ -23,14 +23,14 @@ demonstrates the handoff and review output without a model or Google account.
 
 Build the desktop with Python 3.12 available. The development build records
 the resolved Python executable and starts the checkout's provider adapter
-through inherited pipes. Open a workspace, then **Chat → Model chat**.
+through inherited pipes. Open a workspace and use the provider picker and **Model settings** in the Home composer.
 
 1. Select NVIDIA, OpenAI, Anthropic, Google Gemini, Z.ai, local Ollama, or
    an OpenAI-compatible HTTPS endpoint. The **Meta Llama (NVIDIA)** option
    uses the workspace's NVIDIA credential and a Meta Llama model ID.
 2. Enter an exact model ID. For NVIDIA, one model to try if your account has
    access is `meta/llama-3.3-70b-instruct`. [NVIDIA model reference](https://docs.api.nvidia.com/nim/reference/meta-llama-3_3-70b-instruct)
-3. Open **Model and credentials** and paste the API key into the masked
+3. Open **API key** and paste the API key into the masked
    input. **Save key** stores it in Windows Credential Manager. The record
    is bound to this workspace, provider and endpoint. **Check saved key**
    reports its presence and **Remove key** removes that record. The UI,
@@ -51,8 +51,7 @@ through inherited pipes. Open a workspace, then **Chat → Model chat**.
 
 The provider chat uses selected text and recent turns on the same route.
 Conversations are scoped by workspace, mode, provider, model and endpoint.
-Local conversation drafts and its attachments are separate. Chat settings
-and history last for this app session. Saved credentials survive restart.
+A workspace has one composer draft. The plus button stages files locally. Model requests use message text and do not include these files. Chat settings and history last for this app session. Saved credentials survive restart.
 Stop waiting cancels local processing and may leave a request that was
 already received at the provider. The prototype shows a completed reply
 as text and meeting follow-ups as drafts.

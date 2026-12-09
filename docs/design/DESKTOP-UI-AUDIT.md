@@ -125,6 +125,22 @@ Removed the shared folder header, Refresh folder control, path and setup copy fr
 
 Observed all four populated resource views in the isolated Windows egui profile and replaced their captures in the [screenshot folder](../../screenshots/). Tools was checked at default and maximized size. The locked Windows build, formatting, Clippy and 19 Rust tests passed. Two opt-in provider tests were skipped. Native assistive technology was outside this pass.
 
+## Native V2 verification
+
+The [native implementation task list](NATIVE-V2-IMPLEMENTATION.md) maps the handoff to Rust owners and acceptance criteria. The archive checksums matched. Two supplied Playwright suites passed in Edge, including the default and minimum-size layouts and both appearance modes. The supplied motion suite stopped on its first assertion for control identity and animation replay while typing. These browser outcomes apply to the reference preview.
+
+On Windows build 26300, inspected the native egui app in an isolated profile at 1202×831 window bounds, corresponding to the 1200×800 client size. Observed Home in Moonlight Silver and the fixture’s saved GitHub Dark theme, the Tools three-column grid, expandable Activity details and the local provider’s meeting form. Imported a disposable text file through the Windows picker and saw it appear in the same Artifacts library. Opened an existing text preview and observed Escape dismiss it, remain in Artifacts and restore the file tile’s visible focus. Model chat also returned focus to its Chat trigger on dismissal.
+
+The final Windows development build and Clippy passed. All 24 Rust tests passed, including both opt-in provider checks against the loopback fixture or the local-policy denial path. All 41 Python tests, formatting and the UI source check passed. Deterministic Rust coverage includes the 700×520 shell paths, rail reversal and reduced-motion settling, dialog exit replacement, artifact routing, focus, and all 32 palette contracts.
+
+The live walkthrough ended when computer use was stopped. The final meeting form sizing adjustment and same-mode theme blending have build/test evidence and still need fresh rendered comparison. Live 700×520 and 125% DPI, increased Windows text size, Narrator/UI Automation, the Windows motion preference changing mid-interaction, IME continuity and native frame-time capture remain open. The application continues to use its native egui accessibility feature set. Paint effects approximate the preview using native fades, disclosure geometry and small offsets. Popover and modal scaling, full page translate, and cross-mode surface interpolation differ from the browser reference. Light/dark swaps are atomic to preserve contrast, and only compatible same-mode surfaces blend.
+
+## Unified Home composer
+
+The Home editor and native adapter now share one workspace draft. The composer exposes file staging, provider selection, Model settings, and Send or Stop. Model settings and replies replace the dashboard’s content area, and Dashboard returns to the cards. The old session-message and provider chat dialogs are retired. This applies UIUX-001, UIUX-008, UIUX-010 and AI-005 at the existing provider boundary. Selecting a provider leaves dispatch tied to Send and the workspace’s explicit remote-model permission. Staged files stay local.
+
+Observed the rebuilt composer, setup guidance, provider selector, and compact action row in an isolated 1200×800 Windows egui client. Desktop input interrupted the remaining visual walkthrough. The Rust regression exercised inline Model settings and draft retention, and the local loopback test verified the new submission path, reply, and draft reset. The cloud denial used the existing local-only boundary. All 24 Rust tests, 41 Python tests, and Clippy passed. Live cloud calls and native assistive technology were outside this pass.
+
 ## Windows accessibility qualification status
 
 On 2026-12-07 the read-only baseline reported Windows build 10.0.26300, one active integrated display, an installed Narrator executable, and system contrast off. The approval service stopped the isolated build because the workspace was out of credits. The standard Windows shell and the desktop control tool both also failed to start with process error 1920. The contrast setting stayed off throughout the checks.
@@ -183,3 +199,9 @@ The 40 cases contain paired captures from the actual app renderer at the listed 
 | Settings in Moonlight Silver | 700×520 · Moonlight Silver | [Before](evidence/desktop-ui-review/before/settings-minimum-light.webp) | [After](evidence/desktop-ui-review/after/settings-minimum-light.webp) |
 | Profile display name | 1200×800 · Royal Amethyst | [Before](evidence/desktop-ui-review/before/profile.webp) | [After](evidence/desktop-ui-review/after/profile.webp) |
 | Collapsed sidebar | 1200×800 · Royal Amethyst | [Before](evidence/desktop-ui-review/before/sidebar-collapsed.webp) | [After](evidence/desktop-ui-review/after/sidebar-collapsed.webp) |
+
+## Home model settings and NVIDIA smoke test
+
+Model settings now groups the editable model ID and NVIDIA preset under Model, credential actions under API key, and response format and language under Output. The Windows desktop build succeeded. Rust tests passed (22 passed, 2 ignored), connector tests passed (41 passed), and the desktop inventory check passed. Interactive Windows rendering and keyboard focus for the new controls remain unverified.
+
+The live NVIDIA adapter returned a chat reply and a structured preview from a synthetic timestamped transcript. The meeting output inferred an unsupported absolute due date and proposed extra follow-ups, so the preview needs human review. A separate NVIDIA request produced a synthetic function call with the expected arguments. Home chat has no tool execution loop and the smoke tests exercised no external actions.

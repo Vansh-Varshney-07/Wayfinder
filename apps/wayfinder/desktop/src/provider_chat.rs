@@ -12,10 +12,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use eframe::egui::{self, RichText, ScrollArea, TextEdit, Ui};
+use eframe::egui::{self, RichText, TextEdit, Ui};
 use serde_json::{Value, json};
 
 use crate::{bold, icons::Icon, ui_parts};
+
+const NVIDIA_NEMOTRON: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 const PROVIDERS: [(&str, &str, &str); 8] = [
     ("ollama", "Ollama", "This device · 127.0.0.1:11434"),
@@ -61,7 +63,7 @@ pub struct ProviderChat {
     allow_remote: bool,
     meeting: bool,
     language: String,
-    prompt: String,
+    pub prompt: String,
     transcripts: HashMap<String, Vec<(String, String)>>,
     task: Option<Pending>,
     notice: String,
@@ -127,7 +129,7 @@ impl ProviderChat {
         });
     }
 
-    fn poll(&mut self) {
+    pub fn poll(&mut self) {
         let Some(task) = &self.task else { return };
         let reply = match task.result.try_recv() {
             Ok(reply) => reply,
@@ -244,230 +246,251 @@ impl ProviderChat {
         });
     }
 
-    pub fn show(&mut self, ui: &mut Ui, height: f32) {
-        self.poll();
-        let busy = self.task.is_some();
+    pub fn picker(&mut self, ui: &mut Ui) -> bool {
         let previous = self.selected;
-        ui.add_enabled_ui(!busy, |ui| {
-            ui.horizontal_wrapped(|ui| {
-                egui::ComboBox::from_id_salt("model provider")
-                    .selected_text(PROVIDERS[self.selected].1)
+        let picker = ui
+            .add_enabled_ui(self.available() && self.task.is_none(), |ui| {
+                egui::ComboBox::from_id_salt("home provider")
+                    .width(116.0)
+                    .selected_text(self.provider_name())
                     .show_ui(ui, |ui| {
                         for (index, (_, label, _)) in PROVIDERS.iter().enumerate() {
                             ui.selectable_value(&mut self.selected, index, *label);
                         }
-                    });
-                ui_parts::tab(ui, &mut self.meeting, false, "Chat");
-                ui_parts::tab(ui, &mut self.meeting, true, "Meeting transcript");
-            });
+                    })
+                    .response
+            })
+            .inner;
+        let picker = picker.on_hover_text("Choose the model provider for this workspace");
+        picker.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::WidgetType::ComboBox,
+                picker.enabled(),
+                "Model provider",
+            )
         });
+        ui_parts::focus_ring(ui, &picker, 8);
         if previous != self.selected {
-            self.key.clear();
+            self.clear_key_entry();
             self.notice.clear();
         }
-        let (provider, label, destination) = PROVIDERS[self.selected];
-        ui.add_enabled_ui(!busy, |ui| {
+        previous != self.selected
+    }
+
+    pub fn configure(&mut self, ui: &mut Ui) {
+        let (provider, _, _) = PROVIDERS[self.selected];
+        ui.add_enabled_ui(self.task.is_none(), |ui| {
+            ui_parts::section_heading(ui, "Model");
             field(ui, "Model ID", &mut self.model, false, 180);
+            if provider == "nvidia" && self.model != NVIDIA_NEMOTRON {
+                let preset = ui.add(ui_parts::action("Use Nemotron 3.5 Lightning"));
+                ui_parts::focus_ring(ui, &preset, 8);
+                if preset.clicked() {
+                    self.model = NVIDIA_NEMOTRON.into();
+                    self.notice.clear();
+                }
+            }
             if provider == "custom"
                 && field(ui, "HTTPS chat endpoint", &mut self.endpoint, false, 300)
             {
-                self.key.clear();
+                self.clear_key_entry();
                 self.notice.clear();
             }
-            let settings = egui::CollapsingHeader::new("Model and credentials")
-                .default_open(provider != "ollama")
-                .show(ui, |ui| {
-                    if provider == "ollama" {
-                        ui_parts::supporting_text(
-                            ui,
-                            "Start local Ollama and enter an installed model ID.",
-                        );
-                    } else {
-                        field(ui, "API key", &mut self.key, true, 2048);
-                        ui.horizontal_wrapped(|ui| {
-                            if ui
-                                .add_enabled(
-                                    !self.key.trim().is_empty(),
-                                    ui_parts::primary_action(ui, "Save key"),
-                                )
-                                .clicked()
-                            {
-                                let mut request = self.request("save_key");
-                                request["key"] = json!(std::mem::take(&mut self.key));
-                                self.start(ui.ctx(), request, None);
-                            }
-                            let check = ui.add_enabled(
-                                self.task.is_none(),
-                                ui_parts::action("Check saved key"),
-                            );
-                            ui_parts::focus_ring(ui, &check, 8);
-                            if check.clicked() {
-                                self.start(ui.ctx(), self.request("status"), None);
-                            }
-                            let remove =
-                                ui.add_enabled(self.task.is_none(), ui_parts::action("Remove key"));
-                            ui_parts::focus_ring(ui, &remove, 8);
-                            if remove.clicked() {
-                                self.key.clear();
-                                self.start(ui.ctx(), self.request("remove_key"), None);
-                            }
-                        });
-                    }
-                });
+            ui.separator();
+            let settings = egui::CollapsingHeader::new("API key").show(ui, |ui| {
+                if provider == "ollama" {
+                    ui_parts::supporting_text(ui, "Local Ollama uses no API key.");
+                } else {
+                    field(ui, "API key", &mut self.key, true, 2048);
+                    ui.horizontal_wrapped(|ui| {
+                        if ui
+                            .add_enabled(
+                                !self.key.trim().is_empty(),
+                                ui_parts::primary_action(ui, "Save key"),
+                            )
+                            .clicked()
+                        {
+                            let mut request = self.request("save_key");
+                            request["key"] = json!(std::mem::take(&mut self.key));
+                            self.start(ui.ctx(), request, None);
+                        }
+                        let check = ui
+                            .add_enabled(self.task.is_none(), ui_parts::action("Check saved key"));
+                        ui_parts::focus_ring(ui, &check, 8);
+                        if check.clicked() {
+                            self.start(ui.ctx(), self.request("status"), None);
+                        }
+                        let remove =
+                            ui.add_enabled(self.task.is_none(), ui_parts::action("Remove key"));
+                        ui_parts::focus_ring(ui, &remove, 8);
+                        if remove.clicked() {
+                            self.key.clear();
+                            self.start(ui.ctx(), self.request("remove_key"), None);
+                        }
+                    });
+                }
+            });
             ui_parts::focus_ring(ui, &settings.header_response, 6);
+
+            ui.separator();
+            ui_parts::section_heading(ui, "Output");
+            ui.horizontal_wrapped(|ui| {
+                ui_parts::tab(ui, &mut self.meeting, false, "Message");
+                ui_parts::tab(ui, &mut self.meeting, true, "Meeting transcript");
+            });
             if self.meeting {
                 field(ui, "Output language", &mut self.language, false, 80);
-                ui_parts::supporting_text(
-                    ui,
-                    "Review the summary and draft follow-ups in this chat.",
-                );
+                ui_parts::supporting_text(ui, "Meeting summaries and follow-ups appear as drafts.");
             }
         });
-        let remote = provider != "ollama";
-        if remote {
+        if provider != "ollama" {
+            ui.separator();
             let old = self.allow_remote;
             ui_parts::checkbox(
                 ui,
                 &mut self.allow_remote,
                 "Allow remote models in this workspace",
             );
-            if old
-                && !self.allow_remote
-                && self
-                    .task
-                    .as_ref()
-                    .is_some_and(|task| task.submission.is_some())
-            {
-                self.task.take();
-                self.notice =
-                    "Stopped waiting. The provider may already have received the request.".into();
+            if old && !self.allow_remote && self.waiting_for_reply() {
+                self.stop();
             }
-            if self.allow_remote {
-                let target = if provider == "custom" {
-                    self.endpoint.trim()
-                } else {
-                    destination
-                };
-                ui_parts::supporting_text(
-                    ui,
-                    format!("Send text to {target}. The provider may charge for usage."),
-                );
-            } else {
-                ui_parts::supporting_text(ui, "Local Models Only is active.");
-            }
+            ui_parts::supporting_text(
+                ui,
+                format!(
+                    "Destination · {}. Provider charges may apply.",
+                    self.destination()
+                ),
+            );
         }
-        let route = self.route_key();
-        ScrollArea::vertical()
-            .id_salt("provider chat transcript")
-            .stick_to_bottom(true)
-            .max_height(height.clamp(80.0, 460.0))
-            .show(ui, |ui| {
-                if let Some(turns) = self.transcripts.get(&route) {
-                    for (user, response) in turns {
-                        ui.label(RichText::new("You").font(bold(13.0)));
-                        ui.label(user);
-                        ui.label(RichText::new(label).font(bold(13.0)));
-                        ui.add(egui::Label::new(response).wrap().selectable(true));
-                        ui.separator();
-                    }
-                }
-            });
         if !self.notice.is_empty() {
             ui_parts::supporting_text(ui, &self.notice);
         }
-        let pending = self.task.is_some();
-        let hint = if self.meeting {
-            "Paste lines such as 00:00:00 The team approved the draft."
+    }
+
+    pub fn provider_name(&self) -> &'static str {
+        PROVIDERS[self.selected].1
+    }
+
+    fn destination(&self) -> &str {
+        let (provider, _, destination) = PROVIDERS[self.selected];
+        if provider == "custom" && !self.endpoint.trim().is_empty() {
+            self.endpoint.trim()
         } else {
-            "Write a message…"
-        };
-        let editor = ui.add_enabled(
-            !pending,
-            TextEdit::multiline(&mut self.prompt)
-                .desired_rows(3)
-                .desired_width(f32::INFINITY)
-                .char_limit(24000)
-                .hint_text(hint),
-        );
-        ui_parts::name_editor(
-            &editor,
-            if self.meeting {
-                "Timestamped transcript"
+            destination
+        }
+    }
+
+    pub fn status(&self) -> &str {
+        if self.waiting_for_reply() {
+            "Waiting for a reply…"
+        } else if self.task.is_some() {
+            "Checking setup…"
+        } else if !self.notice.is_empty() {
+            &self.notice
+        } else if self.available() && self.selected != 0 && self.allow_remote {
+            self.destination()
+        } else if self.available() {
+            self.blocked_reason().unwrap_or("")
+        } else {
+            ""
+        }
+    }
+
+    pub fn hint(&self) -> &'static str {
+        if self.meeting {
+            "Paste a meeting transcript…"
+        } else {
+            "Message Wayfinder…"
+        }
+    }
+
+    pub fn waiting_for_reply(&self) -> bool {
+        self.task
+            .as_ref()
+            .is_some_and(|task| task.submission.is_some())
+    }
+
+    pub fn busy(&self) -> bool {
+        self.task.is_some()
+    }
+
+    pub fn pending_prompt(&self) -> Option<&str> {
+        self.task
+            .as_ref()?
+            .submission
+            .as_ref()
+            .map(|(_, prompt)| prompt.as_str())
+    }
+
+    pub fn turns(&self) -> &[(String, String)] {
+        self.transcripts
+            .get(&self.route_key())
+            .map_or(&[], Vec::as_slice)
+    }
+
+    pub fn stop(&mut self) {
+        if self.waiting_for_reply() {
+            self.task.take();
+            self.notice = if self.selected == 0 {
+                "Stopped waiting for Ollama."
             } else {
-                "Message"
-            },
-            &self.prompt,
-        );
-        ui_parts::focus_ring(ui, &editor, 7);
-        ui.horizontal_wrapped(|ui| {
-            let ready = !pending
-                && !self.prompt.trim().is_empty()
-                && !self.model.trim().is_empty()
-                && (!remote || self.allow_remote)
-                && (provider != "custom" || !self.endpoint.trim().is_empty());
-            let send = ui.add_enabled(
-                ready,
-                ui_parts::primary_action(
-                    ui,
-                    if remote {
-                        "Send to provider"
-                    } else {
-                        "Send locally"
-                    },
-                ),
-            );
-            ui_parts::focus_ring(ui, &send, 7);
-            if send.clicked() {
-                let prompt = self.prompt.trim().to_owned();
-                let mut messages = Vec::new();
-                let mut chars = prompt.len();
-                if !self.meeting {
-                    let mut history = Vec::new();
-                    if let Some(turns) = self.transcripts.get(&route) {
-                        for (user, response) in turns.iter().rev().take(6) {
-                            chars += user.len() + response.len();
-                            if chars > 64_000 || response.chars().count() > 24_000 {
-                                break;
-                            }
-                            history.push((user, response));
-                        }
-                    }
-                    for (user, response) in history.into_iter().rev() {
-                        messages.push(json!({"role": "user", "content": user}));
-                        messages.push(json!({"role": "assistant", "content": response}));
-                    }
-                }
-                messages.push(json!({"role": "user", "content": prompt}));
-                let mut request = self.request("chat");
-                request["messages"] = json!(messages);
-                request["model"] = json!(self.model.trim());
-                request["allow_remote"] = json!(self.allow_remote);
-                request["mode"] = json!(if self.meeting { "meeting" } else { "chat" });
-                request["language"] = json!(if self.language.trim().is_empty() {
-                    "English"
-                } else {
-                    self.language.trim()
-                });
-                self.start(ui.ctx(), request, Some((route, prompt)));
+                "Stopped waiting. The provider may already have received the request."
             }
-            if pending {
-                ui.label("Working…");
-                if self
-                    .task
-                    .as_ref()
-                    .is_some_and(|task| task.submission.is_some())
-                    && ui.button("Stop waiting").clicked()
-                {
-                    self.task.take();
-                    self.notice = if remote {
-                        "Stopped waiting. The provider may already have received the request."
-                    } else {
-                        "Stopped waiting for Ollama."
+            .into();
+        }
+    }
+
+    pub fn blocked_reason(&self) -> Option<&'static str> {
+        if !self.available() {
+            Some("Choose a workspace to chat.")
+        } else if self.model.trim().is_empty() {
+            Some("Open Model settings and enter a model ID.")
+        } else if self.selected != 0 && !self.allow_remote {
+            Some("Allow remote models in Model settings before sending to this provider.")
+        } else if PROVIDERS[self.selected].0 == "custom" && self.endpoint.trim().is_empty() {
+            Some("Enter an HTTPS endpoint in Model settings.")
+        } else {
+            None
+        }
+    }
+
+    pub fn submit(&mut self, ctx: &egui::Context) -> bool {
+        if self.busy() || self.blocked_reason().is_some() || self.prompt.trim().is_empty() {
+            return false;
+        }
+        let route = self.route_key();
+        let prompt = self.prompt.trim().to_owned();
+        let mut messages = Vec::new();
+        let mut chars = prompt.len();
+        if !self.meeting {
+            let mut history = Vec::new();
+            if let Some(turns) = self.transcripts.get(&route) {
+                for (user, response) in turns.iter().rev().take(6) {
+                    chars += user.len() + response.len();
+                    if chars > 64_000 || response.chars().count() > 24_000 {
+                        break;
                     }
-                    .into();
+                    history.push((user, response));
                 }
             }
+            for (user, response) in history.into_iter().rev() {
+                messages.push(json!({"role": "user", "content": user}));
+                messages.push(json!({"role": "assistant", "content": response}));
+            }
+        }
+        messages.push(json!({"role": "user", "content": prompt}));
+        let mut request = self.request("chat");
+        request["messages"] = json!(messages);
+        request["model"] = json!(self.model.trim());
+        request["allow_remote"] = json!(self.allow_remote);
+        request["mode"] = json!(if self.meeting { "meeting" } else { "chat" });
+        request["language"] = json!(if self.language.trim().is_empty() {
+            "English"
+        } else {
+            self.language.trim()
         });
+        self.start(ctx, request, Some((route, prompt)));
+        true
     }
 }
 
@@ -668,13 +691,25 @@ mod tests {
                 write!(connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
             }
         });
-        let result = run_adapter(
-            json!({"version": 1, "operation": "chat", "workspace_id": "fixture",
-                   "provider": "ollama", "model": "fixture", "mode": "chat", "allow_remote": false,
-                   "messages": [{"role": "user", "content": "Synthetic desktop test"}]}),
-            &AtomicBool::new(false),
+        let ctx = egui::Context::default();
+        let mut chat = ProviderChat::default();
+        chat.set_workspace("fixture");
+        chat.model = "fixture".into();
+        chat.prompt = "Synthetic desktop test".into();
+        assert!(chat.submit(&ctx));
+        assert_eq!(chat.pending_prompt(), Some("Synthetic desktop test"));
+        let deadline = Instant::now() + Duration::from_secs(8);
+        while chat.waiting_for_reply() && Instant::now() < deadline {
+            chat.poll();
+            thread::sleep(Duration::from_millis(10));
+        }
+        assert_eq!(
+            chat.turns(),
+            &[("Synthetic desktop test".into(), "Local test reply".into())],
+            "{}",
+            chat.notice
         );
-        assert_eq!(result.unwrap()["text"], "Local test reply");
+        assert!(chat.prompt.is_empty());
         fixture.join().unwrap();
     }
 }

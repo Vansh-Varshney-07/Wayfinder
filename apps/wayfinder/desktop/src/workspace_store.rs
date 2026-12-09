@@ -139,12 +139,17 @@ impl StoreClient {
 
     #[cfg(test)]
     pub fn in_memory() -> Self {
+        Self::in_memory_with_artifacts(None)
+    }
+
+    #[cfg(test)]
+    pub fn in_memory_with_artifacts(artifact_root: Option<PathBuf>) -> Self {
         let (requests, _) = mpsc::channel();
         let (_, replies) = mpsc::sync_channel(1);
         let store = Store {
             db: Connection::open_in_memory().unwrap(),
             _owner: None,
-            artifact_root: None,
+            artifact_root,
         };
         store.initialize().unwrap();
         Self {

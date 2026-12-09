@@ -100,7 +100,37 @@ impl Theme {
     }
 
     pub fn apply(self, ctx: &Context) {
-        let palette = self.palette();
+        self.apply_palette(ctx, self.palette());
+        ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(if self.is_light() {
+            egui::SystemTheme::Light
+        } else {
+            egui::SystemTheme::Dark
+        }));
+    }
+
+    pub fn blend_surfaces(self, ctx: &Context, previous: Palette, fraction: f32) {
+        let mut target = self.palette();
+        let surface = |old: Color32, new| old.lerp_to_gamma(new, fraction);
+        let safe_surface = |old, new| {
+            let candidate = surface(old, new);
+            if contrast(target.text, candidate) >= 4.5
+                && contrast(target.muted, candidate) >= 4.5
+                && contrast(target.accent_ink, candidate) >= 4.5
+                && contrast(target.accent, candidate) >= 3.0
+            {
+                candidate
+            } else {
+                new
+            }
+        };
+        target.canvas = safe_surface(previous.canvas, target.canvas);
+        target.sidebar = safe_surface(previous.sidebar, target.sidebar);
+        target.surface = safe_surface(previous.surface, target.surface);
+        target.border = surface(previous.border, target.border);
+        self.apply_palette(ctx, target);
+    }
+
+    fn apply_palette(self, ctx: &Context, palette: Palette) {
         ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder palette"), palette));
         let mut visuals = if self.is_light() {
             egui::Visuals::light()
@@ -160,11 +190,6 @@ impl Theme {
             widget.expansion = 0.0;
         }
         ctx.set_visuals(visuals);
-        ctx.send_viewport_cmd(egui::ViewportCommand::SetTheme(if self.is_light() {
-            egui::SystemTheme::Light
-        } else {
-            egui::SystemTheme::Dark
-        }));
     }
 
     fn palette(self) -> Palette {
@@ -208,6 +233,15 @@ impl Theme {
             },
         }
     }
+}
+
+fn contrast(fg: Color32, bg: Color32) -> f32 {
+    let luminance = |color: Color32| {
+        let color = egui::Rgba::from(color);
+        color.r() * 0.2126 + color.g() * 0.7152 + color.b() * 0.0722
+    };
+    let (a, b) = (luminance(fg), luminance(bg));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
 }
 
 impl Preset {
@@ -300,14 +334,6 @@ mod tests {
         for theme in Theme::all() {
             assert_eq!(Theme::from_preference(Some(theme.preference())), theme);
             let p = theme.palette();
-            let contrast = |fg, bg| {
-                let luminance = |color: Color32| {
-                    let color = egui::Rgba::from(color);
-                    color.r() * 0.2126 + color.g() * 0.7152 + color.b() * 0.0722
-                };
-                let (a, b) = (luminance(fg), luminance(bg));
-                (a.max(b) + 0.05) / (a.min(b) + 0.05)
-            };
             for (fg, bg) in [
                 (p.text, p.canvas),
                 (p.text, p.sidebar),

@@ -5,6 +5,7 @@ mod brand;
 mod home;
 mod icons;
 mod meeting_artifacts;
+mod motion;
 mod native;
 mod pages;
 mod provider_chat;
@@ -94,23 +95,15 @@ fn configure_ui(ctx: &egui::Context) {
     );
     ctx.set_fonts(fonts);
 
-    let animation_time = if native::animations_enabled() {
-        0.17
-    } else {
-        0.0
-    };
     ctx.all_styles_mut(|style| {
         style.spacing.button_padding = vec2(11.0, 4.0);
-        style.animation_time = animation_time;
-        if animation_time == 0.0 {
-            style.scroll_animation = egui::style::ScrollAnimation::none();
-        }
     });
+    motion::set_enabled(ctx, native::animations_enabled());
 }
 
-const SIDEBAR_COMPACT: f32 = 64.0;
+const SIDEBAR_COMPACT: f32 = 60.0;
 const SIDEBAR_MIN: f32 = 176.0;
-const SIDEBAR_DEFAULT: f32 = 218.0;
+const SIDEBAR_DEFAULT: f32 = 208.0;
 const SIDEBAR_MAX: f32 = 336.0;
 const RESOURCE_PAGES: [&str; 3] = ["Agents", "Skills", "Tools"];
 
@@ -137,7 +130,8 @@ struct Shell {
     theme: Theme,
     light_theme: Theme,
     dark_theme: Theme,
-    theme_changed_at: Option<f64>,
+    next_motion_check: Option<Instant>,
+    theme_transition: Option<(f64, theme::Palette)>,
     profile_name: String,
     workspaces: workspaces::Workspaces,
     activity: activity::Activity,
@@ -195,7 +189,8 @@ impl Shell {
             theme,
             light_theme,
             dark_theme,
-            theme_changed_at: None,
+            next_motion_check: None,
+            theme_transition: None,
             profile_name: cc
                 .storage
                 .and_then(|storage| storage.get_string("profile_name"))
@@ -304,20 +299,16 @@ impl Shell {
             SIDEBAR_COMPACT
         };
         let width = match self.sidebar_transition {
-            Some((time, from)) if ctx.style().animation_time > 0.0 => {
-                let elapsed = ((ctx.input(|input| input.time) - time) / 0.2) as f32;
+            Some((time, from)) => {
+                let elapsed = motion::progress(ctx, time, motion::RAIL);
                 if elapsed < 1.0 {
-                    ctx.request_repaint();
-                    egui::lerp(
-                        from..=target,
-                        egui::emath::easing::quadratic_out(elapsed.max(0.0)),
-                    )
+                    egui::lerp(from..=target, motion::layout(elapsed))
                 } else {
                     self.sidebar_transition = None;
                     target
                 }
             }
-            _ => target,
+            None => target,
         };
         self.sidebar_drawn = width;
         let edge_x = ctx.available_rect().left() + width - 1.0;
@@ -327,8 +318,8 @@ impl Shell {
             ctx.animate_bool_with_time(
                 egui::Id::new("sidebar labels"),
                 self.sidebar_open,
-                if ctx.style().animation_time > 0.0 {
-                    0.13
+                if motion::enabled(ctx) {
+                    motion::LABEL
                 } else {
                     0.0
                 },
@@ -437,20 +428,29 @@ impl Shell {
                     let fraction = ctx.animate_bool_with_time(
                         resources.id.with("inline resources"),
                         open,
-                        if ctx.style().animation_time > 0.0 {
-                            0.155
+                        if motion::enabled(ctx) {
+                            motion::DISCLOSURE
                         } else {
                             0.0
                         },
                     );
                     if label_opacity > 0.0 {
                         let center = resources.rect.right_center() - vec2(14.0, 0.0);
-                        let icon = if open { Icon::Down } else { Icon::Next };
-                        icons::paint(
+                        let turn = ctx.animate_bool_with_time(
+                            resources.id.with("resource caret"),
+                            open,
+                            if motion::enabled(ctx) {
+                                motion::LABEL
+                            } else {
+                                0.0
+                            },
+                        );
+                        icons::paint_rotated(
                             ui.painter(),
-                            icon,
+                            Icon::Next,
                             center,
                             15.0,
+                            turn * std::f32::consts::FRAC_PI_2,
                             p.muted.gamma_multiply(label_opacity),
                         );
                     }
@@ -853,7 +853,7 @@ impl Shell {
                 ui.label("Model and provider");
                 ui_parts::supporting_text(
                     ui,
-                    "Choose your provider and model in Home → Chat → Model chat.",
+                    "Choose a provider and open Model settings in the Home composer.",
                 );
                 ui.add_space(9.0);
                 let home = ui.add(ui_parts::icon_action(ui, "Open Home", Icon::Arrow, false));
@@ -1016,13 +1016,14 @@ impl Shell {
         if self.theme == mode {
             return;
         }
+        self.theme_transition = (self.theme.is_light() == mode.is_light() && motion::enabled(ctx))
+            .then(|| (ctx.input(|input| input.time), palette(ctx)));
         self.theme = mode;
         if mode.is_light() {
             self.light_theme = mode;
         } else {
             self.dark_theme = mode;
         }
-        self.theme_changed_at = Some(ctx.input(|input| input.time));
         ctx.request_repaint();
     }
 
@@ -1049,10 +1050,19 @@ impl Shell {
             self.startup_until = None;
         }
         if self.workspaces.poll(ctx) {
+            ui_parts::clear_dialog_motion(ctx);
             self.current = "Home";
         }
         if self.current == "Home" || self.current == "Activity" {
             self.workspaces.refresh_dashboard(ctx);
+        }
+        if let Some((started, previous)) = self.theme_transition {
+            let progress = motion::progress(ctx, started, motion::THEME);
+            self.theme
+                .blend_surfaces(ctx, previous, motion::ease_out(progress));
+            if progress >= 1.0 {
+                self.theme_transition = None;
+            }
         }
         let before = self.theme;
         self.sidebar(ctx);
@@ -1065,13 +1075,20 @@ impl Shell {
                     .inner_margin(Margin::symmetric(24, 16)),
             )
             .show(ctx, |ui| {
-                ui_parts::reveal(ui, "shell page", self.current);
+                let route = self.current;
+                let workspace = self.workspaces.active_id();
+                ui_parts::reveal(ui, "shell page", (route, workspace));
                 self.resources
                     .open(resource_library::Kind::for_page(self.current));
                 if self.current == "Home" {
+                    let editor_scope =
+                        egui::Id::new(("home workspace", self.workspaces.active_id()));
                     let action =
                         if let Some((name, home, dashboard)) = self.workspaces.active_home() {
-                            home.show(ui, dashboard, window, &self.profile_name, Some(name))
+                            ui.push_id(editor_scope, |ui| {
+                                home.show(ui, dashboard, window, &self.profile_name, Some(name))
+                            })
+                            .inner
                         } else {
                             self.home
                                 .show(ui, &self.dashboard, window, &self.profile_name, None)
@@ -1152,26 +1169,8 @@ impl Shell {
                 });
             });
         self.workspaces.create_dialog(ctx);
-        if let Some(start) = self.theme_changed_at {
-            let duration = f64::from(ctx.style().animation_time);
-            let elapsed = ctx.input(|input| input.time) - start;
-            if duration > 0.0 && elapsed < duration {
-                let faded = 1.0 - (elapsed / duration) as f32;
-                ctx.layer_painter(egui::LayerId::new(
-                    egui::Order::Foreground,
-                    egui::Id::new("theme fade"),
-                ))
-                .rect_filled(
-                    ctx.content_rect(),
-                    0,
-                    p.canvas.gamma_multiply(faded * 0.16),
-                );
-                ctx.request_repaint();
-            } else {
-                self.theme_changed_at = None;
-            }
-        }
-        if self.theme != before {
+        ui_parts::finish_dialog_motion(ctx);
+        if self.theme != before && self.theme_transition.is_none() {
             self.theme.apply(ctx);
         }
     }
@@ -1179,6 +1178,15 @@ impl Shell {
 
 impl eframe::App for Shell {
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        let now = Instant::now();
+        if self.next_motion_check.is_none_or(|next| now >= next) {
+            let active = native::animations_enabled();
+            if motion::enabled(ctx) != active {
+                motion::set_enabled(ctx, active);
+            }
+            self.next_motion_check = Some(now + Duration::from_millis(250));
+        }
+        ctx.request_repaint_after(Duration::from_millis(250));
         let before = self.theme;
         self.render(ctx, Some(frame));
         if self.theme != before
@@ -1357,7 +1365,8 @@ mod tests {
             theme: Theme::Amethyst,
             light_theme: Theme::Moonlight,
             dark_theme: Theme::Amethyst,
-            theme_changed_at: None,
+            next_motion_check: None,
+            theme_transition: None,
             profile_name: String::new(),
             workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::in_memory()),
             activity: activity::Activity::default(),
@@ -1370,6 +1379,36 @@ mod tests {
             home: home::Home::default(),
             current: "Home",
         }
+    }
+
+    #[test]
+    fn sidebar_reversal_reuses_last_geometry_and_reduced_motion_settles() {
+        let ctx = egui::Context::default();
+        let mut shell = test_shell(&ctx);
+        motion::set_enabled(&ctx, true);
+        let run = |shell: &mut Shell, time, toggle| {
+            let _ = ctx.run(
+                egui::RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |ctx| {
+                    if toggle {
+                        shell.toggle_sidebar(ctx);
+                    }
+                    shell.sidebar(ctx);
+                },
+            );
+            shell.sidebar_drawn
+        };
+        assert_eq!(run(&mut shell, 0.00, true), SIDEBAR_DEFAULT);
+        let middle = run(&mut shell, 0.10, false);
+        assert!(middle > SIDEBAR_COMPACT && middle < SIDEBAR_DEFAULT);
+        assert_eq!(run(&mut shell, 0.11, true), middle);
+        assert!(run(&mut shell, 0.17, false) > middle);
+        motion::set_enabled(&ctx, false);
+        assert_eq!(run(&mut shell, 0.18, false), SIDEBAR_DEFAULT);
+        assert!(shell.sidebar_transition.is_none());
     }
 
     #[test]
@@ -1683,26 +1722,18 @@ mod tests {
         assert_eq!(shell.workspaces.active_name(), Some("Research"));
 
         let dashboard = frame(&mut shell, vec![]);
-        click(
-            &mut shell,
-            label_center(&dashboard, "Write a local message…"),
-        );
+        click(&mut shell, label_center(&dashboard, "Message Wayfinder…"));
         let dashboard = frame(
             &mut shell,
             vec![egui::Event::Text("Keep this local draft".into())],
         );
-        let chat = click(&mut shell, label_center(&dashboard, "Chat"));
-        assert!(contains_label(&chat, "Local chat"));
-        assert!(contains_label(&chat, "Keep this local draft"));
-        let model_chat = click(&mut shell, label_center(&chat, "Model chat"));
-        assert!(contains_label(&model_chat, "Ollama"));
-        assert!(contains_label(&model_chat, "Meeting transcript"));
-        assert!(contains_label(&model_chat, "Send locally"));
-        let local_chat = click(&mut shell, label_center(&model_chat, "Local conversation"));
-        assert!(contains_label(&local_chat, "Keep this local draft"));
-        let chat = frame(&mut shell, vec![]);
-        let dashboard = click(&mut shell, label_center(&chat, "Close"));
-        assert!(!contains_label(&dashboard, "Local chat"));
+        click(&mut shell, label_center(&dashboard, "Model settings"));
+        let settings = frame(&mut shell, vec![]);
+        assert!(contains_label(&settings, "Ollama"));
+        assert!(contains_label(&settings, "Meeting transcript"));
+        assert!(contains_label(&settings, "Keep this local draft"));
+        click(&mut shell, label_center(&settings, "Dashboard"));
+        let dashboard = frame(&mut shell, vec![]);
         assert!(contains_label(&dashboard, "Keep this local draft"));
         let history = click(&mut shell, label_center(&dashboard, "Recent Activity"));
         assert!(contains_label(&history, "Open Activity"));

@@ -74,7 +74,7 @@ impl ToolLibrary {
             let search = ui.add(
                 egui::TextEdit::singleline(&mut self.query)
                     .hint_text("Search groups and actions")
-                    .desired_width(284.0_f32.min(ui.available_width() - 20.0))
+                    .desired_width(374.0_f32.min((ui.available_width() - 24.0).max(110.0)))
                     .margin(egui::Margin::symmetric(12, 8)),
             );
             ui_parts::name_editor(&search, "Search tools", &self.query);
@@ -87,9 +87,6 @@ impl ToolLibrary {
                     search.request_focus();
                 }
             }
-        });
-        ui.add_space(7.0);
-        ui.horizontal_wrapped(|ui| {
             ui_parts::choice(ui, &mut self.google_only, false, "All groups");
             ui_parts::choice(ui, &mut self.google_only, true, "Google Workspace");
         });
@@ -134,7 +131,7 @@ impl ToolLibrary {
             ),
         );
         ui.add_space(7.0);
-        let columns = if ui.available_width() >= 1000.0 {
+        let columns = if ui.available_width() >= 900.0 {
             3
         } else if ui.available_width() >= 640.0 {
             2
@@ -165,34 +162,42 @@ impl ToolLibrary {
         ui.push_id(index, |ui| {
             ui_parts::panel(ui, |ui| {
                 let name = text(&group["name"]);
-                let icon = if needs_connection(group) {
-                    Icon::Connections
-                } else {
-                    Icon::Tools
+                let icon = match name {
+                    "Google Docs" => Icon::Artifacts,
+                    "Google Calendar" => Icon::Calendar,
+                    "Gmail" => Icon::Connections,
+                    "Web research" => Icon::Browser,
+                    "Transcription" => Icon::Chat,
+                    "Meeting follow-ups" => Icon::CheckCircle,
+                    _ => Icon::Tools,
                 };
                 ui_parts::icon_heading(ui, icon, name);
-                ui.add_space(3.0);
-                let count = actions(group).len();
-                ui_parts::supporting_text(
-                    ui,
-                    format!(
-                        "{} · {count} {}",
-                        text(&group["source"]),
-                        if count == 1 { "action" } else { "actions" }
-                    ),
-                );
+                ui_parts::supporting_text(ui, text(&group["source"]));
+                ui.add_space(7.0);
                 let start = ui.cursor().top();
                 ui.label(text(&group["description"]));
                 if wide {
                     ui.add_space((42.0 - (ui.cursor().top() - start)).max(0.0));
                 }
-                ui.add_space(5.0);
-                let open = ui.add(ui_parts::icon_action(ui, "Details", Icon::Next, false));
+                ui.separator();
+                let count = actions(group).len();
+                let open = ui
+                    .horizontal(|ui| {
+                        ui_parts::supporting_text(
+                            ui,
+                            format!("{count} {}", if count == 1 { "action" } else { "actions" }),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.add(ui_parts::icon_action(ui, "Details", Icon::Next, false))
+                        })
+                        .inner
+                    })
+                    .inner;
                 open.widget_info(|| {
                     egui::WidgetInfo::labeled(
                         egui::WidgetType::Button,
                         true,
-                        format!("View {name} actions"),
+                        format!("{name} details"),
                     )
                 });
                 ui_parts::focus_ring(ui, &open, 8);
@@ -236,6 +241,7 @@ impl ToolLibrary {
         }
         ui.add_space(9.0);
         let name = text(&group["name"]);
+        ui_parts::reveal(ui, "tool detail", name);
         ui_parts::page_intro(ui, name, text(&group["description"]), workspace);
         ScrollArea::vertical().id_salt(("tool detail", name)).show(ui, |ui| {
             let mut destination = None;

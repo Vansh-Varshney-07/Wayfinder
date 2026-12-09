@@ -137,16 +137,6 @@ impl Category {
     }
 }
 
-struct Message {
-    text: String,
-    files: Vec<PathBuf>,
-}
-
-struct ChatExit {
-    started: f64,
-    shapes: Vec<egui::epaint::ClippedShape>,
-}
-
 pub enum HomeAction {
     Workspaces(egui::Response),
     Activity { workspace_only: bool },
@@ -162,14 +152,9 @@ pub struct Home {
     query: String,
     category: Category,
     newest_first: bool,
-    chat_open: bool,
-    chat_exit: Option<ChatExit>,
-    chat_return_focus: Option<egui::Id>,
-    focus_draft: bool,
-    draft: String,
     attachments: Vec<PathBuf>,
-    messages: Vec<Message>,
-    provider_chat_open: bool,
+    conversation: bool,
+    configuring_model: bool,
     provider_chat: crate::provider_chat::ProviderChat,
 }
 
@@ -190,14 +175,27 @@ impl Home {
         profile_name: &str,
         workspace_name: Option<&str>,
     ) -> Option<HomeAction> {
+        self.provider_chat.poll();
         let compact = ui.available_height() < 485.0;
         let mut action = self.welcome(ui, profile_name, workspace_name, compact);
         ui.add_space(if compact { 7.0 } else { 18.0 });
-        let composer_height = if compact { 44.0 } else { 85.0 };
+        let composer_height = if compact { 78.0 } else { 100.0 }
+            + if self.attachments.is_empty() {
+                0.0
+            } else {
+                32.0
+            }
+            + if self.provider_chat.status().is_empty() {
+                0.0
+            } else {
+                21.0
+            };
         let board_height = (ui.available_height() - composer_height - 13.0).max(0.0);
         ui.allocate_ui(vec2(ui.available_width(), board_height), |ui| {
             if !self.query.trim().is_empty() {
                 self.search(ui, board_height);
+            } else if self.configuring_model || self.conversation {
+                self.chat_content(ui, board_height);
             } else if let Some(card) = self.expanded {
                 let inset = self.board_transition(ui);
                 if let Some(next) =
@@ -207,22 +205,18 @@ impl Home {
                 }
             } else {
                 let inset = self.board_transition(ui);
+                ui.label(RichText::new("Workspace dashboard").font(bold(15.0)));
+                ui.add_space(6.0);
                 ScrollArea::vertical()
                     .id_salt("home dashboard cards")
-                    .max_height((board_height - inset).max(0.0))
+                    .max_height((board_height - inset - 27.0).max(0.0))
                     .auto_shrink([false, false])
                     .show(ui, |ui| self.grid(ui, snapshot));
             }
         });
 
         ui.add_space(10.0);
-        self.composer(ui, composer_height, window);
-        if self.chat_open {
-            self.chat(ui.ctx(), window, workspace_name);
-        } else {
-            ui_parts::restore_modal_focus(ui.ctx(), &mut self.chat_return_focus);
-            self.draw_chat_exit(ui.ctx());
-        }
+        self.composer(ui, compact, window);
         action
     }
 
@@ -241,11 +235,11 @@ impl Home {
         } else {
             format!("{greeting}, {}", profile.trim())
         };
-        let hero = tint(p.surface, p.selected, 0.55);
+        let hero = tint(p.surface, p.selected, 0.25);
         Frame::new()
             .fill(hero)
             .stroke(Stroke::new(1.0_f32, tint(p.border, p.accent, 0.15)))
-            .corner_radius(if compact { 9 } else { 14 })
+            .corner_radius(11)
             .inner_margin(if compact {
                 Margin::symmetric(9, 4)
             } else {
@@ -283,7 +277,7 @@ impl Home {
                                     egui::Label::new(RichText::new(title).font(bold(if compact {
                                         22.0
                                     } else {
-                                        38.0
+                                        34.0
                                     })))
                                     .truncate(),
                                 );
@@ -404,8 +398,7 @@ impl Home {
         icons::paint(ui.painter(), Icon::Search, center, 17.0, p.muted);
         ui_parts::name_editor(&response, "Search this Home session", &self.query);
         ui_parts::focus_ring(ui, &response, 8);
-        if !self.chat_open
-            && ui.ctx().memory(|memory| memory.top_modal_layer().is_none())
+        if ui.ctx().memory(|memory| memory.top_modal_layer().is_none())
             && ui.input_mut(|input| input.consume_key(egui::Modifiers::CTRL, egui::Key::K))
         {
             response.request_focus();
@@ -416,17 +409,12 @@ impl Home {
         let Some(start) = self.transition_started else {
             return 0.0;
         };
-        let duration = if ui.style().animation_time > 0.0 {
-            0.145
-        } else {
-            0.0
-        };
-        let elapsed = ui.input(|input| input.time) - start;
-        if duration <= 0.0 || elapsed >= duration {
+        let progress = crate::motion::progress(ui.ctx(), start, crate::motion::VIEW);
+        if progress >= 1.0 {
             self.transition_started = None;
             return 0.0;
         }
-        let remaining = 1.0 - egui::emath::easing::quadratic_out((elapsed / duration) as f32);
+        let remaining = 1.0 - crate::motion::ease_out(progress);
         let inset = remaining * 5.0;
         ui.add_space(inset);
         ui.multiply_opacity(1.0 - remaining * 0.22);
@@ -480,7 +468,7 @@ impl Home {
         compact: bool,
     ) -> (egui::Response, Option<usize>) {
         let theme = palette(ui.ctx());
-        let height = if compact { 74.0 } else { 119.0 };
+        let height = if compact { 64.0 } else { 149.0 };
         let pad = if compact { 9.0 } else { 12.0 };
         let (rect, slot) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         let header_bottom = rect.top() + if compact { 31.0 } else { 39.0 };
@@ -526,18 +514,8 @@ impl Home {
             Stroke::new(1.0_f32, theme.border),
             egui::StrokeKind::Inside,
         );
-        let message_count = if card == Card::Recent {
-            self.messages.len()
-        } else {
-            0
-        };
         let center = header_rect.left_center();
-        card_icon(
-            ui,
-            card,
-            center + vec2(pad + 9.0, 0.0),
-            !items.is_empty() || message_count > 0,
-        );
+        card_icon(ui, card, center + vec2(pad + 9.0, 0.0), !items.is_empty());
         let title_at = center + vec2(pad + 27.0, 0.0);
         painter
             .with_clip_rect(Rect::from_min_max(
@@ -580,8 +558,7 @@ impl Home {
         );
         feed_ui.set_clip_rect(ui.clip_rect().intersect(feed));
         let mut chosen = None;
-        let populated = !items.is_empty() || message_count > 0;
-        ui_parts::reveal(&mut feed_ui, "first card items", populated);
+        let populated = !items.is_empty();
         if !populated {
             feed_ui.add_space(3.0);
             feed_ui.label(RichText::new(card.empty()).size(12.0).color(theme.muted));
@@ -610,19 +587,6 @@ impl Home {
                             _ => Cow::Borrowed(item.status.as_str()),
                         };
                         row(index, &item.title, &status);
-                    }
-                    if message_count > 0 {
-                        for (index, message) in self.messages.iter().rev().enumerate() {
-                            let title = if message.text.is_empty() {
-                                message
-                                    .files
-                                    .first()
-                                    .map_or(Cow::Borrowed("Attachment"), |file| file_name(file))
-                            } else {
-                                Cow::Borrowed(message.text.lines().next().unwrap_or(&message.text))
-                            };
-                            row(items.len() + index, &title, "Local chat");
-                        }
                     }
                 });
             let below = scroll.content_size.y - scroll.state.offset.y - scroll.inner_rect.height();
@@ -701,8 +665,7 @@ impl Home {
                     .id_salt(("expanded home card", card.title()))
                     .max_height((height - 98.0).max(12.0))
                     .show(ui, |ui| {
-                        let has_local_activity = card == Card::Recent && !self.messages.is_empty();
-                        if items.is_empty() && !has_local_activity {
+                        if items.is_empty() {
                             ui.label(RichText::new(card.empty()).color(theme.muted));
                         }
                         let selected = self.dashboard_item.take();
@@ -715,18 +678,6 @@ impl Home {
                                 );
                             }
                             ui.add_space(7.0);
-                        }
-                        if has_local_activity {
-                            for (index, message) in self.messages.iter().rev().enumerate() {
-                                let detail = ui.group(|ui| message_content(ui, message)).response;
-                                if selected == Some(items.len() + index) {
-                                    detail.scroll_to_me_animation(
-                                        Some(Align::Min),
-                                        egui::style::ScrollAnimation::none(),
-                                    );
-                                }
-                                ui.separator();
-                            }
                         }
                     });
                 open_activity.then_some(HomeAction::Activity {
@@ -750,7 +701,7 @@ impl Home {
                     }
                 });
             });
-            ui_parts::supporting_text(ui, "Searches messages and attached file names in this Home session.");
+            ui_parts::supporting_text(ui, "Searches this model conversation and locally staged file names.");
             ui.add_space(5.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().interact_size.y = ui_parts::CONTROL_HEIGHT;
@@ -777,10 +728,6 @@ impl Home {
                 let value = value.to_lowercase();
                 terms.iter().all(|term| value.contains(term))
             };
-            let mut results: Vec<_> = self.messages.iter().collect();
-            if self.newest_first {
-                results.reverse();
-            }
             ScrollArea::vertical()
                 .id_salt("home search results")
                 .max_height((height - 132.0).max(12.0))
@@ -797,24 +744,15 @@ impl Home {
                         if self.category != Category::All && self.category != category {
                             continue;
                         }
-                        let hits: Vec<_> = results
-                            .iter()
-                            .flat_map(|message| {
-                                if category == Category::Files {
-                                    message
-                                        .files
-                                        .iter()
-                                        .filter_map(|file| {
-                                            file.file_name()
-                                                .map(|name| name.to_string_lossy().into_owned())
-                                        })
-                                        .collect::<Vec<_>>()
-                                } else {
-                                    vec![message.text.clone()]
-                                }
-                            })
-                            .filter(|hit| !hit.is_empty() && matches(hit))
-                            .collect();
+                        let mut hits: Vec<&str> = if category == Category::Files {
+                            self.attachments.iter().filter_map(|file| file.file_name()?.to_str()).collect()
+                        } else {
+                            self.provider_chat.turns().iter().flat_map(|(question, answer)| [question.as_str(), answer.as_str()]).collect()
+                        };
+                        hits.retain(|hit| !hit.is_empty() && matches(hit));
+                        if self.newest_first {
+                            hits.reverse();
+                        }
                         if !hits.is_empty() {
                             found = true;
                             let result_label = if category == Category::Activity {
@@ -837,291 +775,275 @@ impl Home {
         });
     }
 
-    fn open_chat(&mut self, opener: egui::Id) {
-        self.chat_exit = None;
-        self.chat_open = true;
-        self.focus_draft = true;
-        self.chat_return_focus = Some(opener);
-    }
-
-    fn composer(&mut self, ui: &mut Ui, height: f32, window: Option<&eframe::Frame>) {
-        let p = palette(ui.ctx());
-        let compact = height < 60.0;
-        ui_parts::surface(ui.ctx())
-            .inner_margin(Margin::symmetric(9, 5))
-            .show(ui, |ui| {
-                let row = |ui: &mut Ui, home: &mut Self| {
-                    let width = if compact {
-                        (ui.available_width() - 224.0).max(40.0)
-                    } else {
-                        ui.available_width()
-                    };
-                    let draft = ui.add_sized(
-                        [width, if compact { 32.0 } else { 35.0 }],
-                        TextEdit::singleline(&mut home.draft)
-                            .frame(false)
-                            .hint_text(RichText::new("Write a local message…").color(p.muted))
-                            .margin(Margin::symmetric(8, 5)),
-                    );
-                    ui_parts::name_editor(&draft, "Local chat message", &home.draft);
-                    ui_parts::focus_ring(ui, &draft, 7);
-                    draft
-                };
-                if compact {
-                    ui.horizontal(|ui| {
-                        ui.spacing_mut().item_spacing.x = 4.0;
-                        let draft = row(ui, self);
-                        self.composer_actions(ui, draft, window);
-                    });
+    fn chat_content(&mut self, ui: &mut Ui, height: f32) {
+        ui.horizontal_wrapped(|ui| {
+            let dashboard = ui.add(ui_parts::icon_action(ui, "Dashboard", Icon::Back, false));
+            ui_parts::focus_ring(ui, &dashboard, 8);
+            if dashboard.clicked() {
+                self.configuring_model = false;
+                self.conversation = false;
+                self.provider_chat.clear_key_entry();
+            }
+            ui_parts::section_heading(
+                ui,
+                if self.configuring_model {
+                    "Model settings"
                 } else {
-                    let draft = row(ui, self);
-                    ui.horizontal(|ui| {
-                        ui_parts::supporting_text(ui, "Local to this session");
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.allocate_ui_with_layout(
-                                vec2(225.0, 34.0),
-                                Layout::left_to_right(Align::Center),
-                                |ui| {
-                                    self.composer_actions(ui, draft, window);
-                                },
-                            );
-                        });
-                    });
+                    "Conversation"
+                },
+            );
+        });
+        ui.add_space(4.0);
+        let provider = self.provider_chat.provider_name();
+        ScrollArea::vertical()
+            .id_salt(if self.configuring_model {
+                "home model settings"
+            } else {
+                "home conversation"
+            })
+            .stick_to_bottom(!self.configuring_model)
+            .max_height((height - 48.0).max(18.0))
+            .show(ui, |ui| {
+                if self.configuring_model {
+                    ui_parts::panel(ui, |ui| self.provider_chat.configure(ui));
+                } else {
+                    for (question, answer) in self.provider_chat.turns() {
+                        Self::turn(ui, "You", question);
+                        Self::turn(ui, provider, answer);
+                    }
+                    if let Some(prompt) = self.provider_chat.pending_prompt() {
+                        Self::turn(ui, "You", prompt);
+                    }
+                    if self.provider_chat.turns().is_empty()
+                        && self.provider_chat.pending_prompt().is_none()
+                    {
+                        ui_parts::supporting_text(ui, "Send a message to start this conversation.");
+                    }
                 }
             });
     }
 
-    fn composer_actions(
-        &mut self,
-        ui: &mut Ui,
-        draft: egui::Response,
-        window: Option<&eframe::Frame>,
-    ) {
-        let enter = draft.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
-        let chat = ui
-            .add(ui_parts::icon_action(ui, "Chat", Icon::Chat, false))
-            .on_hover_text("Open local conversation");
-        ui_parts::focus_ring(ui, &chat, 7);
-        if chat.clicked() {
-            self.open_chat(chat.id);
-        }
-        let attach = ui
-            .add(ui_parts::icon_action(ui, "Attach", Icon::Attach, false))
-            .on_hover_text("Attach a file");
-        ui_parts::focus_ring(ui, &attach, 7);
-        if attach.clicked() {
-            self.open_chat(attach.id);
-            self.attach(window);
-        }
-        let can_send = !self.draft.trim().is_empty() || !self.attachments.is_empty();
-        let send = ui.add_enabled(
-            can_send,
-            ui_parts::icon_action(ui, "Send", Icon::Arrow, true),
-        );
-        ui_parts::focus_ring(ui, &send, 7);
-        if can_send && (send.clicked() || enter) {
-            self.submit();
-            self.open_chat(draft.id);
-        }
+    fn turn(ui: &mut Ui, speaker: &str, text: &str) {
+        ui_parts::panel(ui, |ui| {
+            ui.label(RichText::new(speaker).font(bold(13.0)));
+            ui.add(egui::Label::new(text).wrap().selectable(true));
+        });
+        ui.add_space(6.0);
     }
 
-    fn chat(
-        &mut self,
-        ctx: &egui::Context,
-        window: Option<&eframe::Frame>,
-        workspace: Option<&str>,
-    ) {
-        let theme = palette(ctx);
-        let screen = ctx.content_rect();
-        let width = (screen.width() * 0.60)
-            .max(390.0)
-            .min(screen.width() - 32.0);
-        let height = (screen.height() * 0.60)
-            .max(300.0)
-            .min(screen.height() - 36.0);
-        let response =
-            ui_parts::dialog(ctx, egui::Id::new(("home chat", workspace))).show(ctx, |ui| {
-                ui.set_width(width);
-                ui.horizontal(|ui| {
-                    let title = if self.provider_chat_open {
-                        "Model chat"
-                    } else {
-                        "Local chat"
-                    };
-                    ui.heading(RichText::new(title).font(bold(22.0)));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let close = ui.add(ui_parts::icon_action(ui, "Close", Icon::Close, false));
-                        ui_parts::focus_ring(ui, &close, 8);
-                        if close.clicked() {
-                            self.chat_open = false;
-                        }
-                        if self.provider_chat.available() {
-                            let toggle = ui.button(if self.provider_chat_open {
-                                "Local conversation"
-                            } else {
-                                "Model chat"
-                            });
-                            ui_parts::focus_ring(ui, &toggle, 7);
-                            if toggle.clicked() {
-                                self.provider_chat_open = !self.provider_chat_open;
-                                self.provider_chat.clear_key_entry();
-                            }
-                        }
-                    });
-                });
-                ui.label(
-                    RichText::new(match (workspace, self.provider_chat_open) {
-                        (Some(name), true) => format!("Workspace: {name}"),
-                        (Some(name), false) => format!("Workspace: {name} · Local conversation"),
-                        (None, _) => "No workspace selected · Local conversation".into(),
-                    })
-                    .size(12.0)
-                    .color(theme.muted),
-                );
-                if self.provider_chat_open {
-                    ScrollArea::vertical()
-                        .id_salt("model chat controls")
-                        .max_height((screen.height() - 126.0).max(210.0))
-                        .show(ui, |ui| {
-                            self.provider_chat.show(ui, (height - 130.0).max(90.0))
-                        });
-                    return;
-                }
-                ui_parts::supporting_text(ui, "Messages and attachments stay in this session.");
-                ui.add_space(4.0);
-                ui.separator();
-                ScrollArea::vertical()
-                    .id_salt("home conversation")
-                    .stick_to_bottom(true)
-                    .auto_shrink([false, false])
-                    .max_height(
-                        (height
-                            - if self.attachments.is_empty() {
-                                184.0
-                            } else {
-                                222.0
-                            })
-                        .max(70.0),
-                    )
+    fn composer(&mut self, ui: &mut Ui, compact: bool, window: Option<&eframe::Frame>) {
+        let p = palette(ui.ctx());
+        ui_parts::surface(ui.ctx())
+            .corner_radius(16)
+            .inner_margin(Margin::symmetric(10, 5))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                let hint = self.provider_chat.hint();
+                let editor = ScrollArea::vertical()
+                    .id_salt("composer text scroll")
+                    .max_height(if compact { 31.0 } else { 47.0 })
                     .show(ui, |ui| {
-                        if self.messages.is_empty() {
-                            ui.add_space(10.0);
-                            ui_parts::supporting_text(ui, "Start with a message or attach a file.");
-                        }
-                        for message in &self.messages {
-                            Frame::new()
-                                .fill(theme.subtle)
-                                .corner_radius(8)
-                                .inner_margin(Margin::symmetric(11, 8))
-                                .show(ui, |ui| {
-                                    ui.label(RichText::new("You").font(bold(13.0)));
-                                    message_content(ui, message);
-                                });
-                            ui.add_space(8.0);
-                        }
+                        ui.add_enabled(
+                            self.provider_chat.available()
+                                && !self.provider_chat.waiting_for_reply(),
+                            TextEdit::multiline(&mut self.provider_chat.prompt)
+                                .id_salt("home composer draft")
+                                .frame(false)
+                                .desired_width(ui.available_width())
+                                .desired_rows(if compact { 1 } else { 2 })
+                                .return_key(Some(egui::KeyboardShortcut::new(
+                                    egui::Modifiers::SHIFT,
+                                    egui::Key::Enter,
+                                )))
+                                .char_limit(24000)
+                                .margin(Margin::symmetric(5, 6))
+                                .hint_text(RichText::new(hint).color(p.muted)),
+                        )
+                    })
+                    .inner;
+                ui_parts::name_editor(&editor, "Message Wayfinder", &self.provider_chat.prompt);
+                ui_parts::focus_ring(ui, &editor, 8);
+                let enter = editor.has_focus()
+                    && ui.input_mut(|input| {
+                        input.consume_key(egui::Modifiers::NONE, egui::Key::Enter)
                     });
-                ui.separator();
                 if !self.attachments.is_empty() {
-                    ScrollArea::horizontal().max_height(27.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            let mut remove = None;
-                            for (index, file) in self.attachments.iter().enumerate() {
-                                let remove_label = format!("Remove attachment {}", file_name(file));
-                                let chip = ui
-                                    .button(format!("{}  ×", file_name(file)))
-                                    .on_hover_text(&remove_label);
-                                chip.widget_info(|| {
-                                    egui::WidgetInfo::labeled(
-                                        egui::WidgetType::Button,
-                                        true,
-                                        &remove_label,
-                                    )
-                                });
-                                ui_parts::focus_ring(ui, &chip, 7);
-                                if chip.clicked() {
-                                    remove = Some(index);
+                    let mut remove = None;
+                    ScrollArea::horizontal()
+                        .id_salt("staged attachments")
+                        .max_height(29.0)
+                        .show(ui, |ui| {
+                            ui.horizontal(|ui| {
+                                ui_parts::supporting_text(ui, "Staged locally");
+                                for (index, file) in self.attachments.iter().enumerate() {
+                                    let name = file_name(file);
+                                    let chip = ui.button(format!("{name} ×")).on_hover_text(
+                                        format!("Remove {name}. This file is kept on this device."),
+                                    );
+                                    ui_parts::focus_ring(ui, &chip, 7);
+                                    if chip.clicked() {
+                                        remove = Some(index);
+                                    }
                                 }
-                            }
-                            if let Some(index) = remove {
-                                self.attachments.remove(index);
-                            }
+                            });
                         });
-                    });
+                    if let Some(index) = remove {
+                        self.attachments.remove(index);
+                    }
                 }
-                let editor = ui.add_sized(
-                    [width, 58.0],
-                    TextEdit::multiline(&mut self.draft)
-                        .hint_text(RichText::new("Write a message…").color(theme.muted))
-                        .margin(Margin::symmetric(10, 8)),
-                );
-                ui_parts::name_editor(&editor, "Local chat message", &self.draft);
-                if self.focus_draft {
-                    editor.request_focus();
-                    self.focus_draft = false;
+                let status = self.provider_chat.status();
+                if !status.is_empty() {
+                    ui.add(
+                        egui::Label::new(RichText::new(status).size(12.0).color(p.muted))
+                            .truncate(),
+                    )
+                    .on_hover_text(status);
                 }
-                ui_parts::focus_ring(ui, &editor, 7);
                 ui.horizontal(|ui| {
-                    let attach = ui.add(ui_parts::icon_action(ui, "Attach", Icon::Attach, false));
+                    let attach = ui
+                        .add_enabled(
+                            window.is_some() && self.provider_chat.available(),
+                            Button::new(icons::image(ui.ctx(), Icon::Plus, 17.0, p.text))
+                                .min_size(vec2(31.0, 31.0))
+                                .frame(false),
+                        )
+                        .on_hover_text("Stage a file locally");
+                    attach.widget_info(|| {
+                        egui::WidgetInfo::labeled(
+                            egui::WidgetType::Button,
+                            attach.enabled(),
+                            "Stage a file locally",
+                        )
+                    });
                     ui_parts::focus_ring(ui, &attach, 8);
                     if attach.clicked() {
                         self.attach(window);
                     }
+                    if self.provider_chat.picker(ui)
+                        && self.provider_chat.blocked_reason().is_some()
+                    {
+                        self.configuring_model = true;
+                        self.query.clear();
+                    }
+                    let config = ui
+                        .add_enabled(
+                            self.provider_chat.available(),
+                            ui_parts::icon_action(
+                                ui,
+                                if compact { "" } else { "Model settings" },
+                                Icon::Settings,
+                                false,
+                            ),
+                        )
+                        .on_hover_text("Model settings");
+                    config.widget_info(|| {
+                        egui::WidgetInfo::selected(
+                            egui::WidgetType::Button,
+                            config.enabled(),
+                            self.configuring_model,
+                            "Model settings",
+                        )
+                    });
+                    ui_parts::focus_ring(ui, &config, 8);
+                    if config.clicked() {
+                        self.configuring_model = !self.configuring_model;
+                        if !self.configuring_model {
+                            self.provider_chat.clear_key_entry();
+                        }
+                        self.query.clear();
+                    }
+                    if !self.conversation && !self.provider_chat.turns().is_empty() {
+                        let show = ui
+                            .add(ui_parts::icon_action(
+                                ui,
+                                if compact { "" } else { "Conversation" },
+                                Icon::Chat,
+                                false,
+                            ))
+                            .on_hover_text("Show conversation");
+                        show.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::WidgetType::Button,
+                                true,
+                                "Show conversation",
+                            )
+                        });
+                        ui_parts::focus_ring(ui, &show, 8);
+                        if show.clicked() {
+                            self.configuring_model = false;
+                            self.conversation = true;
+                            self.query.clear();
+                        }
+                    }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        let send = ui.add_enabled(
-                            !self.draft.trim().is_empty() || !self.attachments.is_empty(),
-                            ui_parts::icon_action(ui, "Send", Icon::Arrow, true),
-                        );
-                        ui_parts::focus_ring(ui, &send, 8);
-                        if send.clicked() {
-                            self.submit();
+                        let waiting = self.provider_chat.waiting_for_reply();
+                        let ready = self.provider_chat.available()
+                            && !self.provider_chat.prompt.trim().is_empty()
+                            && !self.provider_chat.busy();
+                        let action = if waiting { "Stop" } else { "Send message" };
+                        let tooltip = if waiting {
+                            "Stop waiting for the model"
+                        } else {
+                            self.provider_chat
+                                .blocked_reason()
+                                .unwrap_or("Send to the selected provider")
+                        };
+                        let button = ui
+                            .add_enabled(
+                                waiting || ready,
+                                Button::new("")
+                                    .min_size(vec2(33.0, 33.0))
+                                    .fill(p.primary)
+                                    .corner_radius(17),
+                            )
+                            .on_hover_text(tooltip);
+                        button.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::WidgetType::Button,
+                                button.enabled(),
+                                action,
+                            )
+                        });
+                        let center = button.rect.center();
+                        if waiting {
+                            ui.painter().rect_filled(
+                                Rect::from_center_size(center, vec2(10.0, 10.0)),
+                                2,
+                                p.on_primary,
+                            );
+                        } else {
+                            icons::paint_rotated(
+                                ui.painter(),
+                                Icon::Arrow,
+                                center,
+                                17.0,
+                                -std::f32::consts::FRAC_PI_2,
+                                if button.enabled() {
+                                    p.on_primary
+                                } else {
+                                    p.muted
+                                },
+                            );
+                        }
+                        ui_parts::focus_ring(ui, &button, 17);
+                        if waiting && button.clicked() {
+                            self.provider_chat.stop();
                             editor.request_focus();
+                        } else if !waiting && ready && (enter || button.clicked()) {
+                            if self.provider_chat.submit(ui.ctx()) {
+                                self.query.clear();
+                                self.configuring_model = false;
+                                self.provider_chat.clear_key_entry();
+                                self.conversation = true;
+                            } else {
+                                self.query.clear();
+                                self.configuring_model = true;
+                            }
+                            ui.ctx().request_repaint();
                         }
                     });
                 });
             });
-        if !self.chat_open || response.should_close() {
-            self.chat_open = false;
-            self.provider_chat.clear_key_entry();
-            if ctx.style().animation_time > 0.0 {
-                self.chat_exit = Some(ChatExit {
-                    started: ctx.input(|input| input.time),
-                    shapes: ctx.graphics(|graphics| {
-                        graphics
-                            .get(response.response.layer_id)
-                            .map_or_else(Vec::new, |list| list.all_entries().cloned().collect())
-                    }),
-                });
-            }
-            ctx.request_repaint();
-        }
-    }
-
-    fn draw_chat_exit(&mut self, ctx: &egui::Context) {
-        let Some(exit) = &self.chat_exit else {
-            return;
-        };
-        let duration = if ctx.style().animation_time > 0.0 {
-            0.125
-        } else {
-            0.0
-        };
-        let elapsed = ctx.input(|input| input.time) - exit.started;
-        if elapsed >= duration {
-            self.chat_exit = None;
-            return;
-        }
-        // Paint the closing dialog without registering widgets or another modal layer.
-        let mut painter = ctx.layer_painter(egui::LayerId::new(
-            egui::Order::Foreground,
-            egui::Id::new("chat exit"),
-        ));
-        painter.set_opacity(1.0 - (elapsed / duration) as f32);
-        for shape in &exit.shapes {
-            painter
-                .with_clip_rect(shape.clip_rect)
-                .add(shape.shape.clone());
-        }
-        ctx.request_repaint();
     }
 
     fn attach(&mut self, window: Option<&eframe::Frame>) {
@@ -1129,17 +1051,6 @@ impl Home {
             && !self.attachments.contains(&file)
         {
             self.attachments.push(file);
-        }
-    }
-
-    fn submit(&mut self) {
-        let draft = std::mem::take(&mut self.draft);
-        let files = std::mem::take(&mut self.attachments);
-        if !draft.trim().is_empty() || !files.is_empty() {
-            self.messages.push(Message {
-                text: draft.trim().to_owned(),
-                files,
-            });
         }
     }
 }
@@ -1216,16 +1127,6 @@ fn dashboard_detail(ui: &mut Ui, item: &DashboardItem) -> egui::Response {
         .response
 }
 
-fn message_content(ui: &mut Ui, message: &Message) {
-    let theme = palette(ui.ctx());
-    if !message.text.is_empty() {
-        ui.label(&message.text);
-    }
-    for file in &message.files {
-        ui.label(RichText::new(file_name(file)).color(theme.muted));
-    }
-}
-
 fn card_icon(ui: &Ui, card: Card, center: egui::Pos2, populated: bool) {
     let p = palette(ui.ctx());
     let icon = match card {
@@ -1285,11 +1186,11 @@ mod tests {
         let early = measure(&mut home, 0.01);
         let late = measure(&mut home, 0.12);
         assert!(early > late && late > 0.0);
-        assert_eq!(measure(&mut home, 0.18), 0.0);
+        assert_eq!(measure(&mut home, 0.20), 0.0);
 
         ctx.style_mut(|style| style.animation_time = 0.0);
-        home.transition_started = Some(0.18);
-        assert_eq!(measure(&mut home, 0.19), 0.0);
+        home.transition_started = Some(0.20);
+        assert_eq!(measure(&mut home, 0.21), 0.0);
         assert!(home.transition_started.is_none());
     }
 
@@ -1393,18 +1294,18 @@ mod tests {
         crate::configure_ui(&ctx);
         crate::Theme::Amethyst.apply(&ctx);
         let empty = Home::default();
-        let filled = Home {
-            messages: vec![Message {
-                text: "A longer draft with several useful details that wrap across multiple lines in the card preview.".into(),
-                files: vec![],
-            }],
-            ..Default::default()
-        };
+        let items = [DashboardItem {
+            title: "A longer title with several useful details for the card preview".into(),
+            status: "Recorded".into(),
+            summary: String::new(),
+            details: vec![],
+            progress: None,
+        }];
         let _ = ctx.run(egui::RawInput::default(), |ctx| {
             egui::CentralPanel::default().show(ctx, |ui| {
                 for compact in [false, true] {
                     let short = ui.scope(|ui| empty.card(ui, Card::Recent, &[], 180.0, compact));
-                    let long = ui.scope(|ui| filled.card(ui, Card::Recent, &[], 180.0, compact));
+                    let long = ui.scope(|ui| empty.card(ui, Card::Recent, &items, 180.0, compact));
                     assert_eq!(long.response.rect.height(), short.response.rect.height());
                 }
             });
@@ -1439,7 +1340,7 @@ mod tests {
         for label in Card::ALL
             .map(Card::title)
             .into_iter()
-            .chain(["Write a local message…"])
+            .chain(["Message Wayfinder…"])
         {
             assert!(
                 frame.shapes.iter().any(|shape| matches!(&shape.shape,
@@ -1451,17 +1352,13 @@ mod tests {
     }
 
     #[test]
-    fn local_chat_retains_draft_and_never_creates_task_status() {
+    fn home_composer_keeps_draft_when_model_is_unconfigured() {
+        let ctx = egui::Context::default();
         let mut home = Home::default();
-        let opener = egui::Id::new("test chat opener");
-        home.open_chat(opener);
-        home.draft = "  Find my draft  ".into();
-        home.chat_open = false;
-        home.open_chat(opener);
-        assert_eq!(home.draft, "  Find my draft  ");
-        home.submit();
-        assert_eq!(home.messages[0].text, "Find my draft");
-        assert!(home.draft.is_empty());
-        assert_eq!(Card::Running.empty(), "No running tasks.");
+        home.set_workspace("fixture");
+        home.provider_chat.prompt = "Keep this draft".into();
+        assert!(!home.provider_chat.submit(&ctx));
+        assert_eq!(home.provider_chat.prompt, "Keep this draft");
+        assert!(home.provider_chat.turns().is_empty());
     }
 }

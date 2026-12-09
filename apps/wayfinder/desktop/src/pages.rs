@@ -71,13 +71,29 @@ pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Wo
         } else {
             "Select a workspace to see or import its meeting artifacts."
         };
-        ui_parts::empty_panel(
+        let workspace_picker = ui_parts::empty_panel(
             ui,
             Icon::page("Artifacts"),
             "No meeting artifacts",
             message,
-            |_| {},
+            |ui| {
+                if workspaces.active_name().is_none() && workspaces.ready() {
+                    ui.add_space(8.0);
+                    let choose = ui.add(ui_parts::icon_action(
+                        ui,
+                        "Choose workspace",
+                        Icon::Layers,
+                        true,
+                    ));
+                    ui_parts::focus_ring(ui, &choose, 8);
+                    return Some(choose);
+                }
+                None
+            },
         );
+        if let Some(anchor) = workspace_picker {
+            workspaces.popup(&anchor);
+        }
     }
     let mut selected = None;
     ScrollArea::vertical()
@@ -114,13 +130,19 @@ pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Wo
             });
         });
     let return_focus = ui.id().with("meeting artifact preview anchor");
+    let pending_focus = ui.id().with("meeting artifact focus restore");
+    let mut restore = ui.data_mut(|data| {
+        data.remove_temp::<Option<egui::Id>>(pending_focus)
+            .flatten()
+    });
+    ui_parts::restore_modal_focus(ui.ctx(), &mut restore);
     if let Some((id, anchor)) = selected {
         ui.data_mut(|data| data.insert_temp(return_focus, anchor));
         workspaces.preview_artifact(id);
     }
     if let Some(preview) = &workspaces.artifact_preview {
         let id = ui.id().with(("meeting text preview", &preview.artifact.id));
-        let dialog = ui_parts::dialog(ui.ctx(), id).show(ui.ctx(), |ui| {
+        let dialog = ui_parts::dialog(ui.ctx(), id, |ui| {
             ui.set_width((ui.ctx().content_rect().width() - 92.0).clamp(240.0, 600.0));
             ui_parts::section_heading(ui, &preview.artifact.name);
             if preview.shortened {
@@ -148,10 +170,11 @@ pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Wo
                 data.remove::<bool>(id.with("initial focus"));
                 data.get_temp::<egui::Id>(return_focus)
             });
-            if let Some(anchor) = anchor {
-                ui.memory_mut(|memory| memory.request_focus(anchor));
-            }
+            restore = anchor;
         }
+    }
+    if restore.is_some() {
+        ui.data_mut(|data| data.insert_temp(pending_focus, restore));
     }
 }
 

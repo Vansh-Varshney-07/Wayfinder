@@ -3,6 +3,7 @@ use eframe::egui::{self, Button, Frame, InnerResponse, Response, RichText, Strok
 use crate::{
     bold,
     icons::{self, Icon},
+    motion,
     theme::palette,
 };
 
@@ -159,10 +160,6 @@ pub fn surface(ctx: &egui::Context) -> Frame {
 }
 
 pub fn reveal(ui: &mut Ui, id: &str, state: impl std::hash::Hash) {
-    let duration = f64::from(ui.style().animation_time);
-    if duration <= 0.0 {
-        return;
-    }
     let id = ui.id().with(id);
     let key = egui::Id::new(state);
     let now = ui.input(|input| input.time);
@@ -171,21 +168,120 @@ pub fn reveal(ui: &mut Ui, id: &str, state: impl std::hash::Hash) {
         let started = match previous {
             Some((last, started)) if last == key => started,
             Some(_) => now,
-            None => now - duration,
+            None => now - motion::VIEW,
         };
         data.insert_temp(id, (key, started));
         started
     });
-    let elapsed = now - started;
-    if elapsed < duration {
-        let amount = egui::emath::easing::quadratic_out((elapsed / duration) as f32);
-        ui.multiply_opacity(0.84 + 0.16 * amount);
-        ui.ctx().request_repaint();
+    let progress = motion::progress(ui.ctx(), started, motion::VIEW);
+    if progress < 1.0 {
+        ui.multiply_opacity(0.55 + 0.45 * motion::ease_out(progress));
     }
 }
 
-pub fn dialog(ctx: &egui::Context, id: egui::Id) -> egui::Modal {
-    egui::Modal::new(id).frame(surface(ctx).inner_margin(18).shadow(palette(ctx).shadow))
+#[derive(Clone)]
+struct DialogMotion {
+    id: egui::Id,
+    shown_in: u64,
+    started: f64,
+    closed: Option<f64>,
+    shapes: Vec<egui::epaint::ClippedShape>,
+}
+
+const DIALOG_MOTION: &str = "active dialog paint";
+
+pub fn clear_dialog_motion(ctx: &egui::Context) {
+    ctx.data_mut(|data| data.remove::<Option<DialogMotion>>(egui::Id::new(DIALOG_MOTION)));
+}
+
+pub fn dialog<R>(
+    ctx: &egui::Context,
+    id: egui::Id,
+    content: impl FnOnce(&mut Ui) -> R,
+) -> egui::ModalResponse<R> {
+    let response = egui::Modal::new(id)
+        .frame(surface(ctx).inner_margin(18).shadow(palette(ctx).shadow))
+        .show(ctx, content);
+    if !motion::enabled(ctx) {
+        return response;
+    }
+
+    let key = egui::Id::new(DIALOG_MOTION);
+    let frame = ctx.cumulative_frame_nr();
+    let now = ctx.input(|input| input.time);
+    let previous = ctx.data_mut(|data| data.remove_temp::<Option<DialogMotion>>(key).flatten());
+    let started = previous
+        .filter(|state| state.id == id && state.closed.is_none())
+        .map_or(now, |state| state.started);
+    let remaining = 1.0 - motion::ease_out(motion::progress(ctx, started, motion::DIALOG_IN));
+    let transform = egui::emath::TSTransform::from_translation(egui::vec2(0.0, 8.0 * remaining));
+    let screen = ctx.content_rect();
+    let shapes = ctx.graphics_mut(|layers| {
+        let Some(paint) = layers.get_mut(response.response.layer_id) else {
+            return Vec::new();
+        };
+        if remaining > 0.0 {
+            for index in 0..paint.next_idx().0 {
+                paint.mutate_shape(egui::layers::ShapeIdx(index), |item| {
+                    if !matches!(&item.shape, egui::Shape::Rect(rect) if rect.rect == screen) {
+                        item.transform(transform);
+                    }
+                    fade_shape(&mut item.shape, 1.0 - remaining * 0.6);
+                });
+            }
+        }
+        paint.all_entries().cloned().collect()
+    });
+    ctx.data_mut(|data| {
+        data.insert_temp(
+            key,
+            Some(DialogMotion {
+                id,
+                shown_in: frame,
+                started,
+                closed: None,
+                shapes,
+            }),
+        )
+    });
+    response
+}
+
+pub fn finish_dialog_motion(ctx: &egui::Context) {
+    let key = egui::Id::new(DIALOG_MOTION);
+    let Some(mut state) =
+        ctx.data_mut(|data| data.remove_temp::<Option<DialogMotion>>(key).flatten())
+    else {
+        return;
+    };
+    if !motion::enabled(ctx) {
+        return;
+    }
+    if state.shown_in != ctx.cumulative_frame_nr() {
+        // The controls and modal layer are gone. Only the previous paint is carried forward.
+        let started = *state
+            .closed
+            .get_or_insert_with(|| ctx.input(|input| input.time));
+        let fraction = motion::progress(ctx, started, motion::DIALOG_OUT);
+        if fraction >= 1.0 {
+            return;
+        }
+        let mut painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, key));
+        painter.set_opacity(1.0 - fraction);
+        let screen = ctx.content_rect();
+        let transform = egui::emath::TSTransform::from_translation(egui::vec2(
+            0.0,
+            5.0 * motion::ease_out(fraction),
+        ));
+        for item in &state.shapes {
+            let mut item = item.clone();
+            if !matches!(&item.shape, egui::Shape::Rect(rect) if rect.rect == screen) {
+                item.transform(transform);
+            }
+            painter.with_clip_rect(item.clip_rect).add(item.shape);
+        }
+    }
+    ctx.data_mut(|data| data.insert_temp(key, Some(state)));
 }
 
 #[derive(Clone, Default)]
@@ -207,25 +303,28 @@ pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Ve
         .unwrap_or_default();
     let now = ctx.input(|input| input.time);
     if let Some(popup) = popup {
-        let elapsed = now - *motion.opened.get_or_insert(now);
+        let started = *motion.opened.get_or_insert(now);
         motion.closed = None;
-        let remaining =
-            1.0 - egui::emath::easing::quadratic_out((elapsed / 0.155).clamp(0.0, 1.0) as f32);
+        let remaining = 1.0 - motion::ease_out(motion::progress(ctx, started, motion::MENU_IN));
         ctx.graphics_mut(|layers| {
             if let Some(paint) = layers.get_mut(popup.layer_id) {
                 motion.shapes = paint.all_entries().cloned().collect();
                 if remaining > 0.0 {
                     paint.transform(egui::emath::TSTransform::from_translation(from * remaining));
+                    fade_shapes(paint, 1.0 - remaining * 0.65);
                 }
             }
         });
         if remaining > 0.0 {
             ctx.request_repaint();
         }
-    } else if !motion.shapes.is_empty() {
+    } else if !motion.shapes.is_empty()
+        && !egui::Popup::is_any_open(ctx)
+        && ctx.memory(|m| m.top_modal_layer().is_none())
+    {
         motion.opened = None;
-        let elapsed = now - *motion.closed.get_or_insert(now);
-        let progress = (elapsed / 0.11).clamp(0.0, 1.0) as f32;
+        let started = *motion.closed.get_or_insert(now);
+        let progress = motion::progress(ctx, started, motion::MENU_OUT);
         if progress >= 1.0 {
             return;
         }
@@ -241,6 +340,22 @@ pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Ve
         return;
     }
     ctx.data_mut(|data| data.insert_temp(id, motion));
+}
+
+fn fade_shapes(paint: &mut egui::layers::PaintList, opacity: f32) {
+    for index in 0..paint.next_idx().0 {
+        paint.mutate_shape(egui::layers::ShapeIdx(index), |shape| {
+            fade_shape(&mut shape.shape, opacity);
+        });
+    }
+}
+
+fn fade_shape(shape: &mut egui::Shape, opacity: f32) {
+    egui::epaint::shape_transform::adjust_colors(shape, move |color| {
+        if *color != egui::Color32::PLACEHOLDER {
+            *color = color.gamma_multiply(opacity);
+        }
+    });
 }
 
 pub fn action(label: &str) -> Button<'_> {
@@ -339,5 +454,45 @@ pub fn restore_modal_focus(ctx: &egui::Context, opener: &mut Option<egui::Id>) {
     {
         ctx.memory_mut(|memory| memory.request_focus(id));
         ctx.request_repaint();
+    }
+}
+
+#[cfg(test)]
+mod motion_tests {
+    use super::*;
+
+    #[test]
+    fn dialog_exit_is_paint_only_and_a_new_dialog_replaces_it() {
+        let ctx = egui::Context::default();
+        motion::set_enabled(&ctx, true);
+        let key = egui::Id::new(DIALOG_MOTION);
+        let inspect = || ctx.data(|data| data.get_temp::<Option<DialogMotion>>(key).flatten());
+        let run = |time, open: Option<&str>| {
+            let _ = ctx.run(
+                egui::RawInput {
+                    time: Some(time),
+                    ..Default::default()
+                },
+                |ctx| {
+                    if let Some(name) = open {
+                        dialog(ctx, egui::Id::new(name), |ui| {
+                            ui.label(name);
+                        });
+                    }
+                    finish_dialog_motion(ctx);
+                },
+            );
+        };
+        run(0.0, Some("first"));
+        assert_eq!(inspect().unwrap().id, egui::Id::new("first"));
+        run(0.02, None);
+        assert!(inspect().unwrap().closed.is_some());
+        run(0.03, Some("second"));
+        let next = inspect().unwrap();
+        assert_eq!(next.id, egui::Id::new("second"));
+        assert!(next.closed.is_none());
+        motion::set_enabled(&ctx, false);
+        run(0.04, None);
+        assert!(inspect().is_none());
     }
 }

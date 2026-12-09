@@ -3,7 +3,7 @@ use eframe::egui::{
 };
 
 use crate::icons::{self, Icon};
-use crate::{bold, theme::palette, ui_parts, workspaces::Workspaces};
+use crate::{bold, motion, theme::palette, ui_parts, workspaces::Workspaces};
 
 #[derive(Default)]
 pub struct Activity {
@@ -234,25 +234,40 @@ impl Activity {
                                 ui.separator();
                                 ui.add_space(4.0);
                             }
-                            let details = egui::CollapsingHeader::new(
-                                RichText::new(&event.summary).font(bold(14.0)),
-                            )
-                            .id_salt(&event.id)
-                            .show(ui, |ui| {
-                                ui.label(format!("Workspace · {}", event.workspace));
-                                ui.label(format!("Recorded · {}", event.when));
-                                ui.label(format!("Event type · {}", kind_label(&event.kind)));
-                            });
-                            ui_parts::focus_ring(ui, &details.header_response, 6);
-                            if details.body_response.is_none() {
+                            ui.push_id(&event.id, |ui| {
+                                if motion::enabled(ui.ctx()) {
+                                    ui.style_mut().animation_time = motion::ACTIVITY;
+                                }
+                                let details = egui::CollapsingHeader::new(
+                                    RichText::new(&event.summary).font(bold(14.0)),
+                                )
+                                .id_salt("event details")
+                                .show(ui, |ui| {
+                                    egui::Frame::new()
+                                        .fill(p.subtle)
+                                        .corner_radius(7)
+                                        .inner_margin(Margin::symmetric(12, 8))
+                                        .show(ui, |ui| {
+                                            ui.set_min_width(ui.available_width());
+                                            ui.label(
+                                                RichText::new("Event details").font(bold(13.0)),
+                                            );
+                                            ui_parts::supporting_text(
+                                                ui,
+                                                format!("Event type · {}", kind_label(&event.kind)),
+                                            );
+                                        });
+                                });
+                                ui_parts::focus_ring(ui, &details.header_response, 6);
                                 ui.horizontal(|ui| {
-                                    ui.add_space(14.0);
+                                    ui.add_space(17.0);
                                     ui_parts::supporting_text(
                                         ui,
-                                        format!("{}  ·  {}", event.workspace, event.when),
+                                        format!("{} · {}", event.workspace, event.when),
                                     );
                                 });
-                            }
+                                ui.add_space(4.0);
+                            });
                         }
                     });
                 }

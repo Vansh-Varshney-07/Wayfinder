@@ -86,6 +86,9 @@ def payload_for(provider, model, messages, key, instructions=None):
     else:
         headers["Authorization"] = f"Bearer {key}"
         body["max_completion_tokens" if provider == "openai" else "max_tokens"] = 2_048
+        if provider == "nvidia" and model == "nvidia/nemotron-3.5-lightning-30b-a3b":
+            # Reserve the bounded completion for the visible reply or meeting JSON.
+            body["chat_template_kwargs"] = {"enable_thinking": False}
     if instructions and provider != "anthropic":
         body["messages"] = [{"role": "system", "content": instructions}, *messages]
     return headers, body

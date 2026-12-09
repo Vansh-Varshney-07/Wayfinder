@@ -9,7 +9,7 @@ Use this guide for the native Windows Wayfinder checkpoint. [Product design](../
 | Color and type | Reuse the semantic roles in `theme.rs`, Inter regular and bold, and the monochrome Wayfinder SVG set. Tint the mark and icons from the active palette. Use the text role for primary content, muted for supporting context, accent for focus, and attention plus readable text for warnings. The selected state needs a visible marker or label alongside color. Apply those roles to every optional theme. |
 | Page hierarchy | Use one page heading. Present workspace or application scope where it changes the user's interpretation. Keep Settings and Profile distinct from workspace data. Group preference controls, status, optional help and actions into sections with clear links where an action exists. |
 | Shared parts | Use the shared heading, surface, choice, action and focus treatment across the native pages. Give the primary action a filled control and use readable warning copy at the point of a destructive choice. Mark selection with a visible indicator in addition to its fill. Use the same dialog surface for chat, creation and deletion. Keep Home's dashboard cards, conversation and ambience bound to Home. [Component inventory](COMPONENT-INVENTORY.md) |
-| Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 1360 logical points for Tools, 930 for Activity, 760 for settings and information panels, and 560 for the Profile form. Tool cards use one column below 640 logical points of content width, two from 640, and three from 1000. Keep focus and actions reachable when content scrolls at the 700×520 logical minimum. |
+| Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 1360 logical points for Tools, 930 for Activity, 760 for settings and information panels, and 560 for the Profile form. Tool cards use one column below 640 logical points of content width, two from 640, and three from 900. Keep focus and actions reachable when content scrolls at the 700×520 logical minimum. |
 | Navigation | The brand leads to Home. Put the sidebar toggle at the start of the toolbar and use the divider for direct and keyboard resizing. Preserve the last expanded width. Group Agents, Skills and Tools under Resources. Show the links inline in the expanded rail and in an anchored flyout in the compact rail. Keep Home search, theme controls, active workspace and Profile discoverable. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
 | Workspace scope | The toolbar exposes Workspaces and clearly displays the active workspace where it changes data. In peer workspaces, preserve explicit activation and per-workspace drafts. Keep display, validation and destructive targets traceable to one selected record. |
 | Forms and focus | Use a visible field label or a meaningful programmatic name for a compact input. Group action-specific help and status with the relevant form. Use 32-point actions and checkbox targets in the connection, model and search controls. Keep a visible checkmark, a distinct checked fill, and an outline with keyboard focus. Preserve the native checkbox role and activation. On dialog entry place focus at the appropriate input or Cancel, then restore focus on dismissal. Keep typed delete confirmation and database protections. |
@@ -89,10 +89,9 @@ mixed-DPI behavior still need interactive qualification.
 
 ### Model chat and credentials
 
-Model chat is accessible from the workspace's chat dialog. It shows the
-selected provider, model, and destination before sending. Remote models
-start disabled for each workspace session. A separate transcript mode
-labels meeting follow-ups as drafts. Each route keeps its own history.
+Home uses one composer with a plus button for local file staging, a provider picker, Model settings, and a Send or Stop action. Enter sends and Shift+Enter adds a line. Replies and settings appear above the same editor. Dashboard returns to the cards. Files staged here stay on the device. Search covers the selected conversation and staged file names.
+
+Separate Model, API key, and Output in Model settings. Offer the Nemotron 3.5 Lightning preset when NVIDIA is selected while keeping the model ID editable. Show the destination for remote requests. Remote models start disabled for each workspace session. Meeting transcript mode labels follow-ups as drafts. Each route keeps its own history.
 The key entry is masked and labelled. Saving, checking and removing a key
 shows only its status. Google Workspace setup appears separately in
 Connections. Apply focus, minimum-window and assistive-technology checks
@@ -113,6 +112,13 @@ checks grant send-only access and operate on the connection itself.
 
 - Tools, Skills, Agents and Automations rescan on page entry and list discovered resources with their registration status. Keep folder and manifest instructions in the README. Show empty or failed states where applicable. Keep the built-in assistant under Settings → App assistant.
 - Tool cards use **Details** to open requirements and included actions. Artifacts imports from the user's chosen location and keeps the imported record in the active workspace.
+
+### Native V2 handoff
+
+- Keep the native palettes, wordmark and source of application state. Home uses a named dashboard, a quieter welcome surface and fixed feeds. Tools puts its filters beside search when space permits and gives every group a separate action-count and Details footer. Activity keeps timeline item identity tied to the event, including during details expansion. Model chat shows the destination and keeps credentials in a separate disclosure.
+- Use [the native motion timings](../../apps/wayfinder/desktop/src/motion.rs) for route, rail, menu, dialog and event details movement. Scope Home input state by workspace and animate semantic changes without replaying effects on record refresh. Close dialogs through the native modal lifecycle and paint their exit separately. Honor Windows animation preference at launch and recheck it during the session. Keep light-to-dark swaps atomic so focus and text contrast are retained. Blend compatible background surfaces for same-mode selections.
+- Importing or previewing a file stays in Artifacts. Dismiss the preview with Escape or Close and restore focus to the opening file tile. Use the existing workspace picker when the Library has no selected workspace.
+- Track implementation dependencies and unresolved qualification in the [native V2 task list](NATIVE-V2-IMPLEMENTATION.md). [Observed verification](DESKTOP-UI-AUDIT.md#native-v2-verification)
 
 ## December 8 desktop redesign preview
 
@@ -156,4 +162,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 9b90ff04c7394f5af7c98b4ca77f38787a12a340d810a0b907322c2eb37c1cbd -->
+<!-- wayfinder-desktop-ui-source: ba5157eeecefe347d0e0dc318411d3bf602843f7cdb7dc3b23b33fa5e741a555 -->

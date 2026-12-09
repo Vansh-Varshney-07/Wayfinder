@@ -42,8 +42,6 @@ pub enum Icon {
     Trash = 33,
     Grid = 34,
     Chat = 35,
-    Attach = 36,
-    Close = 37,
 }
 
 impl Icon {

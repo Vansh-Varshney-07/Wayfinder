@@ -2,7 +2,7 @@
 
 Wayfinder is a local-first Windows desktop assistant. The Rust desktop shell opens in Royal Amethyst on first launch. Choose from 32 palettes in Settings → General → Appearance. The sun and moon controls recall the last choice for each mode. The typography uses [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt).
 
-Home has eight fixed-size, scrollable cards that expand in place, local session search with `Ctrl+K`, and a chat overlay that retains drafts and attachments while the app is open. Open **Chat → Model chat** inside a workspace to test a selected model provider or run a meeting-transcript review. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
+Home has eight fixed-size, scrollable cards and a workspace composer. Choose a provider in the composer, set the model under **Model settings**, and send a message to see the reply on Home. Drafts and staged files stay with their workspace during the app session. Use `Ctrl+K` to search the current conversation and local file names. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
 
 ## Run the desktop app
 
