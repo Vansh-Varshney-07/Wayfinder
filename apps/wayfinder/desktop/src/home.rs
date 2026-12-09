@@ -169,9 +169,19 @@ pub struct Home {
     draft: String,
     attachments: Vec<PathBuf>,
     messages: Vec<Message>,
+    provider_chat_open: bool,
+    provider_chat: crate::provider_chat::ProviderChat,
 }
 
 impl Home {
+    pub fn set_workspace(&mut self, id: &str) {
+        self.provider_chat.set_workspace(id);
+    }
+
+    pub fn show_google_setup(&mut self, ui: &mut Ui) {
+        self.provider_chat.show_google_setup(ui);
+    }
+
     pub fn show(
         &mut self,
         ui: &mut Ui,
@@ -934,23 +944,50 @@ impl Home {
             ui_parts::dialog(ctx, egui::Id::new(("home chat", workspace))).show(ctx, |ui| {
                 ui.set_width(width);
                 ui.horizontal(|ui| {
-                    ui.heading(RichText::new("Local chat").font(bold(22.0)));
+                    let title = if self.provider_chat_open {
+                        "Model chat"
+                    } else {
+                        "Local chat"
+                    };
+                    ui.heading(RichText::new(title).font(bold(22.0)));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let close = ui.add(ui_parts::icon_action(ui, "Close", Icon::Close, false));
                         ui_parts::focus_ring(ui, &close, 8);
                         if close.clicked() {
                             self.chat_open = false;
                         }
+                        if self.provider_chat.available() {
+                            let toggle = ui.button(if self.provider_chat_open {
+                                "Local conversation"
+                            } else {
+                                "Model chat"
+                            });
+                            ui_parts::focus_ring(ui, &toggle, 7);
+                            if toggle.clicked() {
+                                self.provider_chat_open = !self.provider_chat_open;
+                                self.provider_chat.clear_key_entry();
+                            }
+                        }
                     });
                 });
                 ui.label(
-                    RichText::new(match workspace {
-                        Some(name) => format!("Workspace: {name} · Local conversation"),
-                        None => "No workspace selected · Local conversation".into(),
+                    RichText::new(match (workspace, self.provider_chat_open) {
+                        (Some(name), true) => format!("Workspace: {name}"),
+                        (Some(name), false) => format!("Workspace: {name} · Local conversation"),
+                        (None, _) => "No workspace selected · Local conversation".into(),
                     })
                     .size(12.0)
                     .color(theme.muted),
                 );
+                if self.provider_chat_open {
+                    ScrollArea::vertical()
+                        .id_salt("model chat controls")
+                        .max_height((screen.height() - 126.0).max(210.0))
+                        .show(ui, |ui| {
+                            self.provider_chat.show(ui, (height - 130.0).max(90.0))
+                        });
+                    return;
+                }
                 ui_parts::supporting_text(ui, "Messages and attachments stay in this session.");
                 ui.add_space(4.0);
                 ui.separator();
@@ -1045,6 +1082,7 @@ impl Home {
             });
         if !self.chat_open || response.should_close() {
             self.chat_open = false;
+            self.provider_chat.clear_key_entry();
             if ctx.style().animation_time > 0.0 {
                 self.chat_exit = Some(ChatExit {
                     started: ctx.input(|input| input.time),

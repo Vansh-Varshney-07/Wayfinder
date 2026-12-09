@@ -72,6 +72,37 @@ The founder approved the preview as the presentation for the native checkpoint a
 
 The Windows egui fixture rendered nine states at 125% scale, including both sidebar widths, Settings, View history, local chat and the 700×520 minimum layout. The fixture used an isolated SQLite profile with a sample workspace and saved tasks. All 14 Rust tests passed, including the pointer resize and keyboard width steps, compact Resources dismissal, workspace create/select/delete, scrolling and opening card items, and draft continuity through chat, View history and Activity. Clippy and the locked Windows build passed. Native screen-reader, Windows contrast theme and mixed-DPI qualification remain separate.
 
+### Meeting text in Artifacts
+
+The native Artifacts Library displays plain-text meeting outputs only in
+the active workspace. Import reuses the Windows file picker and creates a
+managed copy. Select a tile to open a plain-text preview. Escape and Close
+preview dismiss it, and the view requests focus on the originating tile.
+The preview caps displayed text at 64 KiB and labels truncation. Show a
+reason when a file cannot be imported or opened.
+
+The Windows Rust tests cover reopening the artifact store, denying a
+cross-workspace read, rejecting invalid text, removing an unpublished
+copy on restart, and exercising Escape at 700×520 in an egui frame.
+Native picker focus, screen-reader announcements, Windows contrast and
+mixed-DPI behavior still need interactive qualification.
+
+### Model chat and credentials
+
+Model chat is accessible from the workspace's chat dialog. It shows the
+selected provider, model, and destination before sending. Remote models
+start disabled for each workspace session. A separate transcript mode
+labels meeting follow-ups as drafts. Each route keeps its own history.
+The key entry is masked and labelled. Saving, checking and removing a key
+shows only its status. Google Workspace setup appears separately in
+Connections. Apply focus, minimum-window and assistive-technology checks
+to the provider selection, the key editor and the pending request controls.
+
+Gmail setup in Connections names the account and scopes the connection to
+the active workspace. It opens Google consent in the system browser and
+provides check, waiting, cancellation and error states. Consent and health
+checks grant send-only access and operate on the connection itself.
+
 ## December 8 desktop redesign preview
 
 This section preserves the original review proposal. The capture set covers 46 native views in both themes, for 92 screenshots from the Windows egui checkpoint at **5df8681**. The fixture uses synthetic workspace data. The separate offline HTML preview uses demo data. The native integration and the approved palette and card choices are recorded above.
@@ -114,4 +145,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 9104174ffb9f525327ee9571b69888cb8f7a859908f6162b23e91b6c34c8a537 -->
+<!-- wayfinder-desktop-ui-source: 8f4a226307d18ea94ec307ece387f768a9f104f4e6e50eef40d0631e14edfb43 -->

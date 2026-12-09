@@ -1,10 +1,14 @@
-use std::time::{Duration, Instant};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use eframe::egui::{self, Align, Button, Context, Id, Layout, Response, TextEdit, Ui, vec2};
 
 use crate::{
     home::{DashboardItem, DashboardSnapshot, Home},
     icons::{self, Icon},
+    meeting_artifacts::{Artifact, Preview},
     theme::palette,
     ui_parts,
     workspace_store::{ActivityEvent, Request, Snapshot, StoreClient},
@@ -27,6 +31,8 @@ pub struct Workspaces {
     error: Option<String>,
     pub global_activity: Vec<ActivityEvent>,
     pub workspace_activity: Vec<ActivityEvent>,
+    pub artifacts: Vec<Artifact>,
+    pub artifact_preview: Option<Preview>,
     entries: Vec<Workspace>,
     active: Option<usize>,
     creating: bool,
@@ -48,6 +54,8 @@ impl Workspaces {
             error: None,
             global_activity: vec![],
             workspace_activity: vec![],
+            artifacts: vec![],
+            artifact_preview: None,
             entries: vec![],
             active: None,
             creating: false,
@@ -139,19 +147,31 @@ impl Workspaces {
     }
 
     fn update(&mut self, snapshot: Snapshot) {
+        let old_scope = self.active.map(|index| self.entries[index].id.clone());
         let mut old: std::collections::HashMap<_, _> = self
             .entries
             .drain(..)
             .map(|row| (row.id, row.home))
             .collect();
         self.active = snapshot.workspaces.iter().position(|row| row.selected);
+        let new_scope = self
+            .active
+            .map(|index| snapshot.workspaces[index].id.as_str());
+        if old_scope.as_deref() != new_scope {
+            self.artifact_preview = None;
+        }
+        self.artifacts = snapshot.artifacts;
+        if snapshot.artifact_preview.is_some() {
+            self.artifact_preview = snapshot.artifact_preview;
+        }
         self.global_activity = snapshot.global_activity;
         self.workspace_activity = snapshot.workspace_activity;
         self.entries = snapshot
             .workspaces
             .into_iter()
             .map(|row| {
-                let home = old.remove(&row.id).unwrap_or_default();
+                let mut home = old.remove(&row.id).unwrap_or_default();
+                home.set_workspace(&row.id);
                 let dashboard = DashboardSnapshot {
                     workspaces: vec![DashboardItem {
                         title: row.name.clone(),
@@ -202,6 +222,32 @@ impl Workspaces {
 
     pub fn active_name(&self) -> Option<&str> {
         self.active.map(|index| self.entries[index].name.as_str())
+    }
+
+    pub fn artifact_actions_available(&self) -> bool {
+        self.ready && self.active.is_some() && !self.pending
+    }
+
+    pub fn artifact_error(&self) -> Option<&str> {
+        self.error.as_deref()
+    }
+
+    pub fn import_artifact(&mut self, source: PathBuf) {
+        if let Some(index) = self.active {
+            self.send(Request::ImportMeetingArtifact {
+                workspace: self.entries[index].id.clone(),
+                source,
+            });
+        }
+    }
+
+    pub fn preview_artifact(&mut self, id: String) {
+        if let Some(index) = self.active {
+            self.send(Request::PreviewMeetingArtifact {
+                workspace: self.entries[index].id.clone(),
+                id,
+            });
+        }
     }
 
     pub fn active_home(&mut self) -> Option<(&str, &mut Home, &DashboardSnapshot)> {

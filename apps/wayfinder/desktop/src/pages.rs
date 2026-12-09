@@ -11,9 +11,146 @@ type Section = (
 const ACTIVITY: Option<(&str, &str)> = Some(("View activity", "Activity"));
 const TOOLS: Option<(&str, &str)> = Some(("View tool groups", "Tools"));
 
+pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
+    ui_parts::page_intro(
+        ui,
+        "Artifacts",
+        "Files and documents saved in this workspace.",
+        Some(workspaces.active_name().unwrap_or("No workspace selected")),
+    );
+    let selection = egui::Id::new(("Wayfinder sections", "Artifacts"));
+    let mut section = ui.data(|data| data.get_temp::<usize>(selection).unwrap_or_default());
+    ui.horizontal_wrapped(|ui| {
+        for (index, label) in ["Library", "Collections", "Trash"].into_iter().enumerate() {
+            ui_parts::tab(ui, &mut section, index, label);
+        }
+    });
+    ui.data_mut(|data| data.insert_temp(selection, section));
+    ui.separator();
+    ui.add_space(ui_parts::SECTION_GAP - 5.0);
+    if section != 0 {
+        let (title, message) = if section == 1 {
+            (
+                "Collections are pending",
+                "Creating and browsing artifact collections is unavailable in this build.",
+            )
+        } else {
+            (
+                "Artifact recovery is pending",
+                "Restoring deleted artifacts is unavailable in this build.",
+            )
+        };
+        ui_parts::empty_panel(ui, Icon::page("Artifacts"), title, message, |_| {});
+        return;
+    }
+    let enabled = workspaces.artifact_actions_available();
+    let import = ui.add_enabled(
+        enabled && frame.is_some(),
+        ui_parts::icon_action(ui, "Import meeting text", Icon::page("Artifacts"), true),
+    );
+    ui_parts::focus_ring(ui, &import, 7);
+    if import.clicked()
+        && let Some(source) = frame.and_then(crate::native::choose_meeting_text)
+    {
+        workspaces.import_artifact(source);
+        import.request_focus();
+    }
+    if let Some(error) = workspaces.artifact_error() {
+        ui_parts::supporting_text(ui, error);
+    }
+    ui.add_space(10.0);
+    if workspaces.artifacts.is_empty() {
+        let message = if workspaces.active_name().is_some() {
+            "Import a UTF-8 transcript or meeting notes file to see it here."
+        } else {
+            "Select a workspace to see or import its meeting artifacts."
+        };
+        ui_parts::empty_panel(
+            ui,
+            Icon::page("Artifacts"),
+            "No meeting artifacts",
+            message,
+            |_| {},
+        );
+    }
+    let mut selected = None;
+    ScrollArea::vertical()
+        .id_salt("meeting library")
+        .show(ui, |ui| {
+            let width = ((ui.available_width() - 12.0) / 2.0).clamp(110.0, 300.0);
+            ui.horizontal_wrapped(|ui| {
+                for artifact in &workspaces.artifacts {
+                    ui.push_id(&artifact.id, |ui| {
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(width, 74.0),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui_parts::panel(ui, |ui| {
+                                    let preview = ui.add_enabled(
+                                        enabled,
+                                        ui_parts::icon_action(
+                                            ui,
+                                            &artifact.name,
+                                            Icon::page("Artifacts"),
+                                            false,
+                                        ),
+                                    );
+                                    ui_parts::focus_ring(ui, &preview, 7);
+                                    if preview.clicked() {
+                                        selected = Some((artifact.id.clone(), preview.id));
+                                    }
+                                    ui_parts::supporting_text(ui, "Text document");
+                                });
+                            },
+                        );
+                    });
+                }
+            });
+        });
+    let return_focus = ui.id().with("meeting artifact preview anchor");
+    if let Some((id, anchor)) = selected {
+        ui.data_mut(|data| data.insert_temp(return_focus, anchor));
+        workspaces.preview_artifact(id);
+    }
+    if let Some(preview) = &workspaces.artifact_preview {
+        let id = ui.id().with(("meeting text preview", &preview.artifact.id));
+        let dialog = ui_parts::dialog(ui.ctx(), id).show(ui.ctx(), |ui| {
+            ui.set_width((ui.ctx().content_rect().width() - 92.0).clamp(240.0, 600.0));
+            ui_parts::section_heading(ui, &preview.artifact.name);
+            if preview.shortened {
+                ui_parts::supporting_text(ui, "Showing the first 64 KB of this text file.");
+            }
+            ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
+                ui.add(
+                    egui::Label::new(preview.text.as_str())
+                        .selectable(true)
+                        .wrap(),
+                );
+            });
+            let close = ui.button("Close preview");
+            ui_parts::focus_ring(ui, &close, 6);
+            let initialized = id.with("initial focus");
+            if !ui.data(|data| data.get_temp::<bool>(initialized).unwrap_or(false)) {
+                close.request_focus();
+                ui.data_mut(|data| data.insert_temp(initialized, true));
+            }
+            close.clicked()
+        });
+        if dialog.inner || dialog.should_close() {
+            workspaces.artifact_preview = None;
+            let anchor = ui.data_mut(|data| {
+                data.remove::<bool>(id.with("initial focus"));
+                data.get_temp::<egui::Id>(return_focus)
+            });
+            if let Some(anchor) = anchor {
+                ui.memory_mut(|memory| memory.request_focus(anchor));
+            }
+        }
+    }
+}
+
 pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
     let introduction = match page {
-        "Artifacts" => "Files and documents created by Wayfinder.",
         "Automations" => "Recurring workflows and their runs.",
         "Agents" => "Agents available to the workspace.",
         "Skills" => "Reusable instructions for agents.",
@@ -34,26 +171,6 @@ pub fn show(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<
 
 pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Option<&'static str> {
     let sections: &[Section] = match page {
-        "Artifacts" => &[
-            (
-                "Library",
-                "Artifact previews are pending",
-                "File browsing and artifact management are unavailable in this build.",
-                None,
-            ),
-            (
-                "Collections",
-                "Collections are pending",
-                "Creating and browsing artifact collections is unavailable in this build.",
-                None,
-            ),
-            (
-                "Trash",
-                "Artifact recovery is pending",
-                "Restoring deleted artifacts is unavailable in this build.",
-                None,
-            ),
-        ],
         "Automations" => &[
             (
                 "Library",
@@ -89,8 +206,8 @@ pub fn sections(ui: &mut Ui, page: &'static str, workspaces: &Workspaces) -> Opt
         "Connections" => &[
             (
                 "Accounts",
-                "No accounts connected",
-                "Adding an account is unavailable in this build.",
+                "Account setup",
+                "Use Gmail setup for the active workspace.",
                 TOOLS,
             ),
             (

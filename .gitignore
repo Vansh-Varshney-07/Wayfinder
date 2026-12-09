@@ -2,3 +2,5 @@
 /.wayfinder-toolchain/
 /Wayfinder.lnk
 /testing/build/
+/Googleagent/oauth-client.json
+/apps/wayfinder/Googleagent/oauth-client.json

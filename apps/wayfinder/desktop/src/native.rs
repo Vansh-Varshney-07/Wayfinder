@@ -67,6 +67,16 @@ pub fn local_time() -> (&'static str, String) {
 
 #[cfg(windows)]
 pub fn choose_attachment(frame: &eframe::Frame) -> Option<PathBuf> {
+    choose_file(frame, "All files\0*.*\0\0")
+}
+
+#[cfg(windows)]
+pub fn choose_meeting_text(frame: &eframe::Frame) -> Option<PathBuf> {
+    choose_file(frame, "Text files\0*.txt\0\0")
+}
+
+#[cfg(windows)]
+fn choose_file(frame: &eframe::Frame, selection_filter: &str) -> Option<PathBuf> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
     use windows_sys::Win32::UI::Controls::Dialogs::{
@@ -76,7 +86,7 @@ pub fn choose_attachment(frame: &eframe::Frame) -> Option<PathBuf> {
         return None;
     };
     let mut name = vec![0_u16; 32_768];
-    let filter: Vec<_> = "All files\0*.*\0\0".encode_utf16().collect();
+    let filter: Vec<_> = selection_filter.encode_utf16().collect();
     let mut options = OPENFILENAMEW {
         lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
         hwndOwner: owner.hwnd.get() as _,
@@ -96,5 +106,10 @@ pub fn choose_attachment(frame: &eframe::Frame) -> Option<PathBuf> {
 
 #[cfg(not(windows))]
 pub fn choose_attachment(_frame: &eframe::Frame) -> Option<PathBuf> {
+    None
+}
+
+#[cfg(not(windows))]
+pub fn choose_meeting_text(_frame: &eframe::Frame) -> Option<PathBuf> {
     None
 }

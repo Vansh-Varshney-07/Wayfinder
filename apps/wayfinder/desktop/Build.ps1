@@ -7,6 +7,10 @@ $manifest = Join-Path $PSScriptRoot 'Cargo.toml'
 $output = Join-Path $PSScriptRoot 'target'
 $cargoArgs = @('build', '--locked', '--manifest-path', $manifest, '--target-dir', $output)
 $cargo = 'cargo'
+$python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($python) {
+    $env:WAYFINDER_PROVIDER_PYTHON = $python.Source
+}
 
 if ($ToolchainBin) {
     $bin = (Resolve-Path -LiteralPath $ToolchainBin).Path

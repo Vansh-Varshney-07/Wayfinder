@@ -8,6 +8,8 @@ use std::{
 use eframe::egui::Context;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
+use crate::meeting_artifacts::{self, Artifact, ArtifactError, Preview};
+
 type StoreResult<T> = Result<T, Box<dyn std::error::Error>>;
 const ACTIVITY_LIMIT: i64 = 250;
 
@@ -37,6 +39,8 @@ pub struct Snapshot {
     pub global_activity: Vec<ActivityEvent>,
     pub workspace_activity: Vec<ActivityEvent>,
     pub tasks: Vec<TaskRow>,
+    pub artifacts: Vec<Artifact>,
+    pub artifact_preview: Option<Preview>,
 }
 
 pub enum Request {
@@ -44,6 +48,8 @@ pub enum Request {
     Create(String),
     Select(String),
     Delete { id: String, confirmation: String },
+    ImportMeetingArtifact { workspace: String, source: PathBuf },
+    PreviewMeetingArtifact { workspace: String, id: String },
 }
 
 #[derive(Debug)]
@@ -138,6 +144,7 @@ impl StoreClient {
         let store = Store {
             db: Connection::open_in_memory().unwrap(),
             _owner: None,
+            artifact_root: None,
         };
         store.initialize().unwrap();
         Self {
@@ -152,6 +159,7 @@ impl StoreClient {
 struct Store {
     db: Connection,
     _owner: Option<File>,
+    artifact_root: Option<PathBuf>,
 }
 
 impl Store {
@@ -167,8 +175,12 @@ impl Store {
         let store = Self {
             db: Connection::open(root.join("workspaces.sqlite3"))?,
             _owner: Some(owner),
+            artifact_root: Some(root.to_owned()),
         };
         store.initialize()?;
+        if meeting_artifacts::discard_unpublished(&store.db, root).is_err() {
+            eprintln!("Wayfinder could not finish cleaning up unpublished meeting artifacts.");
+        }
         Ok(store)
     }
 
@@ -178,7 +190,7 @@ impl Store {
         let version: i64 = self
             .db
             .pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if version > 1 {
+        if version > 2 {
             return Err("Workspace schema is newer than this build".into());
         }
         let integrity: String = self
@@ -200,6 +212,10 @@ impl Store {
             self.db
                 .execute_batch(include_str!("../db/migrations/0001_home_workspaces.sql"))?;
         }
+        if version < 2 {
+            self.db
+                .execute_batch(include_str!("../db/migrations/0002_meeting_artifacts.sql"))?;
+        }
         Ok(())
     }
 
@@ -211,6 +227,7 @@ impl Store {
         if matches!(request, Request::Refresh) {
             return self.snapshot();
         }
+        let root = self.artifact_root.as_deref();
         let tx = self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -240,6 +257,27 @@ impl Store {
                 delete_workspace(&tx, &id, &confirmation)?;
                 let snapshot = read_snapshot(&tx)?;
                 tx.commit()?;
+                return Ok(snapshot);
+            }
+            Request::ImportMeetingArtifact { workspace, source } => {
+                let root = root.ok_or(ArtifactError("Artifact storage is unavailable."))?;
+                meeting_artifacts::publish(&tx, root, &workspace, &source, now)?;
+                record(
+                    &tx,
+                    &workspace,
+                    "artifact_imported",
+                    "Imported a meeting text artifact",
+                    now,
+                )?;
+                let snapshot = read_snapshot(&tx)?;
+                tx.commit()?;
+                return Ok(snapshot);
+            }
+            Request::PreviewMeetingArtifact { workspace, id } => {
+                let root = root.ok_or(ArtifactError("Artifact storage is unavailable."))?;
+                let preview = meeting_artifacts::preview(&tx, root, &workspace, id)?;
+                let mut snapshot = read_snapshot(&tx)?;
+                snapshot.artifact_preview = Some(preview);
                 return Ok(snapshot);
             }
         };
@@ -277,13 +315,14 @@ fn delete_workspace(db: &Connection, id: &str, confirmation: &str) -> StoreResul
     }
     let has_content: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id = ?1)
-             OR EXISTS(SELECT 1 FROM conversation WHERE workspace_id = ?1)",
+             OR EXISTS(SELECT 1 FROM conversation WHERE workspace_id = ?1)
+             OR EXISTS(SELECT 1 FROM meeting_artifact WHERE workspace_id = ?1)",
         [id],
         |row| row.get(0),
     )?;
     if has_content {
         return Err(DeletionError(
-            "This workspace contains tasks or conversations and cannot be deleted in this build.",
+            "This workspace contains tasks, conversations, or artifacts and cannot be deleted in this build.",
         )
         .into());
     }
@@ -337,7 +376,9 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
     let selected = workspaces.iter().find(|row| row.selected);
     let mut tasks = Vec::new();
     let mut workspace_activity = Vec::new();
+    let mut artifacts = Vec::new();
     if let Some(workspace) = selected {
+        artifacts = meeting_artifacts::list(db, &workspace.id)?;
         workspace_activity = events(db, Some(&workspace.id))?;
         let mut query = db.prepare(include_str!("../db/queries/home_tasks.sql"))?;
         for state in ["running", "needs_attention", "completed"] {
@@ -356,6 +397,8 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
         global_activity,
         workspace_activity,
         tasks,
+        artifacts,
+        artifact_preview: None,
     })
 }
 
@@ -381,6 +424,9 @@ fn events(db: &Connection, workspace: Option<&str>) -> rusqlite::Result<Vec<Acti
 }
 
 fn report(error: Box<dyn std::error::Error>) -> String {
+    if let Some(error) = error.downcast_ref::<ArtifactError>() {
+        return error.to_string();
+    }
     if let Some(error) = error.downcast_ref::<DeletionError>() {
         return error.to_string();
     }
@@ -396,6 +442,108 @@ fn report(error: Box<dyn std::error::Error>) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn meeting_text_survives_reopen_and_preview_is_scoped() {
+        let root = std::env::temp_dir().join(format!(
+            "wayfinder-artifact-test-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir(&root).unwrap();
+        let mut store = Store::open(&root).unwrap();
+        let first = store
+            .apply(Request::Create("First".into()))
+            .unwrap()
+            .workspaces
+            .remove(0)
+            .id;
+        let notes = root.join("meeting-notes.txt");
+        fs::write(&notes, "Review the supplier report.").unwrap();
+        let published = store
+            .apply(Request::ImportMeetingArtifact {
+                workspace: first.clone(),
+                source: notes.clone(),
+            })
+            .unwrap();
+        let id = published.artifacts[0].id.clone();
+        assert_eq!(published.artifacts[0].name, "meeting-notes.txt");
+        assert!(
+            published
+                .workspace_activity
+                .iter()
+                .any(|entry| entry.kind == "artifact_imported")
+        );
+        assert!(
+            store
+                .apply(Request::Delete {
+                    id: first.clone(),
+                    confirmation: "First".into()
+                })
+                .is_err()
+        );
+        let second = store.apply(Request::Create("Second".into())).unwrap();
+        assert!(second.artifacts.is_empty());
+        let second_id = second
+            .workspaces
+            .iter()
+            .find(|workspace| workspace.selected)
+            .unwrap()
+            .id
+            .clone();
+        assert!(
+            store
+                .apply(Request::ImportMeetingArtifact {
+                    workspace: first.clone(),
+                    source: notes.clone()
+                })
+                .is_err()
+        );
+        assert!(
+            store
+                .apply(Request::PreviewMeetingArtifact {
+                    workspace: second_id,
+                    id: id.clone()
+                })
+                .is_err()
+        );
+        store.apply(Request::Select(first.clone())).unwrap();
+        let binary = root.join("invalid.txt");
+        fs::write(&binary, [0, 255]).unwrap();
+        assert!(
+            store
+                .apply(Request::ImportMeetingArtifact {
+                    workspace: first.clone(),
+                    source: binary
+                })
+                .is_err()
+        );
+        assert_eq!(store.snapshot().unwrap().artifacts.len(), 1);
+        fs::remove_file(notes).unwrap();
+        let orphan = root
+            .join("meeting-artifacts")
+            .join("ffffffffffffffffffffffffffffffff.txt");
+        fs::write(&orphan, "unpublished").unwrap();
+        drop(store);
+
+        let mut reopened = Store::open(&root).unwrap();
+        assert!(!orphan.exists());
+        let state = reopened
+            .apply(Request::PreviewMeetingArtifact {
+                workspace: first,
+                id,
+            })
+            .unwrap();
+        assert_eq!(
+            state.artifact_preview.unwrap().text,
+            "Review the supplier report."
+        );
+        drop(reopened);
+        fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn refreshing_reads_new_task_status_in_the_selected_workspace() {

@@ -4,8 +4,10 @@ mod activity;
 mod brand;
 mod home;
 mod icons;
+mod meeting_artifacts;
 mod native;
 mod pages;
+mod provider_chat;
 mod theme;
 mod ui_parts;
 mod workspace_store;
@@ -821,7 +823,17 @@ impl Shell {
         ui.add_space(ui_parts::SECTION_GAP - 5.0);
         ui_parts::reveal(ui, "settings section", self.connections_settings);
         if self.connections_settings {
-            if let Some(destination) = pages::sections(ui, "Connections", &self.workspaces) {
+            let destination = egui::ScrollArea::vertical()
+                .id_salt("connections setup")
+                .show(ui, |ui| {
+                    if let Some((_, home, _)) = self.workspaces.active_home() {
+                        home.show_google_setup(ui);
+                        ui.add_space(ui_parts::SECTION_GAP);
+                    }
+                    pages::sections(ui, "Connections", &self.workspaces)
+                })
+                .inner;
+            if let Some(destination) = destination {
                 self.current = destination;
             }
             return;
@@ -1029,6 +1041,9 @@ impl Shell {
                             self.connections_settings = true;
                             self.current = "Settings";
                             self.settings(ui);
+                        }
+                        "Artifacts" => {
+                            pages::artifacts(ui, window, &mut self.workspaces);
                         }
                         page => {
                             if let Some(destination) = pages::show(ui, page, &self.workspaces) {
@@ -1256,6 +1271,48 @@ mod tests {
         }
     }
 
+    #[test]
+    fn artifact_preview_shows_plain_text_and_escape_closes_it_at_minimum_size() {
+        let ctx = egui::Context::default();
+        let mut shell = test_shell(&ctx);
+        shell.current = "Artifacts";
+        let frame = |shell: &mut Shell, events| {
+            ctx.run(
+                egui::RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(700.0, 520.0))),
+                    events,
+                    ..Default::default()
+                },
+                |ctx| shell.render(ctx, None),
+            )
+        };
+        let empty = frame(&mut shell, vec![]);
+        assert!(contains_label(&empty, "No meeting artifacts"));
+        shell.workspaces.artifact_preview = Some(meeting_artifacts::Preview {
+            artifact: meeting_artifacts::Artifact {
+                id: "sample".into(),
+                name: "meeting-notes.txt".into(),
+            },
+            text: "<b>Supplier review</b>".into(),
+            shortened: false,
+        });
+        let _ = frame(&mut shell, vec![]);
+        let preview = frame(&mut shell, vec![]);
+        assert!(contains_label(&preview, "<b>Supplier review</b>"));
+        assert!(contains_label(&preview, "Close preview"));
+        let _ = frame(
+            &mut shell,
+            vec![egui::Event::Key {
+                key: egui::Key::Escape,
+                physical_key: None,
+                pressed: true,
+                repeat: false,
+                modifiers: egui::Modifiers::NONE,
+            }],
+        );
+        assert!(shell.workspaces.artifact_preview.is_none());
+    }
+
     #[cfg(windows)]
     #[test]
     fn f11_toggles_fullscreen_once_per_press() {
@@ -1467,6 +1524,13 @@ mod tests {
         let chat = click(&mut shell, label_center(&dashboard, "Chat"));
         assert!(contains_label(&chat, "Local chat"));
         assert!(contains_label(&chat, "Keep this local draft"));
+        let model_chat = click(&mut shell, label_center(&chat, "Model chat"));
+        assert!(contains_label(&model_chat, "Ollama"));
+        assert!(contains_label(&model_chat, "Meeting transcript"));
+        assert!(contains_label(&model_chat, "Send locally"));
+        let local_chat = click(&mut shell, label_center(&model_chat, "Local conversation"));
+        assert!(contains_label(&local_chat, "Keep this local draft"));
+        let chat = frame(&mut shell, vec![]);
         let dashboard = click(&mut shell, label_center(&chat, "Close"));
         assert!(!contains_label(&dashboard, "Local chat"));
         assert!(contains_label(&dashboard, "Keep this local draft"));
@@ -1543,10 +1607,8 @@ mod tests {
         let settings = click(&mut shell, label_center(&profile, "Settings"));
         assert_eq!(shell.current, "Settings");
         let connections = click(&mut shell, label_center(&settings, "Connections"));
-        assert!(contains_label(
-            &connections,
-            "Adding an account is unavailable in this build."
-        ));
+        assert!(contains_label(&connections, "Connect Gmail"));
+        assert!(contains_label(&connections, "Check connection"));
         click(&mut shell, label_center(&connections, "Wayfinder"));
         assert_eq!(shell.current, "Home");
 

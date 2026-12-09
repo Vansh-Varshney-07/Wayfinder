@@ -1,0 +1,31 @@
+{
+  "job": {
+    "version": 1,
+    "run_id": "example-meeting",
+    "workspace_id": "example-workspace",
+    "title": "Supplier review",
+    "output_language": "English",
+    "requested_follow_ups": ["email", "calendar", "research", "document"],
+    "segments": [
+      {"id": "s1", "start_ms": 0, "speaker": "Riya", "text": "Let's send the proposal on Friday."},
+      {"id": "s2", "start_ms": 4200, "speaker": "Riya", "text": "Correction: hold the proposal. I'll compare three suppliers on price and lead time first."},
+      {"id": "s3", "start_ms": 11200, "speaker": "Dev", "text": "Agreed. Let's meet again next week, date to be confirmed. Draft a recap and a short comparison brief."}
+    ]
+  },
+  "model_result": {
+    "summary": "The proposal is on hold until Riya compares three suppliers. The next meeting date is open.",
+    "decisions": [
+      {"text": "Hold the proposal until the supplier comparison is ready.", "evidence": ["s2", "s3"]}
+    ],
+    "tasks": [
+      {"text": "Compare three suppliers on price and lead time.", "owner": "Riya", "due_date": null, "clarification": null, "evidence": ["s2"]},
+      {"text": "Confirm the next meeting date.", "owner": null, "due_date": null, "clarification": "The team suggested next week without setting a date, time, or owner.", "evidence": ["s3"]}
+    ],
+    "follow_ups": [
+      {"kind": "email", "title": "Supplier review recap", "body": "The proposal is on hold. Riya will compare three suppliers on price and lead time. Please confirm your availability for next week.", "evidence": ["s2", "s3"]},
+      {"kind": "calendar", "title": "Supplier review follow-up", "body": "Review the supplier comparison. Confirm the date, time, time zone, and invitees before scheduling.", "evidence": ["s3"]},
+      {"kind": "research", "title": "Compare three suppliers", "body": "Gather pricing and lead times for three candidate suppliers and cite each source.", "evidence": ["s2"]},
+      {"kind": "document", "title": "Supplier comparison brief", "body": "Compare three candidates by price, lead time, and source. Record the open decision on when to release the proposal.", "evidence": ["s2", "s3"]}
+    ]
+  }
+}
