@@ -221,6 +221,8 @@ Settings → General → Appearance includes a searchable **Browse themes** list
 
 The bundled frontend passed keyboard selection, compact grid, search, and per-mode recall in Chromium with fixture IPC. An isolated compiled Rust and SQLite fixture verified the catalog, rejection of invalid palette assignments, preservation of the earlier preference, and persistence across reopening. The Windows launcher points to the rebuilt executable. Windows Narrator and contrast-theme qualification remain separate.
 
+The standalone Settings review pairs the built theme picker with an interactive proposal for Shortcuts and Layout. The current preview uses sample workspace data and the proposal edits local preview state. Chromium on Windows checked the review at 1280 × 930 and 700 × 520. It recalled separate light and dark palettes, resolved a shortcut collision, moved the Activity inspector below the list, toggled the sample sidebar, and reset the sample layout while preserving a draft.
+
 ## Windows accessibility qualification
 
 Keep Narrator, Windows contrast themes and monitor DPI as separate verification cases. Use the actual Windows desktop build and a disposable workspace. Record the Windows build, monitor DPI, active contrast scheme, and the controls and actions exercised.
