@@ -7,7 +7,6 @@ pub const VIEW: f64 = 0.190;
 pub const DIALOG_IN: f64 = 0.230;
 pub const DIALOG_OUT: f64 = 0.155;
 pub const RAIL: f64 = 0.250;
-pub const DISCLOSURE: f32 = 0.250;
 pub const LABEL: f32 = 0.180;
 pub const ACTIVITY: f32 = 0.230;
 pub const THEME: f64 = 0.180;

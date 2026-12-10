@@ -15,7 +15,7 @@ use std::{
 use eframe::egui::{self, RichText, TextEdit, Ui};
 use serde_json::{Value, json};
 
-use crate::{bold, icons::Icon, ui_parts};
+use crate::{bold, icons::Icon, memory_gateway, ui_parts};
 
 const NVIDIA_NEMOTRON: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
@@ -67,6 +67,7 @@ pub struct ProviderChat {
     transcripts: HashMap<String, Vec<(String, String)>>,
     task: Option<Pending>,
     notice: String,
+    pub memory_result: String,
 }
 
 impl ProviderChat {
@@ -111,12 +112,28 @@ impl ProviderChat {
             Some("gmail_connect" | "gmail_check")
         );
         self.notice.clear();
+        self.memory_result.clear();
         let (sender, result) = mpsc::sync_channel(1);
         let cancellation = Arc::new(AtomicBool::new(false));
         let flag = Arc::clone(&cancellation);
         let context = ctx.clone();
         thread::spawn(move || {
-            let reply = run_adapter(request, &flag);
+            let mut request = request;
+            let reply = if request["operation"] == "memory" {
+                memory_gateway::run(
+                    request["workspace_id"].as_str().unwrap_or_default(),
+                    request["command"].as_str().unwrap_or_default(),
+                )
+                .map(|message| json!({"memory_result": message}))
+            } else if let Some(query) = request["local_memory_query"].take().as_str() {
+                let workspace = request["workspace_id"].as_str().unwrap_or_default();
+                memory_gateway::context(workspace, query).and_then(|memory| {
+                    request["local_memory"] = json!(memory);
+                    run_adapter(request, &flag)
+                })
+            } else {
+                run_adapter(request, &flag)
+            };
             let _ = sender.send(reply);
             context.request_repaint();
         });
@@ -166,6 +183,9 @@ impl ProviderChat {
                     } else {
                         self.notice = "The provider did not return a response.".into();
                     }
+                }
+                if let Some(result) = value["memory_result"].as_str() {
+                    self.memory_result = result.to_owned();
                 }
             }
         }
@@ -443,6 +463,8 @@ impl ProviderChat {
     pub fn blocked_reason(&self) -> Option<&'static str> {
         if !self.available() {
             Some("Choose a workspace to chat.")
+        } else if !self.meeting && memory_gateway::handles(&self.prompt) {
+            None
         } else if self.model.trim().is_empty() {
             Some("Open Model settings and enter a model ID.")
         } else if self.selected != 0 && !self.allow_remote {
@@ -454,18 +476,39 @@ impl ProviderChat {
         }
     }
 
+    pub fn send_hint(&self) -> &'static str {
+        if !self.meeting && memory_gateway::handles(&self.prompt) {
+            "Run Iron Web command on this device"
+        } else {
+            self.blocked_reason()
+                .unwrap_or("Send to the selected provider")
+        }
+    }
+
     pub fn submit(&mut self, ctx: &egui::Context) -> bool {
         if self.busy() || self.blocked_reason().is_some() || self.prompt.trim().is_empty() {
             return false;
         }
         let route = self.route_key();
         let prompt = self.prompt.trim().to_owned();
+        if !self.meeting && memory_gateway::handles(&prompt) {
+            let mut request = self.request("memory");
+            request["command"] = json!(prompt);
+            self.prompt.clear();
+            self.start(ctx, request, None);
+            return true;
+        }
         let mut messages = Vec::new();
         let mut chars = prompt.len();
         if !self.meeting {
             let mut history = Vec::new();
             if let Some(turns) = self.transcripts.get(&route) {
-                for (user, response) in turns.iter().rev().take(6) {
+                for (user, response) in turns
+                    .iter()
+                    .rev()
+                    .filter(|(user, _)| !user.starts_with("/ask-memory "))
+                    .take(6)
+                {
                     chars += user.len() + response.len();
                     if chars > 64_000 || response.chars().count() > 24_000 {
                         break;
@@ -478,8 +521,26 @@ impl ProviderChat {
                 messages.push(json!({"role": "assistant", "content": response}));
             }
         }
-        messages.push(json!({"role": "user", "content": prompt}));
+        let memory_query = if self.meeting {
+            None
+        } else {
+            let (command, question) = prompt
+                .split_once(char::is_whitespace)
+                .unwrap_or((&prompt, ""));
+            (command == "/ask-memory").then(|| question.trim())
+        };
+        if let Some(query) = memory_query
+            && (self.selected != 0 || query.is_empty() || query.chars().count() > 2_000)
+        {
+            self.notice =
+                "Use /ask-memory with Ollama and a question of up to 2,000 characters.".into();
+            return false;
+        }
+        messages.push(json!({"role": "user", "content": memory_query.unwrap_or(&prompt)}));
         let mut request = self.request("chat");
+        if let Some(query) = memory_query {
+            request["local_memory_query"] = json!(query);
+        }
         request["messages"] = json!(messages);
         request["model"] = json!(self.model.trim());
         request["allow_remote"] = json!(self.allow_remote);
@@ -686,7 +747,11 @@ mod tests {
                 let input: Value = serde_json::from_slice(&payload).unwrap();
                 assert_eq!(input["model"], "fixture");
                 if path == "/api/chat" {
-                    assert_eq!(input["messages"][0]["content"], "Synthetic desktop test");
+                    let messages = input["messages"].as_array().expect("chat messages");
+                    assert_eq!(messages.first().expect("system message")["role"], "system");
+                    let user = messages.last().expect("user message");
+                    assert_eq!(user["role"], "user");
+                    assert_eq!(user["content"], "Synthetic desktop test");
                 }
                 write!(connection, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len()).unwrap();
             }

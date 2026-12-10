@@ -2,7 +2,16 @@ use anyhow::{ensure, Result};
 use rusqlite::{params, Connection};
 use std::collections::{BTreeMap, HashSet};
 
-use crate::embedding::DIM;
+use crate::{storage, DIM};
+
+pub fn search_notes(db: &Connection, workspace: &str, query: &str) -> Result<Vec<storage::Source>> {
+    let tx = db.unchecked_transaction()?;
+    lexical_candidates(&tx, workspace, query)?
+        .into_iter()
+        .take(5)
+        .map(|(id, _, _)| storage::source(&tx, workspace, id))
+        .collect()
+}
 
 const CANDIDATES: usize = 100;
 const RESULTS: usize = 20;

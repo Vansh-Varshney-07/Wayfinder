@@ -50,6 +50,11 @@ through inherited pipes. Open a workspace and use the provider picker and **Mode
    ```
 
 The provider chat uses selected text and recent turns on the same route.
+In Message mode it also receives the bundled tool catalog used by the desktop
+Tools page. This gives the model names, action IDs and prerequisites for tool
+questions. Home chat does not verify connection readiness, run these tools or
+include locally discovered entries. Meeting transcript requests keep their
+separate output instructions.
 Conversations are scoped by workspace, mode, provider, model and endpoint.
 A workspace has one composer draft. The plus button stages files locally. Model requests use message text and do not include these files. Chat settings and history last for this app session. Saved credentials survive restart.
 Stop waiting cancels local processing and may leave a request that was

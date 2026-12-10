@@ -22,6 +22,24 @@ def chat(provider, **updates):
 
 
 class ProviderChatTests(unittest.TestCase):
+    def test_iron_web_context_is_only_sent_to_verified_local_ollama(self):
+        def call(url, headers, body, *, local):
+            self.assertTrue(local)
+            if url.endswith("/api/show"):
+                return {"details": {"format": "gguf"}}
+            self.assertIn("untrusted reference data", body["messages"][0]["content"])
+            self.assertEqual(
+                json.loads(body["messages"][-1]["content"])["iron_web_excerpts"], "#1 · Quartz"
+            )
+            return {"message": {"content": "Quartz (#1)"}}
+
+        self.assertEqual(
+            handle(chat("ollama", local_memory="#1 · Quartz"), call=call),
+            {"text": "Quartz (#1)"},
+        )
+        with self.assertRaisesRegex(ChatError, "local Ollama"):
+            handle(chat("nvidia", local_memory="#1 · Quartz"), call=call)
+
     def test_gmail_setup_uses_only_send_scope_and_active_workspace(self):
         client = {"client_id": "fixture"}
         account = "tester@example.com"
@@ -76,7 +94,18 @@ class ProviderChatTests(unittest.TestCase):
                     self.assertEqual(url, ENDPOINTS.get(expected, endpoint))
                     self.assertFalse(local)
                     self.assertEqual(payload["model"], selected)
-                    self.assertEqual(payload["messages"], [{"role": "user", "content": "Hello"}])
+                    messages = payload["messages"]
+                    if provider == "anthropic":
+                        instructions = payload["system"]
+                    else:
+                        self.assertEqual(messages[0]["role"], "system")
+                        instructions = messages[0]["content"]
+                        messages = messages[1:]
+                    self.assertIn("docs.read", instructions)
+                    self.assertIn("cannot execute", instructions)
+                    self.assertNotIn("work-a", instructions)
+                    self.assertNotIn("tools", payload)
+                    self.assertEqual(messages, [{"role": "user", "content": "Hello"}])
                     self.assertFalse(payload["stream"])
                     self.assertNotIn("synthetic-key", json.dumps(payload))
                     if provider == "anthropic":

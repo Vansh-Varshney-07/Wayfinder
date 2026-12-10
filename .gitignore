@@ -4,3 +4,7 @@
 /testing/build/
 /Googleagent/oauth-client.json
 /apps/wayfinder/Googleagent/oauth-client.json
+/Wayfinder Preview.lnk
+# Python cache
+**/__pycache__/
+*.py[cod]

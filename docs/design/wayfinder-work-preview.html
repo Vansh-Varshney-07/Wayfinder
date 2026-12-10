@@ -1,0 +1,1046 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' file:; script-src 'unsafe-inline'; font-src 'self' data: file:; img-src 'self' data: file:; connect-src 'none'; form-action 'none'">
+<title>Wayfinder — Work prototype</title>
+<style>
+@font-face{font-family:Inter;src:url('../../apps/wayfinder/desktop/assets/Inter-Regular.ttf')}@font-face{font-family:Inter;src:url('../../apps/wayfinder/desktop/assets/Inter-Bold.ttf');font-weight:700}
+:root{color-scheme:light;--base:#f5f4ee;--rail:#ebece3;--paper:#fffefa;--ink:#23271e;--muted:#555b4d;--line:#d4d7ca;--accent:#344a2c;--on:#fff;--tint:#e9efe0;--warn:#75441d;--warnbg:#f7eedf;--focus:#385e9f}
+:root[data-theme=dark]{color-scheme:dark;--base:#20221e;--rail:#191b18;--paper:#292c26;--ink:#f2f0e6;--muted:#bdbfb3;--line:#484d42;--accent:#c9d9ad;--on:#172012;--tint:#353e2d;--warn:#f3c18e;--warnbg:#3d3024;--focus:#a9c3fc}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--base);color:var(--ink);font:14px/1.55 Inter,'Segoe UI',sans-serif}
+button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer}
+button,select{min-height:36px;border:1px solid var(--line);border-radius:7px;background:var(--paper);padding:6px 12px}
+button:hover,select:hover{background:var(--tint)}button:disabled{cursor:default;opacity:.55}
+button.primary{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}button.primary:hover{filter:brightness(1.13)}button:active:not(:disabled){translate:0 1px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+::selection{background:var(--accent);color:var(--on)}
+.shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:100dvh}
+aside{background:var(--rail);border-right:1px solid var(--line);padding:21px 13px;display:flex;flex-direction:column;gap:30px}
+.brand{display:flex;gap:10px;align-items:center;padding:1px 8px;font-weight:700;font-size:17px;letter-spacing:-.02em}.brand svg{color:var(--accent)}
+nav{display:grid;gap:4px}nav button{border-color:transparent;background:transparent;display:flex;gap:10px;text-align:left;align-items:center;padding:8px 10px;min-height:41px}nav button[aria-current=page]{background:var(--paper);border-color:var(--line);font-weight:700}nav svg,.ico{width:17px;height:17px;flex:none;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.rail-end{margin-top:auto;color:var(--muted);padding:8px;font-size:12px;display:grid;gap:12px}.rail-end button{text-align:left}
+.frame{min-width:0}.top{min-height:62px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 28px;background:var(--paper)}.top label{display:flex;align-items:center;gap:10px}.top label span{color:var(--muted);font-size:12px}
+main{max-width:1100px;margin:auto;padding:36px 36px 40px}
+h1,h2,h3,p{margin:0}h1{width:fit-content;font-size:2rem;line-height:1.15;letter-spacing:-.038em}h2{font-size:1.15rem;letter-spacing:-.025em}h3{font-size:1rem}p{max-width:65ch;overflow-wrap:anywhere}.muted{color:var(--muted)}.small{font-size:12px}
+.intro{margin-bottom:23px}.intro p{margin-top:7px}
+.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,.56fr);gap:22px;align-items:start}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:12px;min-width:0}
+.pad{padding:19px}.stack{display:grid;gap:18px}.panel p{margin-top:5px}
+.attention{background:var(--warnbg);border-color:var(--line)}.attention .status{color:var(--warn)}.attention button{margin-top:14px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--accent);margin-bottom:7px}.status:before{content:'';width:6px;height:6px;background:currentColor;border-radius:50%}
+.heading-row,.actions,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading-row{justify-content:space-between;margin-bottom:11px}
+textarea{width:100%;min-height:88px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:11px 12px;background:var(--base);margin-top:12px;caret-color:var(--accent)}
+textarea::placeholder{color:var(--muted)}.composer .actions{justify-content:space-between;margin-top:10px}.text-button{border-color:transparent;background:transparent;color:var(--accent);text-align:left}
+.list{overflow:hidden}.list .list-head{padding:15px 16px}.list ul{margin:0;padding:0;list-style:none}.list li,.record{border-top:1px solid var(--line);padding:12px 16px}.record:first-child{border-top:0}.entry{border:0;background:transparent;text-align:left;display:block;width:100%;padding:0;min-height:38px}.entry span{display:block}.entry:hover{background:transparent}.entry:hover strong{text-decoration:underline;text-underline-offset:3px}.entry strong{font-size:13px}
+.detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(225px,.63fr);gap:22px;align-items:start}.back{margin-bottom:12px;padding-left:0}.notice{padding:12px;margin-top:12px;background:var(--warnbg);color:var(--warn);border-radius:6px}.actions{margin-top:14px}.facts{display:grid;grid-template-columns:98px minmax(0,1fr);gap:7px 12px;margin:15px 0 0;overflow-wrap:anywhere}.facts dt{color:var(--muted)}.facts dd{margin:0;font-weight:700}.steps{margin:10px 0 0;padding-left:21px}.steps li{padding:7px 0}.sheet{white-space:pre-line;margin-top:10px!important}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog{max-width:min(520px,calc(100vw - 24px));background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:22px}dialog::backdrop{background:#181b16a1}
+@media(max-width:900px){.shell{grid-template-columns:154px minmax(0,1fr)}main{padding:26px 22px}.home-grid,.detail-grid{gap:14px}.top{padding-inline:20px}}
+@media(max-width:740px){.shell{grid-template-columns:148px minmax(0,1fr)}aside{padding-inline:7px}.brand{font-size:14px}.home-grid,.detail-grid{grid-template-columns:1fr}.home-grid>.stack{display:contents}.attention{grid-row:1}.top label span{display:none}}
+@media(max-width:480px){.shell{display:block}aside{gap:8px;border-right:0;border-bottom:1px solid var(--line);padding:8px}nav{display:flex;flex-wrap:wrap}.rail-end{padding:2px 0;gap:4px;justify-items:start}.top{padding:8px 12px}main{padding:18px 12px}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:appear 130ms ease-out}@keyframes appear{from{opacity:.5;transform:translateY(4px)}}}
+.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px;align-items:start}
+.directory-home ul{display:grid;grid-template-columns:1fr 1fr}.directory-home li:nth-child(even){border-left:1px solid var(--line)}@media(max-width:780px){.directory-home ul{display:block}.directory-home li:nth-child(even){border-left:0}} .directory>section:only-child{grid-column:1/-1}.feature-row{padding:5px 0}
+.toolbar-actions{display:flex;flex-wrap:wrap;gap:7px;justify-content:end}
+input{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:7px;padding:7px 9px}
+#find-dialog{width:min(560px,calc(100vw - 24px))}
+#find-query{display:block;width:100%;margin-top:6px}
+#find-results{padding:0;list-style:none;max-height:min(380px,50vh);overflow:auto}
+#find-results li{border-top:1px solid var(--line);padding:8px 5px}
+.detail-grid>section>.intro{margin-top:10px}
+@media(max-width:780px){.directory{grid-template-columns:1fr}}
+:root{--base:#f1f2ed;--rail:#e8eae2;--paper:#fcfdf8;--ink:#151d19;--muted:#4e5b53;--line:#ced6cc;--accent:#254b38;--on:#fff;--tint:#e3eddf;--warn:#744315;--warnbg:#f7ecd7;--focus:#3258a0}
+:root[data-theme=dark]{--base:#111719;--rail:#0c1214;--paper:#182123;--ink:#edf2ea;--muted:#a5b6af;--line:#334143;--accent:#d1f298;--on:#172214;--tint:#26342f;--warn:#f3c98a;--warnbg:#32291e;--focus:#a6cfff}
+body{scrollbar-color:var(--line) var(--base)}
+.shell{grid-template-columns:179px minmax(0,1fr)}
+aside{position:sticky;top:0;height:100dvh;padding:21px 13px;gap:30px}
+.brand{padding-inline:5px}.brand svg{background:var(--tint);border-radius:8px;padding:5px;width:32px;height:32px}
+nav button{color:var(--muted);min-height:44px}
+nav button[aria-current=page]{color:var(--accent);background:var(--tint);border-color:var(--line)}
+.top{position:sticky;z-index:2;top:0;background:var(--rail);padding-inline:24px}
+.toolbar-actions button{display:inline-flex;gap:7px;align-items:center}
+#find-open,#theme{background:transparent}
+#assistant-open{background:var(--tint);color:var(--accent);font-weight:700}
+main{max-width:1350px;padding:28px 30px 45px}
+.workspace-home{display:grid;gap:20px}
+.home-header{display:flex;align-items:end;justify-content:space-between;gap:12px}
+.home-header h1{font-size:2.1rem}
+.home-header p{margin-top:5px}
+.home-header button{white-space:nowrap}
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1.48fr) minmax(245px,1fr);gap:16px;align-items:start}
+.workspace-grid>div{display:grid;gap:16px;min-width:0}
+.launch{position:relative;overflow:hidden;isolation:isolate;background:#1c352f;color:#f3f8ed;border:1px solid #466056;border-radius:16px;padding:24px;min-height:230px}
+.launch h2{font-size:1.85rem;line-height:1.1;letter-spacing:-.037em;position:relative}
+.launch p{color:#d1e3d5;position:relative;margin-top:7px;max-width:44ch}
+.launch form{margin-top:18px;position:relative}
+.launch textarea{background:#142723;border-color:#57746a;color:#f3f8ed;min-height:62px;display:block;margin:0;resize:vertical}
+.launch textarea::placeholder{color:#b9cfc0}
+.launch .actions{justify-content:space-between;gap:9px;margin-top:10px}
+.launch button.primary{background:#d1f298;color:#172214;border-color:#d1f298}
+.launch .text-button{color:#e1eee0}
+.launch .text-button:hover{background:#2d4b40}
+.contours{position:absolute;right:-35px;top:-45px;width:62%;height:265px;z-index:-1;color:#a7d9a9;opacity:.44;pointer-events:none}
+.home-panel{padding:16px 17px}.home-panel h2{font-size:1rem}
+.home-panel .heading-row{margin-bottom:8px}
+.home-panel .section-link{min-height:32px;padding:3px 7px;font-size:12px}
+.queue-list,.home-links{padding:0;list-style:none;margin:0}
+.queue-list li+li{border-top:1px solid var(--line)}
+.home-line{width:100%;padding:9px 2px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;background:transparent;border:0;text-align:left;min-height:51px}
+.home-line strong,.home-line small{display:block}.home-line small{color:var(--muted);margin-top:1px}
+.home-line>.ico:first-child,.quick-grid .ico{color:var(--accent)}
+.home-line>.ico:last-child{width:14px;color:var(--muted)}
+.home-line .flag{color:var(--warn)}
+.focus-box{padding:18px;background:var(--warnbg)}
+.focus-box.quiet{background:var(--paper)}
+.focus-box h2{font-size:1.23rem}
+.focus-box p{margin:5px 0 10px}
+.focus-box .status{color:var(--warn);margin:0 0 7px}
+.focus-box.quiet .status{color:var(--accent)}
+.focus-box .actions{margin-top:10px}
+.quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+.quick-grid button{display:flex;align-items:center;gap:7px;padding:7px 8px;text-align:left;font-size:12px;min-height:38px}
+.quick-grid button:last-child:nth-child(odd){grid-column:1/-1}
+.companion-card{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:12px;min-height:106px}
+.companion-launch{display:grid;place-items:center;padding:0;width:76px;height:76px;background:var(--tint);border-radius:13px}
+.companion-launch .ico{width:40px;height:40px;color:var(--accent)}
+.companion-launch img{width:72px;height:72px;object-fit:contain;scale:1.36}
+.companion-card p{font-size:12px}
+.companion-card .text-button{padding-inline:0;min-height:30px}
+#assistant-dialog{width:min(430px,100%);height:100dvh;max-height:100dvh;padding:0;margin:0 0 0 auto;border-radius:14px 0 0 14px}
+#assistant-dialog::backdrop{background:#09121183}
+.assistant-shell{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.assistant-head,.assistant-composer{padding:17px 20px;border-bottom:1px solid var(--line)}
+.assistant-composer{border-bottom:0;border-top:1px solid var(--line)}
+.assistant-feed{overflow:auto;padding:17px 20px;display:grid;align-content:start;gap:12px}
+.bubble{border-radius:11px;padding:10px 12px;background:var(--tint);max-width:95%;overflow-wrap:anywhere}
+.bubble.user{justify-self:end;background:var(--base);border:1px solid var(--line)}
+.bubble p{white-space:pre-wrap}.bubble button{margin-top:8px}
+.assistant-prompts{display:flex;flex-wrap:wrap;gap:7px}
+.assistant-composer textarea{margin-top:5px;min-height:56px}
+.assistant-composer .actions{margin-top:6px;justify-content:space-between}
+#layout-dialog{width:min(510px,calc(100vw - 24px))}
+.layout-controls{display:grid;gap:8px;margin-top:14px}.layout-controls label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.layout-controls select{max-width:68%;min-width:0}
+input[type=checkbox]{accent-color:var(--accent);width:18px;height:18px}
+.directory .list-head{padding:15px 17px}.directory .entry{display:grid;gap:3px}
+@media(prefers-reduced-motion:no-preference){
+ .companion-launch:hover img,.companion-launch:hover svg{animation:companion-bob 350ms ease-out}
+ @keyframes companion-bob{50%{transform:translateY(-5px) rotate(-4deg)}}
+ #assistant-dialog[open]{animation:assistant-enter 170ms ease-out}
+ @keyframes assistant-enter{from{transform:translateX(25px);opacity:.6}}
+}
+@media(max-width:950px){.shell{grid-template-columns:147px minmax(0,1fr)}main{padding:22px}.top{padding-inline:16px}}
+@media(max-width:850px){.workspace-grid{grid-template-columns:1fr}.workspace-grid>div{display:contents}.launch{order:-2}.focus-box{order:-1}}
+@media(max-width:740px){#theme span{display:none}#theme{min-width:34px;justify-content:center}}
+@media(max-width:700px){.toolbar-actions button{padding:5px 7px}.top{gap:6px}.top select{max-width:160px}main{padding:16px}.launch{padding:17px}.home-header h1{font-size:1.7rem}}
+@media(max-width:530px){.shell{display:block}aside{height:auto;position:static;gap:7px;padding:8px 9px}nav{display:flex;flex-wrap:wrap}nav button{min-height:36px;font-size:12px;padding:3px 6px}.rail-end{display:none}.top{position:static;flex-wrap:wrap}.assistant-composer,.assistant-head,.assistant-feed{padding-inline:13px}}
+
+/* Shared spacing, size, and semantic color roles. */
+:root{
+ --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:24px;--s8:32px;--s10:40px;
+ --control:40px;--row:56px;--corner:12px;
+ --base:#f2f3f8;--rail:#e9ebf4;--paper:#fff;--ink:#171b30;--muted:#535a73;
+ --line:#d7daea;--tint:#e9e9fb;--accent:#4637a7;--on:#fff;--focus:#315bb3;
+ --warn:#774610;--warnbg:#fbefdc;--success:#12664e;--successbg:#e3f4ed;
+}
+:root[data-theme=dark]{
+ --base:#151722;--rail:#10111b;--paper:#1e2130;--ink:#f0effd;--muted:#abb2cc;
+ --line:#343950;--tint:#292a46;--accent:#c5baff;--on:#22174e;--focus:#a8d7ff;
+ --warn:#f6cc91;--warnbg:#382b29;--success:#9ae3c1;--successbg:#203834;
+}
+body{font-size:14px;line-height:20px}
+.shell{grid-template-columns:184px minmax(0,1fr)}
+aside{padding:var(--s5) var(--s3);gap:var(--s8)}
+.brand{gap:var(--s2);font-size:16px;line-height:24px}
+nav{gap:var(--s1)}nav button{min-height:44px;padding:var(--s2) var(--s3);gap:var(--s3);border-radius:8px}nav button[aria-current=page]{border-color:transparent}
+.top{padding:var(--s2) var(--s6);min-height:64px;gap:var(--s3)}
+button,select{min-height:var(--control);padding:var(--s2) var(--s3);border-radius:8px}
+button.primary:hover{filter:none;box-shadow:inset 0 0 0 100px #ffffff17}
+button:active:not(:disabled){translate:0 0;filter:brightness(.9)}
+main{padding:var(--s8);max-width:1352px}
+h1,.home-header h1{font-size:32px;line-height:40px}
+h2{font-size:20px;line-height:28px}h3{font-size:16px;line-height:24px}
+.small,small{font-size:12px;line-height:16px}
+.intro{margin-bottom:var(--s6)}.intro p,.home-header p{margin-top:var(--s1)}
+.panel{border-radius:var(--corner)}.pad{padding:var(--s6)}
+.actions{gap:var(--s2);margin-top:var(--s4)}
+.workspace-home,.workspace-grid,.workspace-grid>div{gap:var(--s4)}
+.launch{background:#282747;border-color:#49476e;color:#f8f4ff;padding:var(--s6)}
+.launch h2{font-size:28px;line-height:36px}
+.launch p{color:#ddd5f6}.contours{color:#b6a8fb}
+.launch textarea{background:#201e38;color:#f8f4ff;border-color:#69638e;min-height:64px}
+.launch textarea::placeholder{color:#c5bbdf}
+.launch button.primary{background:#d8ceff;color:#21183e;border-color:#d8ceff}
+.launch .text-button{color:#e7dbff}.launch .text-button:hover{background:#393352}
+.home-panel{padding:var(--s4)}.home-panel h2{font-size:16px;line-height:24px}
+.home-line{min-height:var(--row);padding:var(--s2);gap:var(--s3)}
+.quick-grid{gap:var(--s2)}.quick-grid button{min-height:var(--control)}
+.focus-box{padding:var(--s5)}.focus-box h2{font-size:20px}
+.workspace-home .directory{margin-top:0}
+.surface-stack{display:grid;gap:var(--s6)}
+.surface-split{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(235px,1fr);gap:var(--s6);align-items:start}
+.surface-header{display:flex;align-items:end;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s6)}
+.surface-header .intro{margin:0}
+.section-title{display:flex;justify-content:space-between;align-items:center;gap:var(--s2);padding:var(--s4) var(--s5);border-bottom:1px solid var(--line)}
+.section-title h2{font-size:16px;line-height:24px}
+.state-label{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:var(--s1) var(--s2);font-size:12px;font-weight:700;line-height:16px;background:var(--tint);color:var(--accent);white-space:normal}
+.state-label.warn{background:var(--warnbg);color:var(--warn)}
+.state-label.done{background:var(--successbg);color:var(--success)}
+.toolbar-line{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;padding:var(--s3) var(--s5);border-bottom:1px solid var(--line)}
+.toolbar-line input{min-height:var(--control);width:min(100%,280px)}.toolbar-line input::placeholder,#find-query::placeholder,#assistant-input::placeholder{color:var(--muted)}
+.segment{display:flex;gap:var(--s1);flex-wrap:wrap}
+.segment button{border-color:transparent;background:transparent}
+.segment button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:700}
+.data-list{margin:0;padding:0;list-style:none}
+.list .data-list li{padding:0;border-top:0}.list .data-list li+li{border-top:1px solid var(--line)}.list .data-list li.empty-note{padding:var(--s5)}
+.data-list button{display:flex;text-align:left;align-items:center;gap:var(--s3);width:100%;min-height:var(--row);border:0;background:transparent;padding:var(--s3) var(--s5);border-radius:0}
+.data-list button:hover{background:var(--tint)}
+.data-list button .ico{color:var(--accent)}
+.data-list button strong,.data-list button small{display:block}
+.data-list button small{color:var(--muted);margin-top:var(--s1)}
+.data-list button .trailing{margin-left:auto;flex:none}
+.empty-note{padding:var(--s5);color:var(--muted)}
+.area-links{display:flex;gap:var(--s2);flex-wrap:wrap}
+.area-links button{display:flex;gap:var(--s2);align-items:center}
+.detail-body>h2:first-child{margin-bottom:var(--s2)}
+.detail-body>p+p{margin-top:var(--s3)}
+.detail-meta h2{font-size:16px}.detail-meta .facts{grid-template-columns:1fr;margin-top:var(--s3)}
+.detail-meta .facts dd{margin-bottom:var(--s2)}
+.preview-paper{min-height:290px;padding:var(--s6);background:var(--base);border-radius:8px}
+.preview-paper h3{font-size:20px;line-height:28px;margin-bottom:var(--s4)}
+.preview-paper .sheet{line-height:28px}
+.library-object{margin:var(--s4) var(--s5);padding:var(--s5);background:var(--base);border-radius:8px}
+.library-object .ico{width:28px;height:28px;color:var(--accent);margin-bottom:var(--s2)}.library-object ol{padding-left:var(--s4);margin:var(--s4) 0;line-height:24px;color:var(--muted)}
+.manage-layout{display:grid;grid-template-columns:220px minmax(0,1fr);gap:var(--s6);align-items:start}
+.manage-index{display:grid;padding:var(--s2);gap:var(--s1)}
+.manage-index button{text-align:left;border-color:transparent;background:transparent}
+.manage-index button[aria-pressed=true]{background:var(--tint);color:var(--accent);font-weight:700}
+.manage-index button:hover{background:var(--tint)}
+.schedule-band{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--s2);padding:var(--s5)}
+.schedule-day{min-height:68px;display:grid;align-content:center;text-align:center;overflow-wrap:anywhere;border-radius:8px;background:var(--base);font-size:12px}
+.schedule-day:first-child{background:var(--tint);color:var(--accent);font-weight:700}
+.schedule-day small{display:block;margin-top:var(--s1)}
+.run-summary{display:grid;gap:var(--s4)}
+.task-timeline{padding:0;margin:0;list-style:none}
+.task-timeline li{display:flex;align-items:flex-start;gap:var(--s3);padding:var(--s3) 0;border-top:1px solid var(--line)}
+.task-timeline .ico{margin-top:2px;color:var(--accent)}
+#review .facts{grid-template-columns:100px minmax(0,1fr);padding:var(--s4);background:var(--base);border-radius:8px}
+#review .actions{justify-content:end}
+.assistant-head,.assistant-composer,.assistant-feed{padding:var(--s5)}
+.bubble{padding:var(--s3) var(--s4);border-radius:var(--corner)}
+@media(max-width:1000px){.shell{grid-template-columns:148px minmax(0,1fr)}main{padding:var(--s6)}.surface-split{gap:var(--s4)}}
+@media(max-width:850px){.surface-split,.manage-layout{grid-template-columns:1fr}.manage-index{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){main{padding:var(--s4)}.surface-header{align-items:start;flex-direction:column}.top{padding-inline:var(--s3)}.schedule-band{padding:var(--s3);gap:var(--s1)}}
+@media(max-width:530px){.shell{display:block}aside{padding:var(--s2);gap:var(--s2)}nav button{padding:var(--s1) var(--s2)}.section-title,.toolbar-line,.data-list button{padding-inline:var(--s3)}}
+
+</style>
+</head>
+<body>
+<div class="shell">
+<aside aria-label="Wayfinder navigation">
+<div class="brand"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m2 6 5 12 5-9 4 9 6-14m-6 0h6v6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Wayfinder</div>
+<nav aria-label="Main">
+<button data-page="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M5 10v10h14V10m-9 10v-6h4v6"/></svg>Home</button>
+<button data-page="activity"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</button>
+<button data-page="artifact"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6"/></svg>Library</button>
+<button data-page="automations"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Automations</button>
+<button data-page="manage"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>Manage</button></nav>
+<div class="rail-end"><span>Design prototype · Sample data</span></div>
+</aside>
+<div class="frame">
+<header class="top"><label><span>Workspace</span><select id="workspace" aria-label="Workspace"><option>Fieldnotes Studio</option><option>Personal</option></select></label><div class="toolbar-actions"><button id="find-open">Find features</button><button id="theme" type="button" aria-pressed="true" aria-label="Light appearance"><span>Light appearance</span></button><button id="assistant-open" type="button">Assistant</button></div></header>
+<main id="main"></main>
+</div>
+</div>
+<div id="announce" class="sr" role="status"></div>
+<dialog id="review" aria-labelledby="review-title">
+<h2 id="review-title">Approve 3 file moves?</h2>
+<p class="muted"><span id="review-workspace"></span> · Applies to this specific operation.</p>
+<dl class="facts"><dt>From</dt><dd>Meeting notes / Incoming</dd><dt>To</dt><dd>Meeting notes / Archive</dd><dt>Files</dt><dd>Kickoff.md, Research.md, Review.md</dd><dt>Effect</dt><dd>The original file paths will change.</dd></dl>
+<div class="actions"><button id="close-review" autofocus>Back</button><button id="decline">Decline moves</button><button class="primary" id="approve">Approve 3 moves</button></div>
+</dialog>
+<dialog id="find-dialog" aria-labelledby="find-title">
+<div class="heading-row"><h2 id="find-title">Find features</h2><button id="find-close">Close</button></div>
+<label for="find-query">Search Wayfinder</label>
+<input id="find-query" type="search" placeholder="Try memory, meeting, or backup" autofocus>
+<ul id="find-results"></ul>
+</dialog>
+<dialog id="assistant-dialog" aria-labelledby="assistant-title">
+<div class="assistant-shell">
+<header class="assistant-head">
+<div class="heading-row"><h2 id="assistant-title">Wayfinder Assistant</h2><button id="assistant-close" type="button">Close</button></div>
+<p class="muted small" id="assistant-context"></p>
+</header>
+<div class="assistant-feed" id="assistant-feed" role="log" aria-label="Assistant conversation"></div>
+<form id="assistant-form" class="assistant-composer">
+<label class="small" for="assistant-input">Message</label>
+<textarea id="assistant-input" rows="2" placeholder="Ask about this workspace…" required autofocus></textarea>
+<div class="actions"><span class="muted small">Local demo · Sample replies</span><button class="primary" type="submit">Send</button></div>
+</form>
+</div>
+</dialog>
+<dialog id="layout-dialog" aria-labelledby="layout-title">
+<form method="dialog">
+<div class="heading-row"><h2 id="layout-title">Customize Home</h2><button value="close">Done</button></div>
+<div class="layout-controls">
+<label>Show shortcut widget <input id="show-widget" type="checkbox"></label>
+<label>Show companion <input id="show-companion" type="checkbox"></label>
+<div id="shortcut-fields" class="layout-controls"></div>
+</div>
+</form>
+</dialog>
+
+<script>
+const main = document.querySelector('#main');
+const workspace = document.querySelector('#workspace');
+const theme = document.querySelector('#theme');
+const review = document.querySelector('#review');
+const announce = document.querySelector('#announce');
+const makeState = () => ({phase:'empty',request:'',history:[]});
+const states = {'Fieldnotes Studio': {...makeState(),phase:'approval',request:'Organize meeting notes and create an index.',history:['Reviewed 3 notes','Created draft index']}, Personal:makeState()};
+const statusText = {planning:'Planning',approval:'Waiting for approval',running:'Running',partial:'Partially completed',done:'Completed',stopped:'Cancelled',declined:'Moves declined'};
+let page = 'home';
+let current = workspace.value;
+const state = () => states[current];
+function escapeText(value) {
+ return String(value).replace(/[&<>"']/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[character]);
+}
+function go(next) {
+ page = next;
+ render();
+ main.querySelector('h1').focus();
+}
+function transition(phase, event) {
+ state().phase = phase;
+ state().history.push(event);
+ go('task');
+ announce.textContent = statusText[phase] + '. ' + event;
+}
+function intro(title, description) {
+ return '<header class="intro"><h1 tabindex="-1">' + title + '</h1><p class="muted">' + description + '</p></header>';
+}
+function link(label, to, type='') {
+ return '<button class="' + type + '" data-page="' + to + '">' + label + '</button>';
+}
+function hasOutput(){return ['approval','running','partial','done','declined','stopped'].includes(state().phase);}
+const phases = {
+ planning:['Inspect the sample meeting notes and draft an index. Any proposed file moves need a separate decision.','<button class="primary" data-action="prepare">Prepare draft</button>'],
+ approval:['The draft index is ready. The three source files are still in Incoming.','<button class="primary" data-action="review">Review proposed moves</button>'],
+ running:['The sample approval is recorded. Advance the simulation to see a partial result, or stop before any move is recorded.','<button class="primary" data-action="simulate">Simulate result</button><button data-action="stop">Stop remaining work</button>'],
+ partial:['Two moves were verified. Review.md remains in Incoming because the destination was unavailable.','<button class="primary" data-action="retry">Retry Review.md only</button>'],
+ done:['All three moves were verified and the meeting index is available.',''],
+ stopped:['The draft index is available. The simulated operation stopped before moving any files.',''],
+ declined:['The draft index is available. The files stayed in Incoming.','']
+};
+function task() {
+ const s=state();
+ const [description,buttons]=phases[s.phase];
+ const moved=s.phase==='done'?3:s.phase==='partial'?2:0;
+ return link('Back to Home','home','text-button back')+intro('Meeting notes',escapeText(s.request))+
+ '<div class="detail-grid"><div class="stack"><section class="panel pad"><div class="status">'+statusText[s.phase]+'</div><h2>Task status</h2><p>'+description+'</p>'+(s.phase==='partial'?'<p class="notice">Review.md · Destination unavailable</p>':'')+(buttons?'<div class="actions">'+buttons+'</div>':'')+'</section>'+
+ '<section class="panel pad"><h2>Work record</h2><ol class="task-timeline">'+s.history.map(event=>'<li>'+symbol('receipt')+'<span>'+escapeText(event)+'</span></li>').join('')+'</ol></section></div>'+
+ '<div class="stack"><section class="panel pad"><h2>Scope</h2><dl class="facts"><dt>Workspace</dt><dd>'+current+'</dd><dt>Inputs</dt><dd>3 sample notes</dd><dt>Files moved</dt><dd>'+moved+' of 3</dd></dl></section>'+
+ (hasOutput()?'<section class="panel pad"><h2>Result</h2><p>Meeting index.md</p><div class="actions">'+featureButton('outputs','Open draft index')+'</div></section>':'')+'</div></div>';
+}
+function activity() {
+ const events=state().history;
+ return '<h2>Recorded events</h2><p class="muted">Work record for ' + current + '.</p><div class="list">'+
+ (events.length?events.slice().reverse().map(event=>'<div class="record"><button class="entry" data-page="task"><strong>'+event+'</strong><span class="muted small">Meeting notes</span></button></div>').join(''):'<p class="pad muted">Activity will appear when you start work in this workspace.</p>')+'</div>';
+}
+function artifacts() {
+ return '<div>'+
+ (hasOutput()?'<div class="preview-paper"><h3>Meeting index</h3><p class="muted">Draft · Based on 3 sample notes</p><p class="sheet">Kickoff — project goals and owners<br>Research — open questions and references<br>Review — decisions and follow-up actions</p></div><div class="actions">'+link('Return to task','task')+'</div>':'<p class="muted">Task outputs will appear here when they are ready.</p>')+'</div>';
+}
+function render() {
+ const views={home:workspaceHome,task,feature:featureView,
+  activity:()=>areaView("activity"),artifact:()=>areaView("artifact"),automations:()=>areaView("automations"),manage:()=>areaView("manage")};
+ main.innerHTML=views[page]();
+ document.querySelectorAll('aside [data-page]').forEach(button=>{
+  const selected=button.dataset.page===(page==='task'?'activity':page==='feature'?byId[detailId].area:page);
+  if(selected) button.setAttribute('aria-current','page');
+  else button.removeAttribute('aria-current');
+ });
+}
+workspace.addEventListener('change',()=>{
+ current=workspace.value;
+ page='home';
+ render();
+ announce.textContent='Workspace changed to '+current;
+});
+theme.addEventListener('click',()=>{
+ const dark=document.documentElement.dataset.theme!=='dark';
+ document.documentElement.dataset.theme=dark?'dark':'light';
+ theme.setAttribute('aria-pressed',String(dark));
+ const label=dark?'Light appearance':'Dark appearance';
+ theme.querySelector('span').textContent=label;
+ theme.setAttribute('aria-label',label);
+ theme.title=label;
+});
+main.addEventListener('input',event=>{
+ if(event.target.id==='home-message')assistantState().draft=event.target.value;
+});
+main.addEventListener('submit',event=>{
+ if(event.target.id!=='home-assistant-form')return;
+ event.preventDefault();
+ const message=main.querySelector('#home-message').value;
+ openAssistant();
+ sendQuestion(message);
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(!button)return;
+ if(button.dataset.page){go(button.dataset.page);return;}
+ const actions={
+  prepare:()=>{
+   state().history.push('Reviewed 3 notes');
+   transition('approval','Created draft index');
+  },
+  review:()=>{document.querySelector('#review-workspace').textContent=current;review.showModal();},
+  simulate:()=>{
+   state().history.push('Verified moves for Kickoff.md and Research.md');
+   transition('partial','Review.md was held because its destination was unavailable');
+  },
+  stop:()=>transition('stopped','Stopped before the simulated moves'),
+  retry:()=>transition('done','Verified the move for Review.md')
+ };
+ actions[button.dataset.action]?.();
+});
+document.querySelector('#close-review').onclick=()=>review.close();
+document.querySelector('#decline').onclick=()=>{
+ review.close();
+ transition('declined','Declined the file moves');
+};
+document.querySelector('#approve').onclick=()=>{
+ review.close();
+ transition('running','Approved the 3 specified moves');
+};
+const capabilities = [
+  {
+    "area": "home",
+    "id": "chat",
+    "name": "Ask the assistant",
+    "status": "Desktop",
+    "source": "PRD §5.1 / Home",
+    "description": "Choose the model and ask a question in the active workspace."
+  },
+  {
+    "area": "home",
+    "id": "files",
+    "name": "Organize files",
+    "status": "V1 plan",
+    "source": "PRD §5.4 / J1",
+    "description": "Preview moves, duplicates, renames and conversions before applying changes."
+  },
+  {
+    "area": "home",
+    "id": "research",
+    "name": "Research and cite sources",
+    "status": "Worker + V1 plan",
+    "source": "PRD §5.5 / research_tool.py",
+    "description": "Compare local evidence and permitted web sources in a referenced report."
+  },
+  {
+    "area": "home",
+    "id": "browser",
+    "name": "Work on a website",
+    "status": "V1 plan",
+    "source": "Design Page 10 / J3",
+    "description": "Prepare a form, take over for sign-in and review exact submission."
+  },
+  {
+    "area": "home",
+    "id": "meeting",
+    "name": "Process a meeting",
+    "status": "Desktop + worker",
+    "source": "Googleagent README / provider_chat.rs",
+    "description": "Turn a transcript into notes and follow-ups. Audio capture and transcription have separate worker routes."
+  },
+  {
+    "area": "home",
+    "id": "format",
+    "name": "File formats and operations",
+    "status": "V1 plan",
+    "source": "PRD §6",
+    "description": "Check what can be read, previewed, edited or converted before choosing a file."
+  },
+  {
+    "area": "activity",
+    "id": "tasks",
+    "name": "Tasks and progress",
+    "status": "V1 plan",
+    "source": "PRD §5.2",
+    "description": "Inspect plans, progress and completed steps. Pause, correct or retry eligible work."
+  },
+  {
+    "area": "activity",
+    "id": "approvals",
+    "name": "Approval inbox",
+    "status": "V1 plan",
+    "source": "Design Page 12",
+    "description": "Review the exact action, target, account and effect."
+  },
+  {
+    "area": "activity",
+    "id": "history",
+    "name": "Activity history",
+    "status": "Desktop",
+    "source": "activity.rs / Design Page 3",
+    "description": "Filter recorded events in the current workspace or across workspaces."
+  },
+  {
+    "area": "activity",
+    "id": "recover",
+    "name": "Recovery and receipts",
+    "status": "V1 plan",
+    "source": "Architecture Part 3",
+    "description": "Find verified effects and reconcile an uncertain external outcome before retrying."
+  },
+  {
+    "area": "activity",
+    "id": "notifications",
+    "name": "Notifications",
+    "status": "V1 plan",
+    "source": "Design Pages 1, 13",
+    "description": "Inspect actionable events and manage Windows delivery in Settings."
+  },
+  {
+    "area": "artifact",
+    "id": "sources",
+    "name": "Source files and roots",
+    "status": "Desktop + V1 plan",
+    "source": "Design Pages 2, 4 / meeting_artifacts.rs",
+    "description": "Import meeting text or inspect the authorized folders used as task inputs."
+  },
+  {
+    "area": "artifact",
+    "id": "outputs",
+    "name": "Outputs and previews",
+    "status": "Desktop + V1 plan",
+    "source": "Design Page 4 / PRD §5.5",
+    "description": "Open local artifacts, see origin and return to the task."
+  },
+  {
+    "area": "artifact",
+    "id": "versions",
+    "name": "Revisions and export",
+    "status": "V1 plan",
+    "source": "Design Page 4",
+    "description": "Compare revisions and export a chosen version with its limitations."
+  },
+  {
+    "area": "artifact",
+    "id": "collections",
+    "name": "Collections and trash",
+    "status": "V1 plan",
+    "source": "Design Page 4",
+    "description": "Organize related artifacts and review eligible recovery or removal."
+  },
+  {
+    "area": "automations",
+    "id": "definitions",
+    "name": "Automation library",
+    "status": "Desktop discovery + V1 plan",
+    "source": "Design Page 5 / resource_library.rs",
+    "description": "Inspect drafts and published definitions with their owned workspace."
+  },
+  {
+    "area": "automations",
+    "id": "schedules",
+    "name": "Schedules and triggers",
+    "status": "V1 plan + later",
+    "source": "Design Page 5 / database.md",
+    "description": "Set a schedule, inspect time zone and eligibility. Conditional triggers depend on supported sources."
+  },
+  {
+    "area": "automations",
+    "id": "runs",
+    "name": "Run history",
+    "status": "V1 plan",
+    "source": "Design Page 5",
+    "description": "Open a scheduled occurrence and its task record, including held or missed runs."
+  },
+  {
+    "area": "automations",
+    "id": "background",
+    "name": "Background work",
+    "status": "V1 plan",
+    "source": "Design Page 13 / Architecture Part 8",
+    "description": "Review the app-wide switch, tray behavior and work eligible to resume."
+  },
+  {
+    "area": "manage",
+    "id": "workspaces",
+    "name": "Workspace management",
+    "status": "Desktop + V1 plan",
+    "source": "Design Page 2 / workspaces.rs",
+    "description": "Manage workspace identity, instructions, file roots and access."
+  },
+  {
+    "area": "manage",
+    "id": "agents",
+    "name": "Agents",
+    "status": "Desktop discovery + later",
+    "source": "Design Page 6 / resource_library.rs",
+    "description": "Inspect the built-in assistant and discovered specialists before enabling them."
+  },
+  {
+    "area": "manage",
+    "id": "skills",
+    "name": "Skills",
+    "status": "Desktop discovery + V1 plan",
+    "source": "Design Page 7 / resource_library.rs",
+    "description": "Inspect reusable procedures, package versions and validation."
+  },
+  {
+    "area": "manage",
+    "id": "tools",
+    "name": "Tools and MCP",
+    "status": "Desktop catalogue + V1 plan",
+    "source": "Design Page 8 / tool_library.rs",
+    "description": "Inspect actions and dependencies. MCP eligibility follows separate policy."
+  },
+  {
+    "area": "manage",
+    "id": "connections",
+    "name": "Connections",
+    "status": "Desktop + worker",
+    "source": "Design Page 9 / Googleagent README",
+    "description": "Review workspace accounts and their allowed actions. Worker adapters cover Docs, Calendar and Gmail."
+  },
+  {
+    "area": "manage",
+    "id": "sessions",
+    "name": "Browser sessions",
+    "status": "V1 plan",
+    "source": "Design Page 10",
+    "description": "Inspect saved sessions, account context, expiry and dependencies."
+  },
+  {
+    "area": "manage",
+    "id": "models",
+    "name": "Models and providers",
+    "status": "Desktop",
+    "source": "provider_chat.rs",
+    "description": "Inspect model, endpoint and remote use before sending a message."
+  },
+  {
+    "area": "manage",
+    "id": "memory",
+    "name": "Memory and provenance",
+    "status": "Desktop commands + V1 plan",
+    "source": "README / Iron Web workspace_memory.md",
+    "description": "Find workspace notes and sources. Shared promotion and broader controls need their own review."
+  },
+  {
+    "area": "manage",
+    "id": "data",
+    "name": "Storage and retention",
+    "status": "Desktop counts + V1 plan",
+    "source": "Design Page 11 / database.md",
+    "description": "Inspect workspace and device data, retention and cleanup scope."
+  },
+  {
+    "area": "manage",
+    "id": "backup",
+    "name": "Backup and restore",
+    "status": "V1 plan",
+    "source": "Design Page 11 / database.md",
+    "description": "Review backup contents and inspect a restore destination and conflicts before applying it."
+  },
+  {
+    "area": "manage",
+    "id": "security",
+    "name": "Permissions and security",
+    "status": "V1 plan",
+    "source": "Design Page 12",
+    "description": "Inspect grants and sensitive events, open approvals, or pause protected actions."
+  },
+  {
+    "area": "manage",
+    "id": "settings",
+    "name": "Settings and profile",
+    "status": "Desktop + V1 plan",
+    "source": "Design Page 13 / main.rs",
+    "description": "Change appearance, local profile and preferences. Windows and resource controls follow their own rollout."
+  }
+];
+const areaNames={home:'Home',activity:'Activity',artifact:'Library',automations:'Automations',manage:'Manage'};
+const groups={
+ home:[['Ways to start',['chat','files','research','browser','meeting','format']]],
+ activity:[['Supervise work',['tasks','approvals','history','recover','notifications']]],
+ artifact:[['Find and use files',['sources','outputs','versions','collections']]],
+ automations:[['Manage repeat work',['definitions','schedules','runs','background']]],
+ manage:[['Workspace & access',['workspaces','connections','sessions','security']],['Assistant & capabilities',['models','agents','skills','tools']],['Memory & local data',['memory','data','backup']],['App preferences',['settings']]]
+};
+const byId=Object.fromEntries(capabilities.map(item=>[item.id,item]));
+let detailId='';
+const findDialog=document.querySelector('#find-dialog');
+const findField=document.querySelector('#find-query');
+const findResults=document.querySelector('#find-results');
+function featureButton(id,label) {
+ return '<button data-feature="'+id+'">'+escapeText(label || byId[id].name)+'</button>';
+}
+function directory(area) {
+ return '<div class="directory directory-'+area+'">'+groups[area].map(([title,ids])=>'<section class="panel list"><h2 class="list-head">'+title+'</h2><ul>'+
+ ids.map(id=>{
+  const item=byId[id];
+  return '<li><button class="entry feature-row" data-feature="'+id+'"><strong>'+item.name+'</strong><span class="muted small">'+item.description+'</span></button></li>';
+ }).join('')+'</ul></section>').join('')+'</div>';
+}
+function openFeature(id) {
+ detailId=id;
+ if(byId[id].area==='manage')viewState.manage=groups.manage.findIndex(group=>group[1].includes(id));
+ go('feature');
+}
+function fixture() {
+ return state().product ??= {mode:'Local model',preview:'',schedule:'09:00',enabled:false,memory:true,session:'Sign-in required',research:false,meeting:false,backup:false};
+}
+function choices(name,values,selected) {
+ return '<select data-control="'+name+'" aria-label="'+name+'">'+values.map(value=>'<option'+(value===selected?' selected':'')+'>'+value+'</option>').join('')+'</select>';
+}
+function demoAction(id,label) {
+ return '<button data-demo="'+id+'">'+label+'</button>';
+}
+function links(ids) {
+ return '<div class="actions">'+ids.map(id=>featureButton(id)).join('')+'</div>';
+}
+function featureContent(id) {
+ const f=fixture();
+ const ready=state().phase!=='empty';
+ switch(id){
+ case 'chat':
+  return '<h2>Ask in '+current+'</h2><p>Continue the same workspace conversation from any screen.</p><div class="actions"><button class="primary" data-assistant>Open Assistant</button></div>'+links(['models']);
+  case 'models':
+  return '<h2>Model route</h2><p>Choose how this sample workspace would run a request.</p><div class="actions">'+choices('Model route',['Local model','Remote provider'],f.mode)+'</div><p class="notice">'+(f.mode==='Local model'?'Local model · Sample Ollama route.':'Remote provider · Setup and workspace permission required before transfer.')+'</p>'+links(['chat','security']);
+ case 'approvals':
+  if(state().phase!=="approval")return '<h2>No pending approvals</h2><p>Requests for this workspace appear here when a task needs a decision.</p>'+links(["tasks","security"]);
+  // A pending approval opens the same task from every entry point.
+ case 'files': case 'tasks':
+  return '<h2>Meeting notes</h2><p>'+(ready?statusText[state().phase]:'Start the sample workflow from Home.')+'</p><div class="actions">'+link(ready?'Open task and review':'Open Home',ready?'task':'home','primary')+'</div>'+links(['recover','outputs']);
+ case 'research':
+  return '<h2>Compare project notes with public guidance</h2><p>Workspace source · Kickoff.md</p><p>Public query · Project handover checklist</p><div class="actions">'+demoAction('research',f.research?'Refresh sample evidence':'Inspect sample sources')+'</div>'+(f.research?'<p class="notice">Two sample sources. The project notes require an owner, while the public example also suggests a due date. Verify the date before publishing.</p>'+links(['outputs','versions']):'');
+ case 'browser': case 'sessions':
+  return '<h2>Supplier portal · Sample session</h2><p>Site · supplier.example</p><p>Session · '+f.session+'</p><div class="actions">'+demoAction('session',f.session==='Sign-in required'?'Simulate manual sign-in':f.session==='User control'?'Return control to Wayfinder':'Reset sample session')+'</div>'+
+  (f.session==='User control'?'<p class="notice">Browser work is paused while you have control.</p>':f.session==='Ready for review'?'<p class="notice">Form draft ready. Submission would require a separate review and receipt.</p>':'')+links(id==='browser'?['sessions','approvals','recover']:['browser','security']);
+ case 'meeting':
+  return '<h2>Kickoff transcript</h2><p>Input · 3 timestamped segments. Local transcription is the default route.</p><div class="actions">'+demoAction('meeting','Preview meeting follow-ups')+'</div>'+(f.meeting?'<p class="notice">Draft action · Sam to review the outline. Evidence · 00:02:14. Due date unconfirmed.</p>'+links(['outputs','connections']):'');
+ case 'format':
+  return '<h2>Format support</h2><p>Meeting text · Import and preview in the checkpoint.</p><p>PDF and office files · Read, edit and export eligibility varies by format.</p><p>Audio · Transcription requires an eligible route and consent.</p>'+links(['sources','meeting']);
+ case 'history': return activity();
+ case 'recover':
+  return '<h2>Check recorded effects</h2><p>Local file task · Open the work record to see the completed subset and remaining item.</p><p class="notice">Sample Calendar request · Outcome unknown. Check its receipt before allowing another write.</p>'+links(['tasks','connections']);
+ case 'notifications':
+  return '<h2>Workspace attention</h2><p>'+(state().phase==='approval'?'Meeting notes is waiting for a decision.':'No approval is waiting in this workspace.')+'</p>'+links(['approvals','settings']);
+ case 'sources':
+  return '<h2>Authorized inputs</h2><p>'+(current==='Personal'?'No sample file roots in Personal.':'Meeting notes / Incoming · 3 sample notes')+'</p>'+links(['files','workspaces']);
+ case 'outputs': return artifacts();
+ case 'versions':
+  return '<h2>Meeting index · Example revision</h2><p>Version 1 · Captured headings from three notes.</p><p>Version 2 · Added follow-up owners. One date remains unconfirmed.</p><div class="actions">'+choices('Export format',['Markdown','PDF (planned)','Word (planned)'],f.preview || 'Markdown')+'</div><p class="muted small">Format selection demonstrates the export review.</p>'+links(['outputs']);
+ case 'collections':
+  return '<h2>Meeting packet</h2><p>A sample collection for the transcript, index and follow-ups.</p><p class="muted">Trash · No items pending recovery.</p>'+links(['sources','outputs']);
+ case 'definitions': case 'schedules':
+  return '<h2>Weekly project digest</h2><p>Sample definition · Local inputs only</p><div class="actions"><label>Local time <input type="time" data-control="Run time" value="'+escapeText(f.schedule)+'"></label>'+demoAction('schedule',f.enabled?'Pause sample schedule':'Enable sample schedule')+'</div><p class="notice">'+(f.enabled?'Sample schedule enabled for Monday at '+escapeText(f.schedule)+'.':'Sample schedule paused.')+'</p>'+links(['runs','background']);
+ case 'runs':
+  return '<h2>Weekly project digest</h2><p>Previous occurrence · Held because background work was off.</p><p>Schedule · '+(f.enabled?'Enabled in this demo':'Paused in this demo')+'</p>'+links(['schedules','history']);
+ case 'background':
+  return '<h2>Application scope</h2><p>Background Work is opt-in. Held runs and future schedules need separate review.</p>'+links(['runs','settings']);
+ case 'workspaces':
+  return '<h2>'+current+'</h2><p>Workspace instructions and connected resources belong here. The toolbar switches scope.</p>'+links(['sources','connections','memory']);
+ case 'agents': return '<h2>App assistant</h2><p>Built-in · General chat and meeting transcript analysis</p><p>Research reviewer · Sample discovery entry awaiting registration</p>'+links(['skills','tools']);
+ case 'skills': return '<h2>Meeting summaries</h2><p>Sample package · Version 1 · Awaiting registration</p><p>Inspect instructions and allowed tools before use.</p>'+links(['agents','tools']);
+ case 'tools': return '<h2>Google Workspace</h2><p>Docs read and create · Calendar list and create · Gmail send</p><p>Write actions require an exact reviewed intent.</p>'+links(['connections','security']);
+ case 'connections': return '<h2>Google Workspace</h2><p>Sample account · studio@example.test</p><p>Gmail · Send only. Docs and Calendar have separate access.</p>'+links(['tools','security','sessions']);
+ case 'memory':
+  return '<h2>Workspace memory</h2><p>'+(f.memory?(current==='Personal'?'No sample notes in this workspace.':'Sample note · Keep meeting summaries brief. Source · Workspace instruction.'):'Memory use and updates are off in this sample workspace.')+'</p><div class="actions">'+demoAction('memory',f.memory?'Turn sample memory off':'Turn sample memory on')+'</div>'+links(['data','workspaces']);
+ case 'data': return '<h2>Local storage</h2><p>Workspace records, imported copies and memory have distinct lifecycles.</p><p>Review categories before changing retention or cleaning up files.</p>'+links(['memory','backup']);
+ case 'backup': return '<h2>Portable backup</h2><p>Sample selection · Workspace records and artifacts</p><div class="actions">'+demoAction('backup','Preview restore')+'</div>'+(f.backup?'<p class="notice">Restore preview · New workspace. One name conflict. Keep both eligible items.</p>':'')+links(['data']);
+ case 'security': return '<h2>Workspace grants</h2><p>Sample task grant · Meeting notes / Incoming</p><p>Review protected actions and their exact scope before dispatch.</p>'+links(['approvals','history','connections']);
+ case 'settings': return '<h2>Application preferences</h2><p>Appearance · Use the toolbar to switch light and dark.</p><p>Profile · Sample local display name</p>'+links(['notifications','background','models']);
+ }
+}
+function featureView() {
+ const item=byId[detailId];
+ const scope=['settings','background'].includes(item.id)?'Application':current;
+ return link('Back to '+areaNames[item.area],item.area,'text-button back')+
+ areaHeader(item.name,item.description)+
+ '<div class="surface-split"><section class="panel pad detail-body">'+featureContent(item.id)+'</section>'+
+ '<section class="panel pad detail-meta"><h2>Context</h2><dl class="facts"><dt>Scope</dt><dd>'+scope+'</dd><dt>Availability</dt><dd>'+label(item.status)+'</dd><dt>Destination</dt><dd>'+areaNames[item.area]+'</dd></dl></section></div>';
+}
+function areaView(area) {
+ return {activity:activityArea,artifact:libraryArea,automations:automationArea,manage:manageArea}[area]();
+}
+function filterFeatures() {
+ const query=findField.value.trim().toLowerCase();
+ const match=capabilities.filter(item=>[item.name,item.description,areaNames[item.area]].join(' ').toLowerCase().includes(query));
+ findResults.innerHTML=match.length?match.map(item=>'<li><button class="entry" data-feature="'+item.id+'"><strong>'+item.name+'</strong><span class="muted small">'+areaNames[item.area]+' · '+item.description+'</span></button></li>').join(''):'<li>No matching features. Try a shorter term.</li>';
+}
+function openFind() {
+ findField.value='';
+ filterFeatures();
+ findDialog.showModal();
+}
+document.querySelector('#find-open').onclick=openFind;
+document.querySelector('#find-close').onclick=()=>findDialog.close();
+findField.addEventListener('input',filterFeatures);
+document.addEventListener('keydown',event=>{
+ if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='k'&&!review.open&&!assistant.open&&!layoutDialog.open){
+  event.preventDefault();
+  if(!findDialog.open)openFind();
+ }
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(button?.dataset.feature){
+  if(findDialog.open)findDialog.close();
+  if(assistant.open)assistant.close();
+  openFeature(button.dataset.feature);
+ }
+ if(!button?.dataset.demo)return;
+ const f=fixture();
+ switch(button.dataset.demo){
+ case 'research': f.research=true;break;
+ case 'meeting': f.meeting=true;break;
+ case 'session': f.session={'Sign-in required':'User control','User control':'Ready for review','Ready for review':'Sign-in required'}[f.session];break;
+ case 'schedule': f.enabled=!f.enabled;break;
+ case 'memory': f.memory=!f.memory;break;
+ case 'backup': f.backup=true;break;
+ }
+ render();
+ main.querySelector('[data-demo="'+button.dataset.demo+'"]')?.focus();
+ announce.textContent=main.querySelector('.notice')?.textContent || 'Sample updated';
+});
+main.addEventListener('change',event=>{
+ const f=fixture();
+ switch(event.target.dataset.control){
+ case 'Model route': f.mode=event.target.value;break;
+ case 'Export format': f.preview=event.target.value;return;
+ case 'Run time': if(event.target.value)f.schedule=event.target.value;break;
+ default:return;
+ }
+ const control=event.target.dataset.control;
+ render();
+ main.querySelector('[data-control="'+control+'"]')?.focus();
+});
+
+function symbol(name) {
+ const paths={
+  chat:'<path d="M4 5h16v12H9l-5 3zM8 10h8m-8 3h5"/>',
+  files:'<path d="M3 6h7l2 2h9v11H3z"/>',
+  receipt:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  arrow:'<path d="M8 5l7 7-7 7"/>',
+  search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
+  layers:'<path d="m3 9 9-5 9 5-9 5zm0 4 9 5 9-5m-18 4 9 5 9-5"/>',
+  robot:'<rect x="4" y="7" width="16" height="12" rx="5"/><path d="M12 4v3M2 13h2m16 0h2M8 13h1m6 0h1"/>',
+  appearance:'<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z"/>',
+  adjust:'<path d="M3 6h18M3 12h18M3 18h18M8 4v4m8 2v4m-6 2v4"/>'
+ };
+ return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">'+paths[name]+'</svg>';
+}
+const shortcutsDefault=['files','research','meeting','sessions','memory'];
+const homeLayout={widget:true,companion:true,shortcuts:shortcutsDefault.slice()};
+const companionArt="wayfinder-companion.png";
+function contourArt(){
+ const paths=Array.from({length:11},(_,ring)=>{
+  const path=Array.from({length:81},(_,i)=>{
+   const angle=i*Math.PI/40;
+   const radius=28+ring*9+Math.sin(angle*3+.8)*9+Math.cos(angle*2+.4)*14+Math.sin(angle*5)*3;
+   return (i?'L':'M')+(225+Math.cos(angle)*radius*1.75).toFixed(1)+' '+(111+Math.sin(angle)*radius*.75).toFixed(1);
+  }).join(' ');
+  return '<path d="'+path+'Z"/>';
+ }).join('');
+ return '<svg class="contours" viewBox="0 0 460 230" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">'+paths+'</svg>';
+}
+function homeLine(title,detail,icon,route,type='feature'){
+ return '<li><button class="home-line" data-'+type+'="'+route+'">'+symbol(icon)+'<span><strong>'+title+'</strong><small>'+detail+'</small></span>'+symbol('arrow')+'</button></li>';
+}
+function workspaceHome() {
+ const s=state(), f=fixture();
+ const pending=s.phase==='approval';
+ const hasTask=s.phase!=='empty';
+ const next=hasTask?statusText[s.phase]:'No active work';
+ const taskRow=hasTask?homeLine('Meeting notes',next,'layers','task','page'):'';
+ return '<div class="workspace-home"><header class="home-header"><div><h1 tabindex="-1">'+current+'</h1><p class="muted">Start work, pick up a task, or review what needs you.</p></div><button data-layout>Customize Home</button></header>'+
+ '<div class="workspace-grid"><div><section class="launch">'+contourArt()+'<h2>What are we working on?</h2><p>Ask a question or find the right place to start.</p><form id="home-assistant-form"><label class="sr" for="home-message">Ask Wayfinder</label><textarea id="home-message" rows="2" placeholder="What needs my attention?">'+escapeText(assistantState().draft)+'</textarea><div class="actions"><button type="button" class="text-button" data-assistant>Open conversation</button><button type="submit" class="primary">Ask Wayfinder</button></div></form></section>'+
+ '<section class="panel home-panel"><div class="heading-row"><h2>Work in this workspace</h2>'+link('View Activity','activity','text-button section-link')+'</div><ul class="queue-list">'+
+ (taskRow||homeLine('Start the sample file task','Plan, review and recover a partial result','files','start','action'))+
+ (hasOutput()?homeLine('Meeting index.md','Draft output · 3 source notes','receipt','outputs'):'')+
+ homeLine('Weekly project digest',f.enabled?'Sample schedule enabled':'Sample schedule paused','clock','schedules')+
+ (s.history.length?homeLine('Latest activity',s.history.at(-1),'receipt','history'):'')+'</ul></section></div>'+
+ '<div><section class="panel focus-box '+(pending?'':'quiet')+'"><div class="status">'+(pending?'1 decision pending':'Workspace status')+'</div><h2>'+ (pending?'Review file moves':next)+'</h2><p class="muted">'+(pending?'Three notes are ready to archive. The draft index is available to inspect first.':hasTask?'Open the task to see what was verified and what changed.':'Approvals and blocked work will appear here.')+'</p><div class="actions">'+
+ (hasTask?link(pending?'Review task':'Open task','task',pending?'primary':''):featureButton('approvals','Open approval inbox'))+'</div></section>'+
+ (homeLayout.widget?'<section class="panel home-panel"><div class="heading-row"><h2>Shortcuts</h2><button class="text-button section-link" data-layout>Edit</button></div><div class="quick-grid">'+homeLayout.shortcuts.map(id=>'<button data-feature="'+id+'">'+symbol(({files:'files',research:'search',meeting:'receipt',sessions:'layers',memory:'layers',backup:'receipt',schedules:'clock'})[id]||'arrow')+escapeText(byId[id].name)+'</button>').join('')+'</div></section>':'')+
+ (homeLayout.companion?'<section class="panel home-panel companion-card"><button class="companion-launch" data-assistant aria-label="Open Assistant from companion">'+(companionArt?'<img src="'+companionArt+'" alt="">':symbol('robot'))+'</button><div><h2>Companion</h2><p class="muted">'+(pending?'A decision is waiting in this workspace.':'Open your workspace conversation.')+'</p><button class="text-button" data-assistant>Open conversation</button></div></section>':'')+'</div></div>'+directory('home')+'</div>';
+}
+const assistant=document.querySelector('#assistant-dialog');
+const assistantInput=document.querySelector('#assistant-input');
+const assistantFeed=document.querySelector('#assistant-feed');
+const layoutDialog=document.querySelector('#layout-dialog');
+function assistantState(){
+ return state().assistant ??= {draft:'',turns:[]};
+}
+function refreshAssistant(){
+ const chat=assistantState();
+ document.querySelector('#assistant-context').textContent=current+' · '+(page==='feature'?byId[detailId].name:page==='task'?'Meeting notes':areaNames[page]);
+ assistantInput.value=chat.draft;
+ assistantFeed.innerHTML=chat.turns.length?chat.turns.map(turn=>'<div class="bubble '+(turn.user?'user':'')+'"><strong class="small">'+(turn.user?'You':'Wayfinder')+'</strong><p>'+escapeText(turn.text)+'</p>'+
+ (turn.route?featureButton(turn.route,turn.label):'')+'</div>').join('') :
+ '<p class="muted">Ask about your current workspace or find a feature.</p><div class="assistant-prompts"><button data-prompt="What needs my attention?">What needs my attention?</button><button data-prompt="Where are my files?">Where are my files?</button><button data-prompt="What is scheduled?">What is scheduled?</button></div>';
+ assistantFeed.scrollTop=assistantFeed.scrollHeight;
+}
+function answerQuestion(question){
+ const input=question.toLowerCase(), s=state();
+ if(/approv|attention|decision|pending/.test(input)){
+  return {text:s.phase==='approval'?'Meeting notes is waiting on a decision to move three files. The draft index is already available.':'There are no pending approvals in '+current+'.',route:'approvals',label:'Open approval inbox'};
+ }
+ if(/schedule|automation|repeat/.test(input))return {text:fixture().enabled?'The sample weekly digest is enabled. Open its schedule for the next planned time.':'The sample weekly digest schedule is paused.',route:'schedules',label:'Open schedules'};
+ if(/file|index|output|report|artifact/.test(input))return {text:hasOutput()?'Meeting index.md is in Library. It links back to the task.':'There are no task outputs yet in '+current+'.',route:hasOutput()?'outputs':'sources',label:'Open Library view'};
+ const words=input.match(/[a-z]+/g) || [];
+ const matches=capabilities.filter(item=>words.includes(item.id)||input.includes(item.name.toLowerCase()));
+ const item=matches[0];
+ return item?{text:item.description,route:item.id,label:'Open '+item.name}:{text:'This preview can answer sample questions about approvals, files or schedules. Try one of those, or use Find features to browse.',route:null};
+}
+function sendQuestion(value){
+ const question=value.trim();
+ if(!question)return;
+ const chat=assistantState();
+ chat.turns.push({user:true,text:question},answerQuestion(question));
+ chat.draft='';
+ refreshAssistant();
+ assistantInput.focus();
+}
+function openAssistant(){
+ refreshAssistant();
+ if(!assistant.open)assistant.showModal();
+ assistantInput.focus();
+}
+function openLayout(){
+ document.querySelector('#show-widget').checked=homeLayout.widget;
+ document.querySelector('#show-companion').checked=homeLayout.companion;
+ document.querySelector('#shortcut-fields').innerHTML=homeLayout.shortcuts.map((id,index)=>'<label>Shortcut '+(index+1)+'<select data-shortcut="'+index+'">'+capabilities.map(item=>'<option value="'+item.id+'"'+(item.id===id?' selected':'')+'>'+item.name+'</option>').join('')+'</select></label>').join('');
+ layoutDialog.showModal();
+}
+document.querySelector('#assistant-open').onclick=openAssistant;
+document.querySelector('#assistant-close').onclick=()=>assistant.close();
+assistant.addEventListener('close',()=>{
+ const homeMessage=document.querySelector('#home-message');
+ if(homeMessage)homeMessage.value=assistantState().draft;
+});
+document.querySelector('#assistant-form').addEventListener('submit',event=>{
+ event.preventDefault();
+ sendQuestion(assistantInput.value);
+});
+assistantInput.addEventListener('input',()=>assistantState().draft=assistantInput.value);
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button');
+ if(!button)return;
+ if(button.hasAttribute('data-assistant'))openAssistant();
+ if(button.hasAttribute('data-layout'))openLayout();
+ if(button.dataset.prompt)sendQuestion(button.dataset.prompt);
+ if(button.dataset.action==='start'){
+  const s=state();
+  s.request='Organize meeting notes and create an index.';
+  transition('planning','Opened a new sample plan');
+ }
+});
+layoutDialog.addEventListener('change',event=>{
+ const control=event.target;
+ if(control.id==='show-widget')homeLayout.widget=control.checked;
+ if(control.id==='show-companion')homeLayout.companion=control.checked;
+ if(control.dataset.shortcut!==undefined)homeLayout.shortcuts[Number(control.dataset.shortcut)]=control.value;
+});
+layoutDialog.addEventListener('close',()=>{
+ render();
+ main.querySelector('.home-header [data-layout]')?.focus();
+});
+
+theme.insertAdjacentHTML("afterbegin",symbol("appearance"));
+document.querySelector("#assistant-open").insertAdjacentHTML("afterbegin",symbol("chat"));
+document.querySelector("#find-open").insertAdjacentHTML("afterbegin",symbol("search"));
+const viewState={activity:'All work',manage:0,libraryQuery:''};
+function label(text,kind=''){
+ return '<span class="state-label '+kind+'">'+escapeText(text)+'</span>';
+}
+function recordButton(title,meta,icon,route,type='feature',status=''){
+ return '<li><button data-'+type+'="'+route+'">'+symbol(icon)+'<span><strong>'+escapeText(title)+'</strong><small>'+escapeText(meta)+'</small></span><span class="trailing">'+(status||symbol('arrow'))+'</span></button></li>';
+}
+function sectionTitle(title,extra=''){
+ return '<div class="section-title"><h2>'+title+'</h2>'+extra+'</div>';
+}
+function areaHeader(title,description,action=''){
+ return '<div class="surface-header">'+intro(title,description)+action+'</div>';
+}
+function activityRows(){
+ const s=state();
+ if(viewState.activity==='History'){
+  return s.history.length?s.history.slice().reverse().map(event=>recordButton(event,'Meeting notes · '+current,'receipt','task','page')).join(''):'';
+ }
+ if(s.phase==='empty'||(viewState.activity==='Needs review'&&s.phase!=='approval'))return '';
+ return recordButton('Meeting notes','File organization · '+current,'layers','task','page',
+  label(statusText[s.phase],s.phase==='approval'||s.phase==='partial'?'warn':s.phase==='done'?'done':''));
+}
+function activityArea(){
+ const rows=activityRows();
+ return areaHeader('Activity','Review tasks, decisions and verified outcomes in '+current+'.',featureButton('approvals','Approval inbox'))+
+ '<div class="surface-split"><section class="panel list">'+sectionTitle('Work record')+
+ '<div class="toolbar-line"><div class="segment" aria-label="Filter activity">'+['All work','Needs review','History'].map(name=>'<button data-activity-filter="'+name+'" aria-pressed="'+(viewState.activity===name)+'">'+name+'</button>').join('')+'</div></div>'+
+ (rows?'<ul class="data-list">'+rows+'</ul>':'<p class="empty-note">No items match this activity view.</p>')+'</section>'+
+ '<section class="panel list">'+sectionTitle('Inspect')+'<ul class="data-list">'+
+ recordButton('Recovery and receipts','Check an uncertain result before retrying.','receipt','recover')+
+ recordButton('Notifications','See attention and delivery preferences.','clock','notifications')+
+ recordButton('Task progress','Open plans and active steps.','layers','tasks')+
+ recordButton('Recorded activity','Open the workspace event history.','receipt','history')+'</ul></section></div>';
+}
+function libraryRecords(){
+ const items=[['Source files and roots','Workspace inputs','files','sources'],['Collections and trash','Organize and recover artifacts','layers','collections'],['Revisions and export','Compare versions and choose a format','receipt','versions']];
+ if(hasOutput())items.unshift(['Meeting index.md','Meeting notes · Draft artifact','receipt','outputs']);
+ const query=viewState.libraryQuery.trim().toLowerCase();
+ const rows=items.filter(item=>item.slice(0,2).join(' ').toLowerCase().includes(query));
+ return rows.length?rows.map(item=>recordButton(...item)).join(''):'<li class="empty-note">No matching files or categories.</li>';
+}
+function libraryArea(){
+ return areaHeader('Library','Browse sources and task outputs in '+current+'.',featureButton('sources','Browse sources'))+
+ '<div class="surface-split"><section class="panel list">'+sectionTitle('Workspace library')+
+ '<div class="toolbar-line"><input id="library-query" type="search" aria-label="Filter library" placeholder="Filter files and categories" value="'+escapeText(viewState.libraryQuery)+'"></div>'+
+ '<ul class="data-list" id="library-records">'+libraryRecords()+'</ul></section>'+
+ '<section class="panel list">'+sectionTitle('Latest output')+
+ '<div class="library-object">'+symbol('receipt')+(hasOutput()?'<h3>Meeting index</h3><p class="muted small">Markdown · Derived from 3 sample notes</p><ol><li>Kickoff goals and owners</li><li>Open research questions</li><li>Review decisions and follow-ups</li></ol><div class="actions">'+featureButton('outputs','Open preview')+'</div>':'<h3>No outputs yet</h3><p class="muted">Task results will appear here.</p>')+'</div></section></div>';
+}
+function automationArea(){
+ const f=fixture();
+ return areaHeader('Automations','Definitions, schedules and execution history in '+current+'.',featureButton('schedules','Edit schedule'))+
+ '<div class="surface-stack"><section class="panel list">'+sectionTitle('Weekly project digest',label(f.enabled?'Enabled':'Paused',f.enabled?'done':''))+
+ '<div class="schedule-band" role="list" aria-label="Weekly schedule">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,index)=>'<div class="schedule-day" role="listitem">'+day+(index===0?'<small>'+escapeText(f.schedule)+'</small>':'')+'</div>').join('')+'</div>'+
+ '<div class="toolbar-line"><span class="muted small">Local time · Monday</span><div class="area-links">'+featureButton('definitions','Open definition')+featureButton('background','Background work')+'</div></div></section>'+
+ '<section class="panel list">'+sectionTitle('Run history')+'<ul class="data-list">'+recordButton('Previous occurrence','Weekly project digest · Background work was off','clock','runs','feature',label('Held','warn'))+'</ul></section></div>';
+}
+function manageArea(){
+ const sections=groups.manage;
+ const [title,items]=sections[viewState.manage];
+ return areaHeader('Manage','Configure the active workspace and application.')+
+ '<div class="manage-layout"><div class="panel manage-index" role="group" aria-label="Settings categories">'+sections.map(([name],index)=>'<button data-manage-group="'+index+'" aria-pressed="'+(index===viewState.manage)+'">'+name+'</button>').join('')+'</div>'+
+ '<section class="panel list">'+sectionTitle(title)+'<ul class="data-list">'+items.map(id=>recordButton(byId[id].name,byId[id].description,({workspaces:'layers',connections:'layers',sessions:'search',security:'receipt',models:'chat',agents:'robot',skills:'receipt',tools:'adjust',memory:'layers',data:'files',backup:'receipt',settings:'adjust'})[id],id)).join('')+'</ul></section></div>';
+}
+main.addEventListener('click',event=>{
+ const control=event.target.closest('[data-activity-filter],[data-manage-group]');
+ if(!control)return;
+ const filter=control.dataset.activityFilter;
+ if(filter)viewState.activity=filter;
+ else viewState.manage=Number(control.dataset.manageGroup);
+ const attr=filter?'data-activity-filter':'data-manage-group';
+ const value=control.getAttribute(attr);
+ render();
+ main.querySelector('['+attr+'="'+value+'"]').focus();
+});
+main.addEventListener('input',event=>{
+ if(event.target.id!=='library-query')return;
+ viewState.libraryQuery=event.target.value;
+ document.querySelector('#library-records').innerHTML=libraryRecords();
+});
+
+render();
+</script>
+</body>
+</html>

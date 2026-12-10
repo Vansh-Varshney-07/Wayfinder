@@ -48,7 +48,7 @@ impl Icon {
     pub fn page(page: &str) -> Self {
         match page {
             "Activity" => Self::Activity,
-            "Artifacts" => Self::Artifacts,
+            "Artifacts" | "Library" => Self::Artifacts,
             "Automations" => Self::Automations,
             "Resources" => Self::Resources,
             "Agents" => Self::Agents,
@@ -56,9 +56,9 @@ impl Icon {
             "Tools" => Self::Tools,
             "Connections" => Self::Connections,
             "Browser Sessions" => Self::Browser,
-            "Data" => Self::Data,
+            "Data" | "Memory" => Self::Data,
             "Security" => Self::Security,
-            "Settings" => Self::Settings,
+            "Settings" | "Manage" => Self::Settings,
             "Profile" => Self::User,
             _ => Self::Home,
         }
@@ -85,8 +85,19 @@ pub fn install(ctx: &Context) {
         egui::TextureOptions::LINEAR,
     );
     ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder icons"), texture));
+    let companion = ctx.load_texture(
+        "Wayfinder companion",
+        ColorImage::from_rgba_unmultiplied([80, 80], include_bytes!("../assets/companion.rgba")),
+        egui::TextureOptions::LINEAR,
+    );
+    ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder companion"), companion));
 }
 
+pub fn companion(ctx: &Context) -> egui::TextureId {
+    ctx.data(|data| data.get_temp::<TextureHandle>(Id::new("Wayfinder companion")))
+        .expect("configure_ui installs Wayfinder companion")
+        .id()
+}
 fn texture(ctx: &Context) -> egui::TextureId {
     ctx.data(|data| data.get_temp::<TextureHandle>(Id::new("Wayfinder icons")))
         .expect("configure_ui installs Wayfinder icons")

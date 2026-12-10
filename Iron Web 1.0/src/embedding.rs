@@ -5,7 +5,7 @@ use fastembed::{
 use sha2::{Digest, Sha256};
 use std::{env, fs, ops::Range, path::PathBuf};
 
-pub const DIM: usize = 384;
+pub const DIM: usize = crate::DIM;
 const MAX_TOKENS: usize = 512;
 const PASSAGE_TOKENS: usize = 448;
 const BATCH: usize = 8;

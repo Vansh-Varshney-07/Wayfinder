@@ -10,7 +10,7 @@ Use this guide for the native Windows Wayfinder checkpoint. [Product design](../
 | Page hierarchy | Use one page heading. Present workspace or application scope where it changes the user's interpretation. Keep Settings and Profile distinct from workspace data. Group preference controls, status, optional help and actions into sections with clear links where an action exists. |
 | Shared parts | Use the shared heading, surface, choice, action and focus treatment across the native pages. Give the primary action a filled control and use readable warning copy at the point of a destructive choice. Mark selection with a visible indicator in addition to its fill. Use the same dialog surface for chat, creation and deletion. Keep Home's dashboard cards, conversation and ambience bound to Home. [Component inventory](COMPONENT-INVENTORY.md) |
 | Layout | Space related controls in a row that can wrap or reflow. Use a maximum of 1360 logical points for Tools, 930 for Activity, 760 for settings and information panels, and 560 for the Profile form. Tool cards use one column below 640 logical points of content width, two from 640, and three from 900. Keep focus and actions reachable when content scrolls at the 700×520 logical minimum. |
-| Navigation | The brand leads to Home. Put the sidebar toggle at the start of the toolbar and use the divider for direct and keyboard resizing. Preserve the last expanded width. Group Agents, Skills and Tools under Resources. Show the links inline in the expanded rail and in an anchored flyout in the compact rail. Keep Home search, theme controls, active workspace and Profile discoverable. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
+| Navigation | The brand leads to Home. Put the sidebar toggle at the start of the toolbar and use the divider for direct and keyboard resizing. Preserve the last expanded width. Use Home, Activity, Library, Automations and Manage in the rail. Group Agents, Skills and Tools under Manage. Keep the app-wide Assistant, Home search, theme controls, active workspace and Profile discoverable. Use clear accessible names for painted controls and retain Ctrl+K at compact widths. |
 | Workspace scope | The toolbar exposes Workspaces and clearly displays the active workspace where it changes data. In peer workspaces, preserve explicit activation and per-workspace drafts. Keep display, validation and destructive targets traceable to one selected record. |
 | Forms and focus | Use a visible field label or a meaningful programmatic name for a compact input. Group action-specific help and status with the relevant form. Use 32-point actions and checkbox targets in the connection, model and search controls. Keep a visible checkmark, a distinct checked fill, and an outline with keyboard focus. Preserve the native checkbox role and activation. On dialog entry place focus at the appropriate input or Cancel, then restore focus on dismissal. Keep typed delete confirmation and database protections. |
 | States and copy | Name what happened and the next available action. Distinguish loading, usable results, no results, available but empty, and capability unavailable. Home chat, search and attachments describe their local scope. Preserve honest task state, approved action boundaries and recovery. |
@@ -152,6 +152,48 @@ Offline checks exercised the preview's sidebar toggle, pointer and keyboard resi
 
 Use paired default and 700×520 captures with synthetic records, keyboard and focus tests, and the Windows motion setting when reviewing the native application.
 
+## December 10 task-centered design proposal
+
+The [product design draft](WAYFINDER-WORK-DESIGN-DRAFT.md) and [offline prototype](wayfinder-work-preview.html) explore one scope-aware journey from task entry to exact approval, partial recovery, artifact and Activity. This is a review candidate under the existing founder decision authority. The approved native Home card layout, navigation, and palette catalogue continue to govern the native checkpoint.
+
+Review whether users can distinguish preparation from execution, resume the same task after inspecting its output, explain the effect before approval, and recover only the remaining item after a partial failure. The preview uses sample data and keeps drafts in memory per workspace. Its sample file operations are simulated.
+
+Chrome on Windows rendered the local HTML at 1200 × 800 in light mode and 700 × 520 in dark mode, at browser scale 1. The browser walkthrough verified keyboard entry to the review, safe initial focus, Escape focus return, approve, decline, stop, targeted retry, artifact and Activity return, scoped draft retention, and compact width. Visual inspection caught a rail overflow at 700 px, and the final render fit the labels and placed Retry in view. This evidence covers the prototype. Native Narrator, Windows contrast modes, durable restart recovery and representative user sessions remain open.
+
+### Expanded navigation study
+
+The [expanded product map](WAYFINDER-WORK-DESIGN-DRAFT.md#expanded-product-map) proposes five permanent destinations with 31 directly reachable capability views. Home leads into work, Activity owns supervision, Library owns inputs and outputs, Automations owns repeat work, and Manage groups setup by scope. The toolbar offers a feature finder. Desktop, worker and planned capabilities are labeled according to their source evidence. Navigation remains a proposal for founder review.
+
+Chrome verified all 31 views, the finder, chat preview, workspace-scoped memory, browser handoff, research and meeting previews, schedule and run history, restore preview, and file approval through artifact return and targeted retry. Visual review used 1200 × 800 light and 700 × 520 dark layouts on Windows at browser scale 1. The HTML uses sample state only. Native integration, assistive technology, durable recovery, and comparative user testing remain open.
+
+### Home, Assistant, Widget and companion study
+
+The offline review preview now groups the workspace composer, pending decision, work list, shortcut Widget and companion on Home. The toolbar, Home and companion open the same workspace-scoped Assistant. The Widget exposes five editable links. Customize Home independently hides either accessory. The companion uses original ImageGen artwork and a brief hover response that respects reduced motion. The dark-first palette, robot identity and Home arrangement are preview proposals.
+
+Chrome on Windows rendered the Home at 1440 × 900 dark, 1200 × 800 light and 700 × 520 light. The browser walkthrough verified the composer, Assistant launch off Home, workspace-isolated conversation and draft, direct approval navigation, Escape focus return, five editable Widget shortcuts, independent accessory visibility, artwork loading, all 31 feature routes and the partial file-work recovery. The compact capture was checked after refining the toolbar. Replies are scripted and state is in browser memory. Native Narrator, runtime integration, durable state and desktop companion behavior need separate evidence.
+
+### App-wide visual system study
+
+The [visual system draft](WAYFINDER-WORK-DESIGN-DRAFT.md#app-wide-visual-system-study) records the violet and slate palette, 4 px spacing base, Inter type ramp, control sizing and semantic states used across the browser review preview. Activity uses an event and task filter, Library a searchable record list and document preview, Automations a weekly schedule and run record, and Manage a category index. The current native interface and palette decisions retain their own evidence above.
+
+Chrome on Windows rendered the five destinations at 1440 × 900 dark and 1200 × 800 light, plus compact Manage at 700 × 520. Browser checks covered compact width on five primary and 31 detail routes, Activity filters, Library search and preview return, schedule state, Manage category return, feature finder, Assistant, and keyboard dismissal and targeted retry on the file-work path. Six selected token pairs passed per theme. The lowest sampled text contrast was 6.07:1 and the lowest sampled focus-to-surface contrast was 6.41:1. This is prototype evidence. Native assistive technology and representative usability sessions remain open.
+
+## Native integration of the app-wide design
+
+The current Rust checkpoint uses the approved five-destination navigation. Library opens the existing workspace artifact store and supports filtering saved names. Manage groups the existing routes for workspace access, assistant capabilities, memory/data and application preferences. The two built-in palette IDs use the approved light and dark study colors. The other palette IDs, native file picker, workspace database and model route continue through their existing owners.
+
+The toolbar Assistant and Robot card open the same workspace Home state in a native modal. Closing returns focus to the trigger and keeps the draft. The Widget expands to five editable session-local shortcuts. The dashboard uses existing task and Activity records. The [integration audit](WAYFINDER-BACKEND-INTEGRATION-AUDIT.md) identifies missing orchestration, provider wiring and storage contracts. The [browser reference](wayfinder-work-preview.html) continues to show target-only interactions with synthetic data.
+
+The locked GNU Windows build regenerated the local shortcut. All 23 default Rust tests, both opt-in private-pipe tests with a synthetic loopback reply, and 42 Python tests passed. Formatting, Clippy with warnings denied and the UI fingerprint check passed. The egui fixture exercised navigation, the Widget and Robot entry points, compact layout, workspace behavior and artifact preview. A hidden-window capture returned only a helper-sized surface, so an interactive framebuffer and Windows Narrator remain unverified.
+
+## Exact prototype in the Tauri WebView
+
+The [Tauri preview](../../apps/wayfinder/webview/README.md) loads the approved HTML, Inter fonts and companion asset directly. The build preserves their relative paths and checks their hashes. It uses a separate identifier and launcher for the sample environment. The previous native adaptation remains the current owner's interface for workspace data and provider operations while the typed live-data bridge is pending.
+
+Chrome comparison of the original and staged HTML matched the content region geometry, font and palette state on Home, Activity, Library, Automations and Manage at 1200 × 800 and 700 × 520. The staged page retains the original sample actions and all 31 detail routes.
+
+The locked Windows GNU build succeeded with Tauri 2.13.0 and WebView2. The actual desktop WebView was compared with the reference at 1200 × 800 and 700 × 520. All five main destinations matched the sampled layout and palette checks, the local Inter and companion assets loaded, and the Assistant and approval review opened against the demo state. The shortcut points to the built executable. End-to-end live data and native assistive technology remain unverified.
+
 ## Windows accessibility qualification
 
 Keep Narrator, Windows contrast themes and monitor DPI as separate verification cases. Use the actual Windows desktop build and a disposable workspace. Record the Windows build, monitor DPI, active contrast scheme, and the controls and actions exercised.
@@ -162,4 +204,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: ba5157eeecefe347d0e0dc318411d3bf602843f7cdb7dc3b23b33fa5e741a555 -->
+<!-- wayfinder-desktop-ui-source: 8203de827264f697783e1ed7ed6dee9a0d204f378adc21e8a2529646ba68582c -->

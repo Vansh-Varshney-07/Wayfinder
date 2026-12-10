@@ -79,16 +79,12 @@ impl Card {
             Self::Running => "No running tasks.",
             Self::Attention => "No items need attention.",
             Self::Scheduled => "No scheduled work.",
-            Self::Widget => "Reserved for shortcuts.",
+            Self::Widget => "Open five workspace shortcuts.",
             Self::Completed => "No completed tasks.",
             Self::Recent => "No activity in this session.",
             Self::Workspace => "No workspace selected.",
-            Self::Robot => "Reserved for a companion.",
+            Self::Robot => "Open your workspace Assistant.",
         }
-    }
-
-    fn is_placeholder(self) -> bool {
-        matches!(self, Self::Widget | Self::Robot)
     }
 
     fn items(self, snapshot: &DashboardSnapshot) -> &[DashboardItem] {
@@ -140,7 +136,22 @@ impl Category {
 pub enum HomeAction {
     Workspaces(egui::Response),
     Activity { workspace_only: bool },
+    Navigate(&'static str),
+    Assistant(egui::Id),
 }
+
+const SHORTCUTS: [(&str, &str); 10] = [
+    ("Library", "Artifacts"),
+    ("Activity", "Activity"),
+    ("Automations", "Automations"),
+    ("Tools", "Tools"),
+    ("Memory", "Memory"),
+    ("Connections", "Connections"),
+    ("Browser Sessions", "Browser Sessions"),
+    ("Security", "Security"),
+    ("Data", "Data"),
+    ("Manage", "Manage"),
+];
 
 #[derive(Default)]
 pub struct Home {
@@ -153,6 +164,8 @@ pub struct Home {
     category: Category,
     newest_first: bool,
     attachments: Vec<PathBuf>,
+    widget_shortcuts: Option<[usize; 5]>,
+    editing_widget: bool,
     conversation: bool,
     configuring_model: bool,
     provider_chat: crate::provider_chat::ProviderChat,
@@ -195,7 +208,7 @@ impl Home {
             if !self.query.trim().is_empty() {
                 self.search(ui, board_height);
             } else if self.configuring_model || self.conversation {
-                self.chat_content(ui, board_height);
+                self.chat_content(ui, board_height, true);
             } else if let Some(card) = self.expanded {
                 let inset = self.board_transition(ui);
                 if let Some(next) =
@@ -211,7 +224,11 @@ impl Home {
                     .id_salt("home dashboard cards")
                     .max_height((board_height - inset - 27.0).max(0.0))
                     .auto_shrink([false, false])
-                    .show(ui, |ui| self.grid(ui, snapshot));
+                    .show(ui, |ui| {
+                        if let Some(next) = self.grid(ui, snapshot) {
+                            action = Some(next);
+                        }
+                    });
             }
         });
 
@@ -235,7 +252,7 @@ impl Home {
         } else {
             format!("{greeting}, {}", profile.trim())
         };
-        let hero = tint(p.surface, p.selected, 0.25);
+        let hero = tint(p.surface, p.selected, 0.75);
         Frame::new()
             .fill(hero)
             .stroke(Stroke::new(1.0_f32, tint(p.border, p.accent, 0.15)))
@@ -428,7 +445,8 @@ impl Home {
         ui.ctx().request_repaint();
     }
 
-    fn grid(&mut self, ui: &mut Ui, snapshot: &DashboardSnapshot) {
+    fn grid(&mut self, ui: &mut Ui, snapshot: &DashboardSnapshot) -> Option<HomeAction> {
+        let mut action = None;
         let width = ui.available_width();
         let columns = if width >= 730.0 { 4 } else { 2 };
         let gap = if columns == 2 { 7.0 } else { 12.0 };
@@ -448,7 +466,9 @@ impl Home {
                     };
                     let (header, item) =
                         self.card(ui, card, card.items(snapshot), card_width, columns == 2);
-                    if header.clicked() || item.is_some() {
+                    if card == Card::Robot && header.clicked() {
+                        action = Some(HomeAction::Assistant(header.id));
+                    } else if header.clicked() || item.is_some() {
                         self.dashboard_item = item;
                         self.dashboard_focus = Some(header.id);
                         self.focus_dashboard_back = true;
@@ -457,6 +477,7 @@ impl Home {
                 }
             });
         }
+        action
     }
 
     fn card(
@@ -473,39 +494,29 @@ impl Home {
         let (rect, slot) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         let header_bottom = rect.top() + if compact { 31.0 } else { 39.0 };
         let header_rect = Rect::from_min_max(rect.min, egui::pos2(rect.right(), header_bottom));
-        let can_expand = !card.is_placeholder();
-        let header = ui.interact(
-            header_rect,
-            slot.id.with("expand"),
-            if can_expand {
-                Sense::click()
-            } else {
-                Sense::hover()
-            },
-        );
-        if can_expand {
-            header.widget_info(|| {
-                egui::WidgetInfo::labeled(
-                    egui::WidgetType::Button,
-                    true,
-                    if card == Card::Recent {
-                        "View history".into()
-                    } else {
-                        format!("Expand {}", card.title())
-                    },
-                )
-            });
-        }
+        let header = ui.interact(header_rect, slot.id.with("expand"), Sense::click());
+        header.widget_info(|| {
+            egui::WidgetInfo::labeled(
+                egui::WidgetType::Button,
+                true,
+                match card {
+                    Card::Recent => "View history".into(),
+                    Card::Robot => "Open Assistant from companion".into(),
+                    _ => format!("Expand {}", card.title()),
+                },
+            )
+        });
         let glow = ui.ctx().animate_bool_with_time(
             header.id.with("preview hover"),
             header.hovered() || header.has_focus(),
             ui.style().animation_time * 0.7,
         );
-        let fill = if can_expand {
-            crate::theme::tint(theme.surface, theme.hover, glow)
-        } else {
+        let base = if matches!(card, Card::Widget | Card::Robot) {
             theme.subtle
+        } else {
+            theme.surface
         };
+        let fill = tint(base, theme.hover, glow);
         let painter = ui.painter().with_clip_rect(rect);
         painter.rect(
             rect.shrink(0.75),
@@ -520,10 +531,7 @@ impl Home {
         painter
             .with_clip_rect(Rect::from_min_max(
                 rect.min,
-                egui::pos2(
-                    rect.right() - if can_expand { 27.0 } else { pad },
-                    header_bottom,
-                ),
+                egui::pos2(rect.right() - 27.0, header_bottom),
             ))
             .text(
                 title_at,
@@ -532,20 +540,18 @@ impl Home {
                 bold(if compact { 12.5 } else { 14.0 }),
                 theme.text,
             );
-        if can_expand {
-            let c = header_rect.right_center() - vec2(pad + 4.0, 0.0);
-            icons::paint(&painter, Icon::Next, c, 15.0, theme.muted);
-            if card == Card::Recent && width >= 242.0 {
-                painter.text(
-                    c - vec2(12.0, 0.0),
-                    egui::Align2::RIGHT_CENTER,
-                    "View history",
-                    bold(11.0),
-                    theme.accent_ink,
-                );
-            }
-            ui_parts::focus_ring(ui, &header, 9);
+        let c = header_rect.right_center() - vec2(pad + 4.0, 0.0);
+        icons::paint(&painter, Icon::Next, c, 15.0, theme.muted);
+        if card == Card::Recent && width >= 242.0 {
+            painter.text(
+                c - vec2(12.0, 0.0),
+                egui::Align2::RIGHT_CENTER,
+                "View history",
+                bold(11.0),
+                theme.accent_ink,
+            );
         }
+        ui_parts::focus_ring(ui, &header, 9);
         let feed = Rect::from_min_max(
             egui::pos2(rect.left() + pad, header_bottom),
             rect.right_bottom() - vec2(pad, 6.0),
@@ -559,6 +565,20 @@ impl Home {
         feed_ui.set_clip_rect(ui.clip_rect().intersect(feed));
         let mut chosen = None;
         let populated = !items.is_empty();
+        if card == Card::Robot && !compact {
+            let size = 59.0;
+            let sprite = Rect::from_center_size(
+                feed.center_top() + vec2(0.0, 32.0 - 3.0 * glow),
+                vec2(size, size),
+            );
+            painter.image(
+                icons::companion(ui.ctx()),
+                sprite,
+                Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                Color32::WHITE,
+            );
+            feed_ui.add_space(63.0);
+        }
         if !populated {
             feed_ui.add_space(3.0);
             feed_ui.label(RichText::new(card.empty()).size(12.0).color(theme.muted));
@@ -661,6 +681,52 @@ impl Home {
                 ui.add_space(7.0);
                 ui.heading(RichText::new(card.title()).font(bold(22.0)));
                 ui.add_space(5.0);
+                if card == Card::Widget {
+                    let mut destination = None;
+                    let edit = ui.add(ui_parts::action(if self.editing_widget {
+                        "Done"
+                    } else {
+                        "Edit shortcuts"
+                    }));
+                    ui_parts::focus_ring(ui, &edit, 8);
+                    if edit.clicked() {
+                        self.editing_widget = !self.editing_widget;
+                    }
+                    let shortcuts = self.widget_shortcuts.get_or_insert([0, 1, 2, 3, 4]);
+                    ScrollArea::vertical()
+                        .id_salt("widget shortcuts")
+                        .max_height((height - 110.0).max(28.0))
+                        .show(ui, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                for (index, shortcut) in shortcuts.iter_mut().enumerate() {
+                                    let (name, route) = SHORTCUTS[*shortcut];
+                                    if self.editing_widget {
+                                        egui::ComboBox::from_id_salt(("widget shortcut", index))
+                                            .selected_text(name)
+                                            .show_ui(ui, |ui| {
+                                                for (slot, &(label, _)) in
+                                                    SHORTCUTS.iter().enumerate()
+                                                {
+                                                    ui.selectable_value(shortcut, slot, label);
+                                                }
+                                            });
+                                    } else {
+                                        let button = ui.add(ui_parts::icon_action(
+                                            ui,
+                                            name,
+                                            Icon::page(route),
+                                            false,
+                                        ));
+                                        ui_parts::focus_ring(ui, &button, 8);
+                                        if button.clicked() {
+                                            destination = Some(HomeAction::Navigate(route));
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    return destination;
+                }
                 ScrollArea::vertical()
                     .id_salt(("expanded home card", card.title()))
                     .max_height((height - 98.0).max(12.0))
@@ -775,14 +841,45 @@ impl Home {
         });
     }
 
-    fn chat_content(&mut self, ui: &mut Ui, height: f32) {
+    pub fn assistant(
+        &mut self,
+        ui: &mut Ui,
+        height: f32,
+        window: Option<&eframe::Frame>,
+        scope: &str,
+    ) -> bool {
+        self.provider_chat.poll();
+        let close = ui
+            .horizontal(|ui| {
+                ui_parts::section_heading(ui, "Wayfinder Assistant");
+                let button = ui.add(ui_parts::action("Close"));
+                ui_parts::focus_ring(ui, &button, 8);
+                button.clicked()
+            })
+            .inner;
+        ui_parts::supporting_text(ui, scope);
+        ui.push_id("app-wide assistant", |ui| {
+            self.chat_content(ui, height, false);
+            self.composer(ui, ui.available_width() < 490.0, window);
+        });
+        close
+    }
+
+    pub fn close_assistant(&mut self) {
+        self.configuring_model = false;
+        self.provider_chat.clear_key_entry();
+    }
+
+    fn chat_content(&mut self, ui: &mut Ui, height: f32, show_dashboard: bool) {
         ui.horizontal_wrapped(|ui| {
-            let dashboard = ui.add(ui_parts::icon_action(ui, "Dashboard", Icon::Back, false));
-            ui_parts::focus_ring(ui, &dashboard, 8);
-            if dashboard.clicked() {
-                self.configuring_model = false;
-                self.conversation = false;
-                self.provider_chat.clear_key_entry();
+            if show_dashboard {
+                let dashboard = ui.add(ui_parts::icon_action(ui, "Dashboard", Icon::Back, false));
+                ui_parts::focus_ring(ui, &dashboard, 8);
+                if dashboard.clicked() {
+                    self.configuring_model = false;
+                    self.conversation = false;
+                    self.provider_chat.clear_key_entry();
+                }
             }
             ui_parts::section_heading(
                 ui,
@@ -892,6 +989,14 @@ impl Home {
                     }
                 }
                 let status = self.provider_chat.status();
+                if !self.provider_chat.memory_result.is_empty() {
+                    ScrollArea::vertical()
+                        .id_salt("iron-web-command-result")
+                        .max_height(120.0)
+                        .show(ui, |ui| {
+                            ui.label(&self.provider_chat.memory_result);
+                        });
+                }
                 if !status.is_empty() {
                     ui.add(
                         egui::Label::new(RichText::new(status).size(12.0).color(p.muted))
@@ -984,9 +1089,7 @@ impl Home {
                         let tooltip = if waiting {
                             "Stop waiting for the model"
                         } else {
-                            self.provider_chat
-                                .blocked_reason()
-                                .unwrap_or("Send to the selected provider")
+                            self.provider_chat.send_hint()
                         };
                         let button = ui
                             .add_enabled(

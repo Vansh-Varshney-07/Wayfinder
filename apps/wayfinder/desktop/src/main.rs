@@ -5,6 +5,7 @@ mod brand;
 mod home;
 mod icons;
 mod meeting_artifacts;
+mod memory_gateway;
 mod motion;
 mod native;
 mod pages;
@@ -103,9 +104,48 @@ fn configure_ui(ctx: &egui::Context) {
 
 const SIDEBAR_COMPACT: f32 = 60.0;
 const SIDEBAR_MIN: f32 = 176.0;
-const SIDEBAR_DEFAULT: f32 = 208.0;
+const SIDEBAR_DEFAULT: f32 = 184.0;
 const SIDEBAR_MAX: f32 = 336.0;
-const RESOURCE_PAGES: [&str; 3] = ["Agents", "Skills", "Tools"];
+const MANAGE_GROUPS: [(&str, &[(&str, &str)]); 4] = [
+    (
+        "Workspace & access",
+        &[
+            ("Workspaces", "Select or manage a workspace"),
+            ("Connections", "Set up accounts and inspect dependencies"),
+            (
+                "Browser Sessions",
+                "Inspect saved browser session availability",
+            ),
+            ("Security", "View permission and approval availability"),
+        ],
+    ),
+    (
+        "Assistant & capabilities",
+        &[
+            ("App assistant", "Inspect the built-in assistant"),
+            ("Agents", "Browse discovered agents"),
+            ("Skills", "Browse reusable procedures"),
+            ("Tools", "Inspect tools, actions and requirements"),
+        ],
+    ),
+    (
+        "Memory & local data",
+        &[
+            ("Memory", "Use workspace-scoped Iron Web commands"),
+            (
+                "Data",
+                "Inspect local records, storage and backup availability",
+            ),
+        ],
+    ),
+    (
+        "App preferences",
+        &[
+            ("Settings", "Change appearance and inspect shortcuts"),
+            ("Profile", "Change your local display name"),
+        ],
+    ),
+];
 
 struct SidebarDrag {
     offset: f32,
@@ -121,7 +161,11 @@ enum SettingsPage {
 }
 
 struct Shell {
-    resources_open: bool,
+    manage_group: usize,
+    manage_query: String,
+    focus_manage_query: bool,
+    assistant_open: bool,
+    assistant_anchor: Option<egui::Id>,
     sidebar_open: bool,
     sidebar_width: f32,
     sidebar_drawn: f32,
@@ -170,7 +214,11 @@ impl Shell {
         };
         theme.apply(&cc.egui_ctx);
         Self {
-            resources_open: false,
+            manage_group: 0,
+            manage_query: String::new(),
+            focus_manage_query: false,
+            assistant_open: false,
+            assistant_anchor: None,
             sidebar_open: cc
                 .storage
                 .and_then(|storage| storage.get_string("sidebar_open"))
@@ -396,142 +444,145 @@ impl Shell {
                 );
 
                 let row = if ui.available_height() < 500.0 {
-                    34.0
+                    36.0
                 } else {
-                    39.0
+                    44.0
                 };
                 ui.add_space(8.0);
-                for label in ["Home", "Activity", "Artifacts", "Automations"] {
-                    if nav(ui, label, self.current == label, label_opacity, false, row).clicked() {
-                        self.current = label;
+                for (label, route) in [
+                    ("Home", "Home"),
+                    ("Activity", "Activity"),
+                    ("Library", "Artifacts"),
+                    ("Automations", "Automations"),
+                    ("Manage", "Manage"),
+                ] {
+                    let selected = self.current == route
+                        || (route == "Manage"
+                            && !matches!(
+                                self.current,
+                                "Home" | "Activity" | "Artifacts" | "Automations"
+                            ));
+                    if nav(ui, label, selected, label_opacity, row).clicked() {
+                        self.current = route;
                     }
                 }
-                ui.add_space(4.0);
-                ui.separator();
-                let in_resources = RESOURCE_PAGES.contains(&self.current);
-                let resources = nav(
-                    ui,
-                    "Resources",
-                    in_resources && !self.resources_open,
-                    label_opacity,
-                    false,
-                    row,
-                )
-                .on_hover_text("Resources");
-                if self.sidebar_open {
-                    egui::Popup::close_id(ctx, egui::Popup::default_response_id(&resources));
-                    if resources.clicked() {
-                        self.resources_open = !self.resources_open;
-                        ctx.request_repaint();
-                    }
-                    let open = self.resources_open;
-                    let fraction = ctx.animate_bool_with_time(
-                        resources.id.with("inline resources"),
-                        open,
-                        if motion::enabled(ctx) {
-                            motion::DISCLOSURE
-                        } else {
-                            0.0
-                        },
-                    );
-                    if label_opacity > 0.0 {
-                        let center = resources.rect.right_center() - vec2(14.0, 0.0);
-                        let turn = ctx.animate_bool_with_time(
-                            resources.id.with("resource caret"),
-                            open,
-                            if motion::enabled(ctx) {
-                                motion::LABEL
-                            } else {
-                                0.0
-                            },
-                        );
-                        icons::paint_rotated(
-                            ui.painter(),
-                            Icon::Next,
-                            center,
-                            15.0,
-                            turn * std::f32::consts::FRAC_PI_2,
-                            p.muted.gamma_multiply(label_opacity),
-                        );
-                    }
-                    if fraction > 0.0 {
-                        let child_row = row - 5.0;
-                        let (area, _) = ui.allocate_exact_size(
-                            vec2(ui.available_width(), fraction * 3.0 * (child_row + 2.0)),
-                            Sense::hover(),
-                        );
-                        let mut group = ui.new_child(
-                            egui::UiBuilder::new()
-                                .id_salt("inline resources")
-                                .max_rect(area)
-                                .layout(Layout::top_down(Align::Min)),
-                        );
-                        group.set_clip_rect(area.intersect(ui.clip_rect()));
-                        group.spacing_mut().item_spacing.y = 2.0;
-                        group.multiply_opacity(fraction);
-                        if !open {
-                            group.disable();
-                        }
-                        for label in RESOURCE_PAGES {
-                            if nav(
-                                &mut group,
-                                label,
-                                self.current == label,
-                                label_opacity,
-                                true,
-                                child_row,
-                            )
-                            .clicked()
-                            {
-                                self.current = label;
-                            }
-                        }
-                    }
-                } else {
-                    let popup_id = egui::Popup::default_response_id(&resources);
-                    let was_open = egui::Popup::is_id_open(ctx, popup_id);
-                    let escape = ui.input(|input| input.key_pressed(egui::Key::Escape));
-                    let popup = egui::Popup::menu(&resources)
-                        .align(egui::RectAlign::RIGHT_START)
-                        .gap(5.0)
-                        .frame(ui_parts::surface(ctx).inner_margin(9).shadow(p.shadow))
-                        .show(|ui| {
-                            ui.set_width(156.0);
-                            ui_parts::section_heading(ui, "Resources");
-                            for (index, label) in RESOURCE_PAGES.into_iter().enumerate() {
-                                let item = nav(ui, label, self.current == label, 1.0, false, 34.0);
-                                if index == 0 && !was_open {
-                                    item.request_focus();
-                                }
-                                if item.clicked() {
-                                    self.current = label;
-                                    self.resources_open = true;
-                                    ui.close();
-                                    resources.request_focus();
-                                }
-                            }
-                        });
-                    ui_parts::animate_popup(
-                        &resources,
-                        popup.as_ref().map(|menu| &menu.response),
-                        vec2(-4.0, 0.0),
-                    );
-                    if was_open && escape {
-                        resources.request_focus();
-                    }
-                }
-
-                ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
-                    for label in ["Settings", "Security"] {
-                        if nav(ui, label, self.current == label, label_opacity, false, row)
-                            .clicked()
-                        {
-                            self.current = label;
-                        }
-                    }
-                    ui.separator();
-                });
             });
+    }
+
+    fn manage(&mut self, ui: &mut Ui) {
+        ui_parts::page_intro(
+            ui,
+            "Manage",
+            "Configure your workspace and this application.",
+            self.workspaces.active_name(),
+        );
+        let search = ui.add(
+            egui::TextEdit::singleline(&mut self.manage_query)
+                .hint_text("Find features")
+                .char_limit(100)
+                .desired_width(264.0),
+        );
+        ui_parts::name_editor(&search, "Find features", &self.manage_query);
+        ui_parts::focus_ring(ui, &search, 8);
+        if std::mem::take(&mut self.focus_manage_query) {
+            search.request_focus();
+        }
+        ui.add_space(8.0);
+        ui.horizontal_wrapped(|ui| {
+            for (index, (label, _)) in MANAGE_GROUPS.iter().enumerate() {
+                let choice = ui.add(
+                    Button::new(*label)
+                        .selected(index == self.manage_group)
+                        .min_size(vec2(0.0, 36.0)),
+                );
+                ui_parts::focus_ring(ui, &choice, 8);
+                if choice.clicked() {
+                    self.manage_group = index;
+                    self.manage_query.clear();
+                }
+            }
+        });
+        ui.add_space(12.0);
+        let query = self.manage_query.trim().to_lowercase();
+        let (heading, group) = MANAGE_GROUPS[self.manage_group];
+        let entries = if query.is_empty() {
+            group.to_vec()
+        } else {
+            MANAGE_GROUPS
+                .iter()
+                .flat_map(|(_, items)| items.iter().copied())
+                .chain([
+                    ("Home", "Start or resume work"),
+                    ("Library", "Browse workspace artifacts"),
+                    ("Activity", "Inspect recorded events"),
+                    ("Automations", "Browse workflow drafts"),
+                ])
+                .filter(|(title, description)| {
+                    title.to_lowercase().contains(&query)
+                        || description.to_lowercase().contains(&query)
+                })
+                .collect()
+        };
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            ui_parts::panel(ui, |ui| {
+                ui_parts::section_heading(
+                    ui,
+                    if query.is_empty() {
+                        heading
+                    } else {
+                        "Search results"
+                    },
+                );
+                if entries.is_empty() {
+                    ui_parts::supporting_text(ui, "No features match this search.");
+                }
+                for (label, description) in entries {
+                    ui.separator();
+                    let response = device_link(ui, label, description);
+                    if label == "Workspaces" {
+                        self.workspaces.popup(&response);
+                    } else if response.clicked() {
+                        if label == "App assistant" || label == "Settings" {
+                            self.settings_page = if label == "App assistant" {
+                                SettingsPage::Assistant
+                            } else {
+                                SettingsPage::General
+                            };
+                            self.current = "Settings";
+                        } else {
+                            self.current = if label == "Library" {
+                                "Artifacts"
+                            } else {
+                                label
+                            };
+                        }
+                    }
+                }
+            });
+        });
+    }
+
+    fn show_assistant(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
+        if !self.assistant_open {
+            return;
+        }
+        let (scope, home) = self.workspaces.active_home().map_or(
+            ("No workspace selected", &mut self.home),
+            |(name, home, _)| (name, home),
+        );
+        let width = (ctx.content_rect().width() * 0.58).clamp(320.0, 640.0);
+        let height = (ctx.content_rect().height() - 180.0).clamp(150.0, 420.0);
+        let modal = egui::Modal::new(egui::Id::new("workspace assistant")).show(ctx, |ui| {
+            ui.set_width(width);
+            home.assistant(ui, height, window, scope)
+        });
+        if modal.inner || modal.should_close() {
+            self.assistant_open = false;
+            home.close_assistant();
+            if let Some(anchor) = self.assistant_anchor.take() {
+                ctx.memory_mut(|memory| memory.request_focus(anchor));
+            }
+        }
     }
 
     fn header(&mut self, ctx: &egui::Context) {
@@ -751,6 +802,23 @@ impl Shell {
                         ui_parts::focus_ring(ui, &toggle, 7);
                         if toggle.clicked() {
                             self.toggle_sidebar(ctx);
+                        }
+                        let wide = ui.available_width() >= 205.0;
+                        let assistant = ui
+                            .add(ui_parts::icon_action(
+                                ui,
+                                if wide { "Assistant" } else { "" },
+                                Icon::Chat,
+                                false,
+                            ))
+                            .on_hover_text("Open workspace Assistant");
+                        assistant.widget_info(|| {
+                            egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Assistant")
+                        });
+                        ui_parts::focus_ring(ui, &assistant, 8);
+                        if assistant.clicked() {
+                            self.assistant_open = true;
+                            self.assistant_anchor = Some(assistant.id);
                         }
                         if ui.available_width() > 0.0 {
                             if self.current == "Home" {
@@ -1053,6 +1121,16 @@ impl Shell {
             ui_parts::clear_dialog_motion(ctx);
             self.current = "Home";
         }
+        if !self.assistant_open
+            && ctx.memory(|memory| memory.top_modal_layer().is_none())
+            && ctx.input_mut(|input| {
+                input.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, egui::Key::K)
+            })
+        {
+            self.current = "Manage";
+            self.manage_query.clear();
+            self.focus_manage_query = true;
+        }
         if self.current == "Home" || self.current == "Activity" {
             self.workspaces.refresh_dashboard(ctx);
         }
@@ -1102,13 +1180,22 @@ impl Shell {
                             self.current = "Activity";
                             ctx.request_repaint();
                         }
+                        Some(home::HomeAction::Navigate(route)) => {
+                            self.current = route;
+                            ctx.request_repaint();
+                        }
+                        Some(home::HomeAction::Assistant(anchor)) => {
+                            self.assistant_open = true;
+                            self.assistant_anchor = Some(anchor);
+                            ctx.request_repaint();
+                        }
                         None => {}
                     }
                     return;
                 }
                 let width_limit = match self.current {
                     "Tools" => 1360.0,
-                    "Activity" => 930.0,
+                    "Activity" | "Manage" | "Artifacts" | "Automations" => 960.0,
                     "Profile" => 560.0,
                     _ => 760.0,
                 };
@@ -1116,6 +1203,33 @@ impl Shell {
                 ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
                     ui.set_width(size.x);
                     match self.current {
+                        "Manage" => self.manage(ui),
+                        "Memory" => {
+                            ui_parts::page_intro(
+                                ui,
+                                "Memory",
+                                "Remember, recall or forget notes in the active workspace.",
+                                self.workspaces.active_name(),
+                            );
+                            ui_parts::panel(ui, |ui| {
+                                ui_parts::section_heading(ui, "Workspace memory commands");
+                                ui_parts::supporting_text(
+                                    ui,
+                                    "/remember <note> · /recall <words> · /forget <id>",
+                                );
+                                let assistant = ui.add(ui_parts::icon_action(
+                                    ui,
+                                    "Open Assistant",
+                                    Icon::Chat,
+                                    true,
+                                ));
+                                ui_parts::focus_ring(ui, &assistant, 8);
+                                if assistant.clicked() {
+                                    self.assistant_open = true;
+                                    self.assistant_anchor = Some(assistant.id);
+                                }
+                            });
+                        }
                         "Settings" => self.settings(ui),
                         "Activity" => {
                             if let Some(anchor) = self.activity.show(ui, &self.workspaces) {
@@ -1170,6 +1284,7 @@ impl Shell {
             });
         self.workspaces.create_dialog(ctx);
         ui_parts::finish_dialog_motion(ctx);
+        self.show_assistant(ctx, window);
         if self.theme != before && self.theme_transition.is_none() {
             self.theme.apply(ctx);
         }
@@ -1228,7 +1343,7 @@ fn shortcut_row(ui: &mut Ui, label: &str, keys: &str) {
 
 fn device_link(ui: &mut Ui, title: &str, copy: &str) -> Response {
     let p = palette(ui.ctx());
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 51.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, title));
     if response.hovered() {
         ui.painter().rect_filled(rect, 7, p.hover);
@@ -1245,13 +1360,15 @@ fn device_link(ui: &mut Ui, title: &str, copy: &str) -> Response {
         bold(13.0),
         p.text,
     );
-    ui.painter().text(
-        icon + vec2(23.0, 9.0),
-        Align2::LEFT_CENTER,
+    let description = ui_parts::ellipsized(
+        ui,
         copy,
         FontId::proportional(12.0),
         p.muted,
+        (rect.width() - 76.0).max(1.0),
     );
+    let position = icon + vec2(23.0, 9.0 - description.size().y / 2.0);
+    ui.painter().galley(position, description, p.muted);
     icons::paint(
         ui.painter(),
         Icon::Next,
@@ -1282,14 +1399,7 @@ fn paint_rail_label(
     }
 }
 
-fn nav(
-    ui: &mut Ui,
-    label: &str,
-    selected: bool,
-    opacity: f32,
-    nested: bool,
-    height: f32,
-) -> Response {
+fn nav(ui: &mut Ui, label: &str, selected: bool, opacity: f32, height: f32) -> Response {
     let p = palette(ui.ctx());
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
@@ -1314,19 +1424,15 @@ fn nav(
             .rect_filled(rect, 7, p.hover.gamma_multiply(hover));
     }
     ui_parts::focus_ring(ui, &response, 7);
-    let center = rect.left_center() + vec2(if nested { 32.0 } else { 22.0 }, 0.0);
+    let center = rect.left_center() + vec2(22.0, 0.0);
     icons::paint(
         ui.painter(),
         Icon::page(label),
         center,
-        if nested { 18.0 } else { 21.0 },
+        20.0,
         if selected { p.accent_ink } else { p.muted },
     );
-    let text_rect = if label == "Resources" {
-        Rect::from_min_max(rect.min, rect.max - vec2(25.0, 0.0))
-    } else {
-        rect
-    };
+    let text_rect = rect;
     paint_rail_label(
         ui,
         text_rect,
@@ -1356,7 +1462,11 @@ mod tests {
         Theme::Amethyst.apply(ctx);
         ctx.style_mut(|style| style.animation_time = 0.0);
         Shell {
-            resources_open: false,
+            manage_group: 0,
+            manage_query: String::new(),
+            focus_manage_query: false,
+            assistant_open: false,
+            assistant_anchor: None,
             sidebar_open: true,
             sidebar_width: SIDEBAR_DEFAULT,
             sidebar_drawn: SIDEBAR_DEFAULT,
@@ -1604,7 +1714,6 @@ mod tests {
             }
             frame(shell, vec![])
         };
-        assert!(!shell.resources_open);
         let card = click(&mut shell, label_center(&initial, "Running Tasks"));
         let dashboard = click(&mut shell, label_center(&card, "Dashboard"));
         let _ = label_center(&dashboard, "Robot");
@@ -1615,27 +1724,28 @@ mod tests {
                 .rect
                 .center()
         };
-        let resources_y = label_center(&dashboard, "Resources").y;
+        let widget = click(&mut shell, label_center(&dashboard, "Widget"));
+        assert!(contains_label(&widget, "Memory"));
+        let dashboard = click(&mut shell, label_center(&widget, "Dashboard"));
+        let assistant = click(&mut shell, label_center(&dashboard, "Robot"));
+        assert!(contains_label(&assistant, "Wayfinder Assistant"));
+        let dashboard = click(&mut shell, label_center(&assistant, "Close"));
+        assert!(!shell.assistant_open);
+        let _ = label_center(&dashboard, "Manage");
         let collapsed = click(&mut shell, center("sidebar toggle"));
         assert!(!shell.sidebar_open);
-        assert!(!contains_label(&collapsed, "Artifacts"));
-        let resources = click(&mut shell, pos2(32.0, resources_y));
-        assert!(contains_label(&resources, "Skills"));
-        let _ = frame(
-            &mut shell,
-            vec![egui::Event::Key {
-                key: egui::Key::Escape,
-                physical_key: None,
-                pressed: true,
-                repeat: false,
-                modifiers: egui::Modifiers::NONE,
-            }],
+        assert!(!contains_label(&collapsed, "Library"));
+        for _ in 0..30 {
+            let _ = frame(&mut shell, vec![]);
+        }
+        let target = center("sidebar toggle");
+        let restored = click(&mut shell, target);
+        assert!(
+            shell.sidebar_open,
+            "expand at {target:?}, control now {:?}",
+            center("sidebar toggle")
         );
-        let compact = frame(&mut shell, vec![]);
-        assert!(!contains_label(&compact, "Skills"));
-        let restored = click(&mut shell, center("sidebar toggle"));
-        assert!(shell.sidebar_open);
-        let _ = label_center(&restored, "Artifacts");
+        let _ = label_center(&restored, "Library");
         assert!((shell.sidebar_drawn - SIDEBAR_DEFAULT).abs() < 0.1);
 
         let _ = frame(&mut shell, vec![]);
@@ -1793,8 +1903,11 @@ mod tests {
 
         let closed = frame(&mut shell, vec![]);
         assert!(!contains_label(&closed, "Tools"));
-        let expanded = click(&mut shell, label_center(&closed, "Resources"));
-        assert!(shell.resources_open);
+        let manage = click(&mut shell, label_center(&closed, "Manage"));
+        let expanded = click(
+            &mut shell,
+            label_center(&manage, "Assistant & capabilities"),
+        );
         click(&mut shell, label_center(&expanded, "Tools"));
         assert_eq!(shell.current, "Tools");
 
@@ -1805,7 +1918,9 @@ mod tests {
             profile.shapes.iter().any(|shape| matches!(&shape.shape,
             Shape::Rect(rect) if rect.fill == surface && (rect.rect.width() - 560.0).abs() <= 1.5))
         );
-        let settings = click(&mut shell, label_center(&profile, "Settings"));
+        let manage = click(&mut shell, label_center(&profile, "Manage"));
+        let preferences = click(&mut shell, label_center(&manage, "App preferences"));
+        let settings = click(&mut shell, label_center(&preferences, "Settings"));
         assert_eq!(shell.current, "Settings");
         let connections = click(&mut shell, label_center(&settings, "Connections"));
         assert!(contains_label(&connections, "Connect Gmail"));
@@ -1832,7 +1947,8 @@ mod tests {
         assert!(ctx.style().visuals.dark_mode);
 
         let home = frame(&mut shell, vec![]);
-        let settings = click(&mut shell, label_center(&home, "Settings"));
+        let manage = click(&mut shell, label_center(&home, "Manage"));
+        let settings = click(&mut shell, label_center(&manage, "Settings"));
         let general = click(&mut shell, label_center(&settings, "General"));
         let picker = click(&mut shell, label_center(&general, "Moonlight Silver"));
         click(&mut shell, label_center(&picker, "Ayu Light"));

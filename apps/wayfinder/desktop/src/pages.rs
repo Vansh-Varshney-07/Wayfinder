@@ -20,7 +20,7 @@ const ACTIVITY: Option<(&str, &str)> = Some(("View activity", "Activity"));
 pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
     ui_parts::page_intro(
         ui,
-        "Artifacts",
+        "Library",
         "Files and documents saved in this workspace.",
         Some(workspaces.active_name().unwrap_or("No workspace selected")),
     );
@@ -96,12 +96,35 @@ pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Wo
         }
     }
     let mut selected = None;
+    let filter_id = egui::Id::new(("library filter", workspaces.active_id()));
+    let mut query = ui.data(|data| data.get_temp::<String>(filter_id).unwrap_or_default());
+    if !workspaces.artifacts.is_empty() {
+        let search = ui.add(
+            egui::TextEdit::singleline(&mut query)
+                .hint_text("Filter saved files")
+                .char_limit(160),
+        );
+        ui_parts::name_editor(&search, "Filter saved files", &query);
+        ui_parts::focus_ring(ui, &search, 8);
+        if search.changed() {
+            ui.data_mut(|data| data.insert_temp(filter_id, query.clone()));
+        }
+        ui.add_space(8.0);
+    }
+    let query = query.trim().to_lowercase();
+    let matching = workspaces
+        .artifacts
+        .iter()
+        .filter(|artifact| artifact.name.to_lowercase().contains(&query));
+    if !query.is_empty() && matching.clone().next().is_none() {
+        ui_parts::supporting_text(ui, "No saved files match this filter.");
+    }
     ScrollArea::vertical()
         .id_salt("meeting library")
         .show(ui, |ui| {
             let width = ((ui.available_width() - 12.0) / 2.0).clamp(110.0, 300.0);
             ui.horizontal_wrapped(|ui| {
-                for artifact in &workspaces.artifacts {
+                for artifact in matching {
                     ui.push_id(&artifact.id, |ui| {
                         ui.allocate_ui_with_layout(
                             egui::vec2(width, 74.0),

@@ -2,7 +2,7 @@ use anyhow::{ensure, Context, Result};
 use rusqlite::{params, Connection, OptionalExtension, TransactionBehavior};
 use std::path::Path;
 
-use crate::embedding::DIM;
+use crate::DIM;
 
 pub const KINDS: &[&str] = &[
     "fact",
@@ -73,6 +73,30 @@ pub fn open(path: &Path) -> Result<Connection> {
 }
 
 pub type EmbeddedPassage = (std::ops::Range<usize>, Vec<f32>);
+
+pub fn save_note(db: &mut Connection, workspace: &str, text: &str) -> Result<i64> {
+    ensure!(!text.trim().is_empty(), "empty note");
+    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    tx.execute(
+        "INSERT INTO memory(workspace,kind,source_text,recorded_at)
+         VALUES(?1,'episode',?2,unixepoch())",
+        params![workspace, text],
+    )?;
+    let id = tx.last_insert_rowid();
+    tx.execute(
+        "INSERT INTO passage(source_id,byte_start,byte_end,body) VALUES(?1,0,?2,?3)",
+        params![id, i64::try_from(text.len())?, text],
+    )?;
+    tx.commit()?;
+    Ok(id)
+}
+
+pub fn forget_note(db: &Connection, workspace: &str, id: i64) -> Result<bool> {
+    Ok(db.execute(
+        "DELETE FROM memory WHERE workspace=?1 AND id=?2 AND kind='episode'",
+        params![workspace, id],
+    )? == 1)
+}
 
 pub fn event_source(
     db: &Connection,
@@ -160,7 +184,14 @@ fn write_passages(
         let body = text.get(range.clone()).context("invalid passage range")?;
         ensure!(vector.len() == DIM, "invalid embedding dimensions");
         let bytes: Vec<u8> = vector.iter().flat_map(|v| v.to_le_bytes()).collect();
-        insert.execute(params![id, range.start, range.end, body, profile, bytes])?;
+        insert.execute(params![
+            id,
+            i64::try_from(range.start)?,
+            i64::try_from(range.end)?,
+            body,
+            profile,
+            bytes
+        ])?;
     }
     Ok(())
 }
