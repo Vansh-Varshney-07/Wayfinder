@@ -246,6 +246,13 @@ def send(request, provider, endpoint, target, scope, *, call, get_key):
                 or local_format.get("format") != "gguf"):
             raise ChatError("Ollama did not confirm a local GGUF model. Choose an installed local model.")
     headers, body = payload_for(provider, model, messages, key, instructions)
+    variant = request.get("variant", "")
+    if variant not in ("", "default", "no_thinking", "thinking"):
+        raise ChatError("Choose a supported model variant.")
+    if variant in ("no_thinking", "thinking"):
+        if provider != "nvidia" or model != "nvidia/nemotron-3.5-lightning-30b-a3b" or mode != "chat":
+            raise ChatError("This model route does not expose the selected variant.")
+        body["chat_template_kwargs"] = {"enable_thinking": variant == "thinking"}
     response = reply_text(provider, call(endpoint, headers, body, local=provider == "ollama"))
     if key:
         response = response.replace(key, "[credential redacted]")

@@ -181,6 +181,7 @@ impl Workspaces {
                 home.set_workspace(&row.id);
                 let dashboard = DashboardSnapshot {
                     workspaces: vec![DashboardItem {
+                        task_id: None,
                         title: row.name.clone(),
                         status: "Active workspace".into(),
                         summary: String::new(),
@@ -205,25 +206,20 @@ impl Workspaces {
                     "completed" => &mut workspace.dashboard.completed,
                     _ => continue,
                 };
+                let state = task.state.replace('_', " ");
+                let status = match task.recorded {
+                    Some(date) => format!("{state} · {date}"),
+                    None => state,
+                };
                 list.push(DashboardItem {
+                    task_id: Some(task.id),
                     title: task.title,
-                    status: task.state.replace('_', " "),
+                    status,
                     summary: task.stage.unwrap_or_default(),
                     details: vec![],
                     progress: None,
                 });
             }
-            workspace.dashboard.recent_activity = self
-                .workspace_activity
-                .iter()
-                .map(|event| DashboardItem {
-                    title: event.summary.clone(),
-                    status: event.workspace.clone(),
-                    summary: String::new(),
-                    details: vec![],
-                    progress: None,
-                })
-                .collect();
         }
     }
 
@@ -264,6 +260,128 @@ impl Workspaces {
     pub fn active_home(&mut self) -> Option<(&str, &mut Home, &DashboardSnapshot)> {
         let workspace = self.entries.get_mut(self.active?)?;
         Some((&workspace.name, &mut workspace.home, &workspace.dashboard))
+    }
+
+    pub fn active_dashboard(&self) -> Option<&DashboardSnapshot> {
+        Some(&self.entries.get(self.active?)?.dashboard)
+    }
+
+    pub fn names(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.entries
+            .iter()
+            .map(|workspace| (workspace.id.as_str(), workspace.name.as_str()))
+    }
+
+    pub fn show_page(&mut self, ui: &mut Ui, selected: &mut Option<String>) -> bool {
+        let mut create = false;
+        ui.horizontal_wrapped(|ui| {
+            ui_parts::page_heading(ui, "Workspaces", "Manage the scope of your work.");
+            let add = ui.add_enabled(
+                self.ready && !self.pending,
+                ui_parts::primary_action(ui, "New workspace"),
+            );
+            ui_parts::focus_ring(ui, &add, 8);
+            create = add.clicked();
+        });
+        if !self.ready || self.pending {
+            ui_parts::status_line(ui, self.status());
+            return create;
+        }
+        let mut activate = None;
+        egui::ScrollArea::vertical()
+            .id_salt("workspace page")
+            .show(ui, |ui| {
+                for workspace in &self.entries {
+                    let active = self.active_id() == Some(workspace.id.as_str());
+                    ui_parts::panel(ui, |ui| {
+                        let row = ui.selectable_label(
+                            selected.as_deref() == Some(workspace.id.as_str()),
+                            &workspace.name,
+                        );
+                        ui_parts::focus_ring(ui, &row, 8);
+                        if row.clicked() {
+                            *selected = Some(workspace.id.clone());
+                        }
+                        if active {
+                            ui_parts::supporting_text(ui, "Active workspace");
+                        }
+                        if selected.as_deref() == Some(workspace.id.as_str()) {
+                            let open =
+                                ui.add_enabled(!active, ui_parts::action("Activate workspace"));
+                            if open.clicked() {
+                                activate = Some(workspace.id.clone());
+                            }
+                            let delete = ui.add(ui_parts::action("Delete workspace"));
+                            if delete.clicked() {
+                                self.deleting =
+                                    Some((workspace.id.clone(), workspace.name.clone()));
+                                self.dialog_anchor = Some(delete.id);
+                                self.name.clear();
+                                self.error = None;
+                                self.focus_name = true;
+                            }
+                        }
+                    });
+                    ui.add_space(7.0);
+                }
+                if self.entries.is_empty() {
+                    ui_parts::supporting_text(ui, "Create a workspace to get started.");
+                }
+            });
+        if let Some(id) = activate {
+            self.send(Request::Select(id));
+        }
+        if let Some(error) = &self.error {
+            ui_parts::status_line(ui, error);
+        }
+        create
+    }
+
+    pub fn begin_new_page(&mut self) {
+        self.name.clear();
+        self.error = None;
+        self.focus_name = true;
+    }
+
+    pub fn show_new_page(&mut self, ui: &mut Ui) -> bool {
+        ui_parts::page_heading(
+            ui,
+            "New workspace",
+            "The new workspace becomes active after it is created.",
+        );
+        ui_parts::panel(ui, |ui| {
+            let label = ui.label("Workspace name");
+            let input = ui
+                .add_enabled(
+                    self.ready && !self.pending,
+                    TextEdit::singleline(&mut self.name).char_limit(48),
+                )
+                .labelled_by(label.id);
+            ui_parts::focus_ring(ui, &input, 8);
+            if std::mem::take(&mut self.focus_name) {
+                input.request_focus();
+            }
+            let valid = self.ready && !self.pending && self.name_error().is_none();
+            let enter = input.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter));
+            let mut cancel = false;
+            ui.horizontal_wrapped(|ui| {
+                let submit =
+                    ui.add_enabled(valid, ui_parts::primary_action(ui, "Create workspace"));
+                if valid && (submit.clicked() || enter) {
+                    self.send(Request::Create(self.name.clone()));
+                }
+                cancel = ui
+                    .add_enabled(!self.pending, ui_parts::action("Cancel"))
+                    .clicked();
+            });
+            if let Some(error) = &self.error {
+                ui_parts::status_line(ui, error);
+            } else if self.pending || !self.ready {
+                ui_parts::status_line(ui, self.status());
+            }
+            cancel
+        })
+        .inner
     }
 
     pub fn popup(&mut self, anchor: &Response) {

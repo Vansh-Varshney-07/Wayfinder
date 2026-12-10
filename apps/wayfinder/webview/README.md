@@ -1,6 +1,6 @@
-# Wayfinder WebView preview
+# Wayfinder Tauri desktop
 
-The Windows Tauri host renders the [approved prototype](../../../docs/design/wayfinder-work-preview.html) directly. Its build stages the original HTML, companion art and bundled Inter fonts byte for byte and preserves their relative paths. The five areas, light and dark appearances, and sample interactions come from that source.
+The Windows Tauri 2 host builds the React and TypeScript interface in `frontend/`. The layout, CSS tokens, and icons come from the reviewed Wayfinder HTML. Workspace, task, chat, preference, and connection data use Tauri commands backed by the Rust core. The provider adapter uses a bounded private pipe and Windows credential storage.
 
 From the repository root, use PowerShell and a supported [Tauri Windows toolchain](https://v2.tauri.app/start/prerequisites/#windows):
 
@@ -8,6 +8,6 @@ From the repository root, use PowerShell and a supported [Tauri Windows toolchai
 & ./apps/wayfinder/webview/Build.ps1
 ```
 
-The build creates **Wayfinder Preview.lnk**. **Wayfinder.lnk** continues to start the Rust desktop that owns the current workspace store and provider connections. Where the repository's portable MinGW toolchain is present, pass its bin directory as **-ToolchainBin**. Use **-StageOnly** to verify asset hashes without building Rust.
+The build outputs `target/debug/wayfinder-webview.exe`. It checks TypeScript and bundles the frontend before building Rust. Use `-Offline` when Cargo dependencies are cached. Set `WAYFINDER_PROVIDER_PYTHON` at build time to the installed Python executable for the existing provider worker. The worker scripts are resolved from the checkout used to build the executable.
 
-The preview runs on bundled assets and sample state. No app commands or plugins are exposed to the page. This keeps preview actions distinct from real file changes, provider calls and approval receipts. A production replacement needs the typed Rust core contracts in [architecture A05](../../../ARCHITECTURE.md#a05--how-should-the-frontend-communicate-with-the-trusted-core) and the gaps recorded in the [integration audit](../../../docs/design/WAYFINDER-BACKEND-INTEGRATION-AUDIT.md).
+The live identifier is `local.wayfinder.desktop`. Its SQLite records and Iron Web notes use a fresh app-data directory under the V1 storage decision. An absolute `WAYFINDER_DESKTOP_DATA` value can isolate a test installation. The egui checkpoint and its data are available through the preserved backup. [Architecture](../../../ARCHITECTURE.md)

@@ -1,25 +1,22 @@
 use std::{
     collections::HashMap,
-    io::{Read, Write},
-    path::Path,
-    process::{Command, Stdio},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
         mpsc::{self, Receiver, TryRecvError},
     },
     thread,
-    time::{Duration, Instant},
 };
 
 use eframe::egui::{self, RichText, TextEdit, Ui};
 use serde_json::{Value, json};
 
 use crate::{bold, icons::Icon, memory_gateway, ui_parts};
+use crate::provider_worker::run_adapter;
 
 const NVIDIA_NEMOTRON: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
-const PROVIDERS: [(&str, &str, &str); 8] = [
+pub const PROVIDERS: [(&str, &str, &str); 8] = [
     ("ollama", "Ollama", "This device · 127.0.0.1:11434"),
     ("nvidia", "NVIDIA", "integrate.api.nvidia.com"),
     ("anthropic", "Anthropic", "api.anthropic.com"),
@@ -60,17 +57,36 @@ pub struct ProviderChat {
     google_status: String,
     gmail_account: String,
     gmail_notice: String,
+    gmail_verified_account: Option<String>,
     allow_remote: bool,
     meeting: bool,
     language: String,
     pub prompt: String,
     transcripts: HashMap<String, Vec<(String, String)>>,
+    display_order: Vec<(String, &'static str, usize)>,
     task: Option<Pending>,
     notice: String,
     pub memory_result: String,
 }
 
 impl ProviderChat {
+    pub fn selected_model(&self) -> (usize, &str) {
+        (self.selected, &self.model)
+    }
+
+    pub fn select_model(&mut self, provider: usize, model: &str) {
+        if !self.busy() && provider < PROVIDERS.len() {
+            if self.selected != provider {
+                self.allow_remote = false;
+                self.endpoint.clear();
+            }
+            self.selected = provider;
+            self.model = model.to_owned();
+            self.clear_key_entry();
+            self.notice.clear();
+        }
+    }
+
     pub fn set_workspace(&mut self, id: &str) {
         if self.workspace.as_deref() != Some(id) {
             *self = Self {
@@ -156,11 +172,15 @@ impl ProviderChat {
         let mut completed = self.task.take().expect("completed provider request");
         let submission = completed.submission.take();
         match reply {
-            Err(error) if completed.gmail => self.gmail_notice = error,
+            Err(error) if completed.gmail => {
+                self.gmail_verified_account = None;
+                self.gmail_notice = error;
+            }
             Err(error) if completed.google_setup => self.google_status = error,
             Err(error) => self.notice = error,
             Ok(value) => {
                 if value.get("gmail_connected").and_then(Value::as_bool) == Some(true) {
+                    self.gmail_verified_account = Some(self.gmail_account.trim().to_owned());
                     self.gmail_notice =
                         "Gmail sending permission verified for this workspace.".into();
                 }
@@ -177,6 +197,9 @@ impl ProviderChat {
                 }
                 if let Some((route, prompt)) = submission {
                     if let Some(response) = value.get("text").and_then(Value::as_str) {
+                        let provider = self.provider_name();
+                        let position = self.transcripts.get(&route).map_or(0, Vec::len);
+                        self.display_order.push((route.clone(), provider, position));
                         let history = self.transcripts.entry(route).or_default();
                         history.push((prompt, response.to_owned()));
                         self.prompt.clear();
@@ -266,35 +289,8 @@ impl ProviderChat {
         });
     }
 
-    pub fn picker(&mut self, ui: &mut Ui) -> bool {
-        let previous = self.selected;
-        let picker = ui
-            .add_enabled_ui(self.available() && self.task.is_none(), |ui| {
-                egui::ComboBox::from_id_salt("home provider")
-                    .width(116.0)
-                    .selected_text(self.provider_name())
-                    .show_ui(ui, |ui| {
-                        for (index, (_, label, _)) in PROVIDERS.iter().enumerate() {
-                            ui.selectable_value(&mut self.selected, index, *label);
-                        }
-                    })
-                    .response
-            })
-            .inner;
-        let picker = picker.on_hover_text("Choose the model provider for this workspace");
-        picker.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::WidgetType::ComboBox,
-                picker.enabled(),
-                "Model provider",
-            )
-        });
-        ui_parts::focus_ring(ui, &picker, 8);
-        if previous != self.selected {
-            self.clear_key_entry();
-            self.notice.clear();
-        }
-        previous != self.selected
+    pub fn verified_gmail(&self) -> Option<&str> {
+        self.gmail_verified_account.as_deref()
     }
 
     pub fn configure(&mut self, ui: &mut Ui) {
@@ -442,10 +438,20 @@ impl ProviderChat {
             .map(|(_, prompt)| prompt.as_str())
     }
 
+    #[cfg(test)]
     pub fn turns(&self) -> &[(String, String)] {
         self.transcripts
             .get(&self.route_key())
             .map_or(&[], Vec::as_slice)
+    }
+
+    pub fn displayed_turns(&self) -> impl Iterator<Item = (&str, &str, &str)> {
+        self.display_order
+            .iter()
+            .filter_map(|(route, provider, index)| {
+                let (question, answer) = self.transcripts.get(route)?.get(*index)?;
+                Some((*provider, question.as_str(), answer.as_str()))
+            })
     }
 
     pub fn stop(&mut self) {
@@ -570,96 +576,13 @@ fn field(ui: &mut Ui, label: &str, value: &mut String, secret: bool, limit: usiz
     input.changed()
 }
 
-fn run_adapter(request: Value, cancellation: &AtomicBool) -> Reply {
-    let timeout = if request["operation"].as_str() == Some("gmail_connect") {
-        205
-    } else {
-        65
-    };
-    let python = option_env!("WAYFINDER_PROVIDER_PYTHON")
-        .ok_or("Build Wayfinder with Python available to use model providers.")?;
-    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../Googleagent/provider_chat.py");
-    let mut command = Command::new(python);
-    command
-        .args(["-E", "-s", "-S", "-B"])
-        .arg(script)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null());
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
-    }
-    let mut child = command.spawn().map_err(|error| {
-        format!(
-            "Could not start the provider adapter. Windows error {}.",
-            error.raw_os_error().unwrap_or_default()
-        )
-    })?;
-    let mut output = child
-        .stdout
-        .take()
-        .ok_or("Could not open the provider pipe.")?;
-    let reader = thread::spawn(move || {
-        let mut bytes = Vec::new();
-        (&mut output)
-            .take(512_001)
-            .read_to_end(&mut bytes)
-            .map(|_| bytes)
-    });
-    let mut input = child
-        .stdin
-        .take()
-        .ok_or("Could not open the provider request pipe.")?;
-    let writer = thread::spawn(move || {
-        if let Ok(encoded) = serde_json::to_vec(&request) {
-            let _ = input.write_all(&encoded);
-        }
-    });
-    let deadline = Instant::now() + Duration::from_secs(timeout);
-    let status = loop {
-        if cancellation.load(Ordering::Relaxed) || Instant::now() >= deadline {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("Stopped waiting for the provider response.".into());
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) => thread::sleep(Duration::from_millis(30)),
-            Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("Could not check the provider process.".into());
-            }
-        }
-    };
-    let _ = writer.join();
-    let bytes = reader
-        .join()
-        .ok()
-        .and_then(Result::ok)
-        .ok_or("Could not read the provider response.")?;
-    if !status.success() || bytes.len() > 512_000 {
-        return Err("The provider adapter stopped or returned an oversized response.".into());
-    }
-    let reply: Value = serde_json::from_slice(&bytes)
-        .map_err(|_| "The provider returned an invalid desktop response.")?;
-    if reply.get("version").and_then(Value::as_u64) != Some(1) {
-        return Err("The provider adapter version is incompatible.".into());
-    }
-    if let Some(error) = reply.get("error").and_then(Value::as_str) {
-        return Err(error.to_owned());
-    }
-    Ok(reply)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::{
-        io::{BufRead, BufReader},
+        io::{BufRead, BufReader, Read, Write},
         net::TcpListener,
+        time::{Duration, Instant},
     };
 
     #[test]

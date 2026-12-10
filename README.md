@@ -1,14 +1,14 @@
 # Wayfinder
 
-Wayfinder is a local-first Windows desktop assistant. The current Rust desktop uses eframe/egui and opens in Royal Amethyst on first launch. The planned V1 Tauri host is described in the architecture. Choose from 32 palettes in Settings → General → Appearance. The sun and moon controls recall the last choice for each mode. The typography uses [Inter](https://github.com/rsms/inter) under the included [font license](apps/wayfinder/desktop/assets/Inter-OFL.txt).
+Wayfinder is a local-first Windows desktop assistant. **Wayfinder.lnk** opens the Tauri desktop with the reviewed Wayfinder HTML layout and a real Rust workspace store. Settings and the toolbar control its light and dark palettes. The previous egui checkpoint is available as a backup with its existing local data.
 
-Home has eight fixed-size, scrollable cards and a workspace composer. The rail has Home, Activity, Library, Automations and Manage. Open the current workspace conversation from the toolbar Assistant or the Robot card. The Widget opens five editable links for the current session. Library filters saved files, and Ctrl+Shift+K opens the Manage feature finder. Choose a provider in the composer, set the model under **Model settings**, and send a message to see the reply on Home. Drafts and staged files stay with their workspace during the app session. Use `Ctrl+K` to search the current conversation and local file names. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
+Home shows workspace task cards, Workspace Overview and Connections. Task cards open their matching Activity tabs. Use **New workspace** in the toolbar or on the Workspaces page. **Chats** contains project folders and conversations in the active workspace. Choose a model in Chats or set the default in **Settings → Models**. Use **Provider setup** to configure credentials and remote access. Drafts and staged files stay in their chat during the app session. `Ctrl+K` searches pages and workspace records, and `Ctrl+Shift+K` opens the Manage feature finder. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
 
-## Exact design preview
+## Build the Tauri desktop
 
-The [Tauri WebView preview](apps/wayfinder/webview/README.md) loads the approved HTML directly. Its launcher is **Wayfinder Preview.lnk**. The native **Wayfinder.lnk** opens the live workspace app.
+See the [Tauri build and local data instructions](apps/wayfinder/webview/README.md). The architecture assigns the live build its own app data. Existing egui workspaces and notes stay in their previous directory.
 
-## Run the desktop app
+## Run the legacy desktop build
 
 On Windows, use stable Rust and the Microsoft C++ build tools with the Windows SDK. From the project root in PowerShell, run:
 
@@ -16,9 +16,9 @@ On Windows, use stable Rust and the Microsoft C++ build tools with the Windows S
 & './apps/wayfinder/desktop/Build.ps1'
 ```
 
-Double-click `Wayfinder.lnk` in the project root. The build script recreates this local shortcut and points it at the executable, including its embedded icon.
+The legacy build script points `Wayfinder.lnk` at the legacy executable when run. Use the Tauri build instructions for the current interface.
 
-### Iron Web in Home chat
+### Iron Web in Chats
 
 In an active workspace, use `/remember <note>` to save a note, `/recall <keywords>`
 to find saved notes and their IDs, or `/forget <id>` to remove one. These commands

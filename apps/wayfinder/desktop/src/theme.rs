@@ -8,49 +8,9 @@ pub enum Theme {
     Catalog(usize),
 }
 
-struct Preset {
-    id: &'static str,
-    name: &'static str,
-    light: bool,
-    canvas: u32,
-    surface: u32,
-    accent: u32,
-}
-
-// Wayfinder palette adaptations, based on the VS Code Themes catalog.
-#[rustfmt::skip]
-const PRESETS: [Preset; 30] = [
-    Preset { id: "github-dark", name: "GitHub Dark", light: false, canvas: 0x0d1117, surface: 0x161b22, accent: 0x79c0ff },
-    Preset { id: "github-light", name: "GitHub Light", light: true, canvas: 0xf6f8fa, surface: 0xffffff, accent: 0x0455a4 },
-    Preset { id: "one-dark-pro", name: "One Dark Pro", light: false, canvas: 0x21252b, surface: 0x282c34, accent: 0x61afef },
-    Preset { id: "dracula", name: "Dracula", light: false, canvas: 0x21222c, surface: 0x282a36, accent: 0xbd93f9 },
-    Preset { id: "atom-one-dark", name: "Atom One Dark", light: false, canvas: 0x21252b, surface: 0x2a3039, accent: 0x98c379 },
-    Preset { id: "ayu-mirage", name: "Ayu Mirage", light: false, canvas: 0x171b24, surface: 0x222733, accent: 0xffcc66 },
-    Preset { id: "ayu-light", name: "Ayu Light", light: true, canvas: 0xf2f1ed, surface: 0xfcfcfa, accent: 0x88501c },
-    Preset { id: "monokai-pro", name: "Monokai Pro", light: false, canvas: 0x221f22, surface: 0x2d2a2e, accent: 0xf9cc6c },
-    Preset { id: "winter-dark", name: "Winter Is Coming Dark", light: false, canvas: 0x101827, surface: 0x172237, accent: 0xa4c6ff },
-    Preset { id: "winter-light", name: "Winter Is Coming Light", light: true, canvas: 0xe8f0f5, surface: 0xf8fcff, accent: 0x165577 },
-    Preset { id: "night-owl", name: "Night Owl", light: false, canvas: 0x01111f, surface: 0x071c2d, accent: 0x82aaff },
-    Preset { id: "light-owl", name: "Light Owl", light: true, canvas: 0xefeeea, surface: 0xfaf9f6, accent: 0x006b68 },
-    Preset { id: "tokyo-night", name: "Tokyo Night", light: false, canvas: 0x16161e, surface: 0x202332, accent: 0x7aa2f7 },
-    Preset { id: "one-monokai", name: "One Monokai", light: false, canvas: 0x1e2228, surface: 0x292d33, accent: 0xe5bd70 },
-    Preset { id: "palenight", name: "Palenight", light: false, canvas: 0x202331, surface: 0x2a2e40, accent: 0xc792ea },
-    Preset { id: "synthwave-84", name: "SynthWave '84", light: false, canvas: 0x21182c, surface: 0x2b213a, accent: 0xf4a2ce },
-    Preset { id: "shades-of-purple", name: "Shades of Purple", light: false, canvas: 0x201941, surface: 0x2d2455, accent: 0xddbc69 },
-    Preset { id: "cobalt2", name: "Cobalt2", light: false, canvas: 0x102a3e, surface: 0x19384e, accent: 0xffcc66 },
-    Preset { id: "andromeda", name: "Andromeda", light: false, canvas: 0x191c25, surface: 0x242733, accent: 0x77d6c4 },
-    Preset { id: "bearded-anthracite", name: "Bearded Anthracite", light: false, canvas: 0x1b1d22, surface: 0x24272e, accent: 0x97c2a1 },
-    Preset { id: "catppuccin-mocha", name: "Catppuccin Mocha", light: false, canvas: 0x181825, surface: 0x232336, accent: 0xcba6f7 },
-    Preset { id: "catppuccin-latte", name: "Catppuccin Latte", light: true, canvas: 0xe6e9ef, surface: 0xf3f4f8, accent: 0x6940a2 },
-    Preset { id: "atom-one-light", name: "Atom One Light", light: true, canvas: 0xeeecea, surface: 0xfafafa, accent: 0x784298 },
-    Preset { id: "noctis-lux", name: "Noctis Lux", light: true, canvas: 0xf0e7d4, surface: 0xfff7e7, accent: 0x7f4220 },
-    Preset { id: "nord", name: "Nord", light: false, canvas: 0x282e39, surface: 0x323a49, accent: 0x8fbcbb },
-    Preset { id: "panda", name: "Panda", light: false, canvas: 0x202126, surface: 0x2d2e34, accent: 0xe8a3b6 },
-    Preset { id: "gruvbox-dark", name: "Gruvbox Dark", light: false, canvas: 0x23211d, surface: 0x302b23, accent: 0xd6b660 },
-    Preset { id: "gruvbox-light", name: "Gruvbox Light", light: true, canvas: 0xf2e4c2, surface: 0xfaf0d6, accent: 0x735018 },
-    Preset { id: "darcula", name: "Darcula", light: false, canvas: 0x252627, surface: 0x303133, accent: 0xe1a767 },
-    Preset { id: "min-dark", name: "Min Dark", light: false, canvas: 0x1b1b1b, surface: 0x252525, accent: 0x9cbfa0 },
-];
+#[path = "../../theme_presets.rs"]
+mod theme_presets;
+use theme_presets::{PRESETS, Preset};
 
 impl Theme {
     pub fn from_preference(value: Option<&str>) -> Self {

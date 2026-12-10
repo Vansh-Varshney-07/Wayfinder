@@ -2,11 +2,43 @@ use eframe::egui::{
     self, Align, Color32, Frame, Label, Layout, Margin, RichText, ScrollArea, TextEdit, Ui, vec2,
 };
 
+use crate::home::DashboardItem;
 use crate::icons::{self, Icon};
 use crate::{bold, motion, theme::palette, ui_parts, workspaces::Workspaces};
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum ActivityTab {
+    #[default]
+    History,
+    Running,
+    Attention,
+    Scheduled,
+    Completed,
+}
+
+impl ActivityTab {
+    pub const TASKS: [Self; 4] = [
+        Self::Running,
+        Self::Attention,
+        Self::Scheduled,
+        Self::Completed,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::History => "History",
+            Self::Running => "Running Tasks",
+            Self::Attention => "Needs Attention",
+            Self::Scheduled => "Scheduled",
+            Self::Completed => "Completed",
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct Activity {
+    tab: ActivityTab,
+    task_id: Option<String>,
     workspace_only: bool,
     table: bool,
     query: String,
@@ -23,12 +55,73 @@ fn kind_label(kind: &str) -> String {
 
 impl Activity {
     pub fn open_scope(&mut self, workspace_only: bool) {
+        self.tab = ActivityTab::History;
         self.workspace_only = workspace_only;
+    }
+
+    pub fn open_tasks(&mut self, tab: ActivityTab, task_id: Option<String>) {
+        self.tab = tab;
+        self.task_id = task_id;
+    }
+
+    fn show_tasks(&self, ui: &mut Ui, workspaces: &Workspaces) {
+        let Some(snapshot) = workspaces.active_dashboard() else {
+            ui_parts::supporting_text(ui, "Choose a workspace to see its tasks.");
+            return;
+        };
+        ui_parts::section_heading(ui, workspaces.active_name().unwrap_or("Workspace"));
+        let tasks: &[DashboardItem] = match self.tab {
+            ActivityTab::Running => &snapshot.running,
+            ActivityTab::Attention => &snapshot.attention,
+            ActivityTab::Scheduled => &snapshot.scheduled,
+            ActivityTab::Completed => &snapshot.completed,
+            ActivityTab::History => return,
+        };
+        let mut matching = tasks
+            .iter()
+            .filter(|task| {
+                self.task_id
+                    .as_ref()
+                    .is_none_or(|id| task.task_id.as_ref() == Some(id))
+            })
+            .peekable();
+        if matching.peek().is_none() {
+            ui_parts::supporting_text(ui, "No tasks in this view.");
+        }
+        ScrollArea::vertical()
+            .id_salt(("activity task list", self.tab))
+            .show(ui, |ui| {
+                for task in matching {
+                    ui_parts::panel(ui, |ui| {
+                        ui_parts::section_heading(ui, &task.title);
+                        ui_parts::status_line(ui, &task.status);
+                        if !task.summary.is_empty() {
+                            ui_parts::supporting_text(ui, &task.summary);
+                        }
+                        for (label, value) in &task.details {
+                            ui.label(format!("{label} · {value}"));
+                        }
+                    });
+                    ui.add_space(6.0);
+                }
+            });
     }
 
     pub fn show(&mut self, ui: &mut Ui, workspaces: &Workspaces) -> Option<egui::Response> {
         let p = palette(ui.ctx());
-        ui_parts::page_heading(ui, "Activity", "Workspace events recorded on this device.");
+        ui_parts::page_heading(ui, "Activity", "Tasks and recorded events on this device.");
+        ui.horizontal_wrapped(|ui| {
+            for tab in std::iter::once(ActivityTab::History).chain(ActivityTab::TASKS) {
+                if ui_parts::tab(ui, &mut self.tab, tab, tab.label()).clicked() {
+                    self.task_id = None;
+                }
+            }
+        });
+        ui.add_space(8.0);
+        if self.tab != ActivityTab::History {
+            self.show_tasks(ui, workspaces);
+            return None;
+        }
         ui.horizontal_wrapped(|ui| {
             ui_parts::choice(ui, &mut self.workspace_only, false, "All workspaces");
             ui_parts::choice(ui, &mut self.workspace_only, true, "Current workspace");

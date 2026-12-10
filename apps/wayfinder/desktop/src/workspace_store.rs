@@ -5,7 +5,6 @@ use std::{
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use eframe::egui::Context;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
 use crate::meeting_artifacts::{self, Artifact, ArtifactError, Preview};
@@ -21,6 +20,7 @@ pub struct WorkspaceRow {
 
 pub struct ActivityEvent {
     pub id: String,
+    pub task_id: Option<String>,
     pub workspace: String,
     pub kind: String,
     pub summary: String,
@@ -28,9 +28,12 @@ pub struct ActivityEvent {
 }
 
 pub struct TaskRow {
+    pub id: String,
     pub title: String,
     pub state: String,
     pub stage: Option<String>,
+    pub recorded: Option<String>,
+    pub conversation: Option<String>,
 }
 
 #[derive(Default)]
@@ -75,13 +78,13 @@ pub struct StoreClient {
 }
 
 impl StoreClient {
-    pub fn start(ctx: Context) -> Self {
+    pub fn start(repaint: impl Fn() + Send + 'static) -> Self {
         let (requests, receiver) = mpsc::channel();
         let (sender, replies) = mpsc::sync_channel(1);
         std::thread::spawn(move || {
             let publish = |reply| {
                 let sent = sender.send(reply).is_ok();
-                ctx.request_repaint();
+                repaint();
                 sent
             };
             let mut store = match app_path().and_then(|root| Store::open(&root)) {
@@ -161,14 +164,14 @@ impl StoreClient {
     }
 }
 
-struct Store {
-    db: Connection,
+pub(crate) struct Store {
+    pub(crate) db: Connection,
     _owner: Option<File>,
     artifact_root: Option<PathBuf>,
 }
 
 impl Store {
-    fn open(root: &Path) -> StoreResult<Self> {
+    pub(crate) fn open(root: &Path) -> StoreResult<Self> {
         fs::create_dir_all(root)?;
         let owner = OpenOptions::new()
             .read(true)
@@ -224,11 +227,11 @@ impl Store {
         Ok(())
     }
 
-    fn snapshot(&self) -> StoreResult<Snapshot> {
+    pub(crate) fn snapshot(&self) -> StoreResult<Snapshot> {
         read_snapshot(&self.db)
     }
 
-    fn apply(&mut self, request: Request) -> StoreResult<Snapshot> {
+    pub(crate) fn apply(&mut self, request: Request) -> StoreResult<Snapshot> {
         if matches!(request, Request::Refresh) {
             return self.snapshot();
         }
@@ -386,12 +389,15 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
         artifacts = meeting_artifacts::list(db, &workspace.id)?;
         workspace_activity = events(db, Some(&workspace.id))?;
         let mut query = db.prepare(include_str!("../db/queries/home_tasks.sql"))?;
-        for state in ["running", "needs_attention", "completed"] {
+        for state in ["running", "needs_attention", "completed", "queued", "paused", "failed", "cancelled"] {
             let rows = query.query_map(params![workspace.id, state, 100], |row| {
                 Ok(TaskRow {
+                    id: row.get(0)?,
                     title: row.get(1)?,
                     state: row.get(2)?,
                     stage: row.get(3)?,
+                    recorded: row.get(6)?,
+                    conversation: row.get(7)?,
                 })
             })?;
             tasks.extend(rows.collect::<rusqlite::Result<Vec<_>>>()?);
@@ -410,7 +416,7 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
 fn events(db: &Connection, workspace: Option<&str>) -> rusqlite::Result<Vec<ActivityEvent>> {
     let mut query = db.prepare(
         "SELECT w.name, e.kind, e.redacted_summary,
-                coalesce(strftime('%Y-%m-%d %H:%M:%S', e.recorded_at_ms / 1000, 'unixepoch', 'localtime'), 'Time unavailable'), e.workspace_id || ':' || e.id
+                coalesce(strftime('%Y-%m-%d %H:%M:%S', e.recorded_at_ms / 1000, 'unixepoch', 'localtime'), 'Time unavailable'), e.workspace_id || ':' || e.id, e.task_id
          FROM activity_event e JOIN workspace w ON w.id = e.workspace_id AND w.state = 'active'
          WHERE (?1 IS NULL OR e.workspace_id = ?1)
          ORDER BY e.recorded_at_ms DESC, e.rowid DESC LIMIT ?2",
@@ -423,12 +429,13 @@ fn events(db: &Connection, workspace: Option<&str>) -> rusqlite::Result<Vec<Acti
                 summary: row.get(2)?,
                 when: row.get(3)?,
                 id: row.get(4)?,
+                task_id: row.get(5)?,
             })
         })?
         .collect()
 }
 
-fn report(error: Box<dyn std::error::Error>) -> String {
+pub(crate) fn report(error: Box<dyn std::error::Error>) -> String {
     if let Some(error) = error.downcast_ref::<ArtifactError>() {
         return error.to_string();
     }
