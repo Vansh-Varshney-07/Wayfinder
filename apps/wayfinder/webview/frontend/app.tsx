@@ -3,7 +3,9 @@ import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
 import {Icon, type Glyph} from './icons';
 import {WorkspaceSearch, type SearchControl, type SearchResult, type Shortcut} from './workspace-search';
-import {applyAppearance, builtinThemes, defaultAppearance, ThemeCatalog, type Appearance, type ThemeMode, type ThemePreset} from './theme-catalog';
+import {applyAppearance, builtinThemes, defaultAppearance, ThemeCatalog, type Appearance, type AppearanceMode, type ThemeMode, type ThemePreset} from './theme-catalog';
+import {defaultLayout, LayoutSettings, SettingsFrame, type Layout} from './settings';
+import {ariaKeys, bindingFor, commands, defaultShortcuts, keyLabel, pressedBinding, ShortcutEditor, type ShortcutEdit, type ShortcutState} from './shortcuts';
 import './style.css';
 
 type Named = {id: string; name: string};
@@ -17,7 +19,7 @@ type Connection = {service: string; account: string; verified: number};
 type Provider = Named & {destination: string};
 type HomeCard = {id: Card; visible: boolean};
 type ActivityView = {id:string; name:string; tab:Tab; query:string; global:boolean; mode:'timeline'|'table'; range:number};
-type Preferences = {theme?: ThemeMode; appearance?: Appearance; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]};
+type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]};
 type Snapshot = {active: string | null; workspaces: Named[]; projects: Named[]; chats: Chat[]; tasks: Task[]; events: Event[]; globalEvents: Event[]; providers: Provider[]; connections: Connection[]; artifacts: Named[]; preferences: Preferences; themePresets?:ThemePreset[]};
 const empty: Snapshot = {active:null,workspaces:[],projects:[],chats:[],tasks:[],events:[],globalEvents:[],providers:[],connections:[],artifacts:[],preferences:{}};
 const tabs = {history:'History',running:'Running Tasks',needs_attention:'Needs Attention',scheduled:'Scheduled',completed:'Completed',queued:'Queued',paused:'Paused',failed:'Failed',cancelled:'Cancelled'};
@@ -71,7 +73,10 @@ function App() {
   const [projectFilter,setProjectFilter]=useState('all'), [days,setDays]=useState(7), [global,setGlobal]=useState(false), [historyMode,setHistoryMode]=useState<ActivityView['mode']>('timeline');
   const [activityQuery,setActivityQuery]=useState(''), [activityRange,setActivityRange]=useState(0), [activityView,setActivityView]=useState(''), [viewName,setViewName]=useState<string|null>(null);
   const [taskHistory,setTaskHistory]=useState<{scope:string; items:TaskEvent[]; error?:boolean}|null>(null);
-  const [widget,setWidget]=useState(false), [widgetWide,setWidgetWide]=useState(false), [widgetRail,setWidgetRail]=useState(false);
+  const [widget,setWidget]=useState(false), [widgetRail,setWidgetRail]=useState(false);
+  const [systemDark,setSystemDark]=useState(()=>matchMedia('(prefers-color-scheme: dark)').matches);
+  const [themePreview,setThemePreview]=useState<ThemePreset|null>(null);
+  const [appearanceBusy,setAppearanceBusy]=useState(false), [layoutBusy,setLayoutBusy]=useState(false);
   const [references,setReferences]=useState<Record<string,string[]>>({});
   const [library,setLibrary]=useState<{name?:string;title?:string;description?:string;id?:string}[]>([]);
   const [account,setAccount]=useState(''), [providerStatus,setProviderStatus]=useState(''), [key,setKey]=useState(''), [setupModel,setSetupModel]=useState<Model>(blankModel), [providerBusy,setProviderBusy]=useState(false);
@@ -83,9 +88,14 @@ function App() {
   const active=data.active, workspace=data.workspaces.find(w=>w.id===active), activeChat=data.chats.find(c=>c.id===chat), projectName=data.projects.find(p=>p.id===project)?.name||'Workspace chats';
   const homeCards=data.preferences.home?[...data.preferences.home,...defaultCards.filter(card=>!data.preferences.home?.some(saved=>saved.id===card.id))]:defaultCards;
   const appearance=data.preferences.appearance||defaultAppearance(data.preferences.theme);
-  const theme=appearance.mode;
+  const mode=appearance.mode==='system'?(systemDark?'dark':'light'):appearance.mode;
+  const theme=themePreview?(themePreview.light?'light':'dark'):mode;
   const themes=[...builtinThemes,...(data.themePresets||[])];
-  const preset=builtinThemes.find(item=>item.id===appearance[theme])||data.themePresets?.find(item=>item.id===appearance[theme]);
+  const preset=themePreview||themes.find(item=>item.id===appearance[theme]);
+  const layout=data.preferences.layout||{...defaultLayout,sidebar:data.preferences.sidebar!==false};
+  const widgetWide=layout.quickChat==='expanded';
+  const shortcuts=data.preferences.keyboardShortcuts||defaultShortcuts;
+  const searchBinding=bindingFor(shortcuts,'search'), quickChatBinding=bindingFor(shortcuts,'quick-chat');
   const channel=`${active||''}/${chat||project||'new'}`;
   const currentChannel=useRef(channel);
   currentChannel.current=channel;
@@ -111,19 +121,49 @@ function App() {
     setData(previous=>({...previous,preferences:{...previous.preferences,[name]:value}}));
     void invoke('preference',{key:name,value}).catch(fail);
   }
-  function setThemeMode(mode:ThemeMode) {
-    pref('appearance',{...appearance,mode});
+  async function savePreference<K extends 'appearance'|'layout'>(name:K,value:Preferences[K]) {
+    await invoke('preference',{key:name,value});
+    setData(previous=>({...previous,preferences:{...previous.preferences,[name]:value}}));
   }
-  function selectTheme(item:ThemePreset) {
-    const mode=item.light?'light':'dark';
-    pref('appearance',{...appearance,mode,[mode]:item.id});
+  async function saveAppearance(value:Appearance) {
+    if(appearanceBusy)return;
+    setAppearanceBusy(true);setError('');
+    try {await savePreference('appearance',value);setThemePreview(null);}
+    catch(reason){fail(reason);}
+    finally{setAppearanceBusy(false);}
+  }
+  function setThemeMode(mode:AppearanceMode) {
+    setThemePreview(null);
+    void saveAppearance({...appearance,mode});
+  }
+  function applyThemePreview() {
+    if(!themePreview)return;
+    const slot=themePreview.light?'light':'dark';
+    void saveAppearance({...appearance,mode:appearance.mode==='system'?'system':slot,[slot]:themePreview.id});
+  }
+  async function saveLayout(value:Layout) {
+    if(layoutBusy)return;
+    setLayoutBusy(true);setError('');
+    try{await savePreference('layout',value);}catch(reason){fail(reason);}finally{setLayoutBusy(false);}
+  }
+  async function editShortcut(edit:ShortcutEdit,revision:number) {
+    try {
+      const saved=await invoke<ShortcutState>('update_shortcut',{revision,edit});
+      setData(previous=>({...previous,preferences:{...previous.preferences,keyboardShortcuts:saved}}));
+    } catch(reason) {
+      if(String(reason).includes('another window'))await refresh().catch(fail);
+      throw reason;
+    }
+  }
+  function chooseSettings(section:string) {
+    setSettings(section);setKey('');setProviderStatus('');setThemePreview(null);
   }
   async function scopedPref<K extends 'searchShortcuts'|'activityViews'>(key:K,value:Preferences[K]) {
     if(!active)return false;
     return action('preference',{key:`${key}:${active}`,value});
   }
   function navigate(next:string) {
-    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setArtifact(null);
+    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setArtifact(null);setThemePreview(null);
     if(next==='chats'&&route!=='chats') {setChat('');setPicker(false);setExtra('');}
     if(next==='activity') setTab('history');
     go(next);
@@ -160,6 +200,12 @@ function App() {
   function newChat(next=project) {setChat('');setProject(next);setPicker(false);setChatOptions(false);setExtra('');setPermission('');setPlan(false);queueMicrotask(()=>prompt.current?.focus());}
 
   useEffect(()=>{void refresh().catch(fail);},[]);
+  useEffect(()=>{
+    const system=matchMedia('(prefers-color-scheme: dark)');
+    const update=()=>setSystemDark(system.matches);
+    system.addEventListener('change',update);
+    return()=>system.removeEventListener('change',update);
+  },[]);
   useEffect(()=>{applyAppearance(theme,preset);contours(canvas.current);},[theme,preset,route]);
   useEffect(()=>{const resize=()=>contours(canvas.current);window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
   useEffect(()=>{
@@ -190,19 +236,27 @@ function App() {
   },[widget,loaded]);
   useEffect(()=>{
     const keyboard=(e:KeyboardEvent)=>{
-      if(e.defaultPrevented||e.isComposing)return;
-      const key=e.key.toLowerCase();
-      if((e.ctrlKey||e.metaKey)&&!e.altKey&&key==='k'){
-        e.preventDefault();searchControl.current?.open(e.shiftKey?'pages':'all');
-      }else if(e.ctrlKey&&e.altKey&&!e.shiftKey&&!e.repeat&&!e.getModifierState('AltGraph')&&key==='j'){
-        e.preventDefault();toggleWidget();
-      }else if(key==='escape'){
+      if(e.defaultPrevented||e.isComposing||document.querySelector('dialog[open]'))return;
+      if(e.key==='Escape'){
         if(searchControl.current?.close(true)){e.preventDefault();return;}
-        if(widget){e.preventDefault();toggleWidget();}
+        if(widget){e.preventDefault();toggleWidget();return;}
+        if(themePreview&&!appearanceBusy){e.preventDefault();setThemePreview(null);}
+        return;
       }
+      if(!loaded)return;
+      const binding=pressedBinding(e);
+      if(!binding)return;
+      const compatible=e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==='k'?binding.replace('Win+','Ctrl+'):null;
+      const match=commands.find(command=>bindingFor(shortcuts,command.id)===binding||
+        (compatible===command.binding&&['search','destinations'].includes(command.id)&&!Object.hasOwn(shortcuts.overrides,command.id)));
+      if(!match)return;
+      e.preventDefault();
+      if(match.id==='search'||match.id==='destinations')searchControl.current?.open(match.id==='search'?'all':'pages');
+      if(match.id==='quick-chat')toggleWidget();
+      if(match.id==='settings')navigate('settings');
     };
     window.addEventListener('keydown',keyboard);return()=>window.removeEventListener('keydown',keyboard);
-  },[widget]);
+  },[widget,shortcuts,loaded,themePreview,appearanceBusy,route]);
 
   async function send(event:FormEvent) {
     event.preventDefault(); if(!active||!draft.trim()||pending[chat]||sending.current.has(channel))return;
@@ -264,6 +318,8 @@ function App() {
       pinnable:id==='browser'||id==='automations',open:()=>navigate(id)})),
     {key:'settings-models',title:'Models',kind:'Settings',icon:'chip',open:()=>{navigate('settings');setSettings('models');}},
     {key:'settings-theme',title:'Appearance and themes',kind:'Settings',icon:'sun',open:()=>{navigate('settings');setSettings('general');}},
+    {key:'settings-shortcuts',title:'Keyboard shortcuts',kind:'Settings',icon:'sliders',open:()=>{navigate('settings');chooseSettings('shortcuts');}},
+    {key:'settings-layout',title:'Panel layout',kind:'Settings',icon:'panel',open:()=>{navigate('settings');chooseSettings('layout');}},
     ...data.workspaces.map((w):SearchResult=>({key:'workspace-'+w.id,title:w.name,kind:'Workspace',icon:'layers',pinnable:true,
       detail:w.id===active?'Active workspace':undefined,open:()=>{navigate('workspaces');setTarget(w.id);}})),
     ...data.projects.map((p):SearchResult=>({key:'project-'+p.id,title:p.name,kind:'Project',icon:'folder',pinnable:true,open:()=>{navigate('chats');newChat(p.id);}})),
@@ -277,7 +333,7 @@ function App() {
       detail:workspace?.name,pinnable:true,reference:true,open:()=>void openArtifact(a.id)}))
   ];
 
-  const nav=(id:string,title:string,glyph:Glyph)=><button type="button" key={id} className="nav-button" aria-label={title} title={title} aria-current={route===id?'page':undefined} onClick={()=>navigate(id)}><Icon name={glyph}/><span className="nav-label">{title}</span></button>;
+  const nav=(id:string,title:string,glyph:Glyph)=><button type="button" key={id} className="nav-button" aria-label={title} title={title} aria-keyshortcuts={id==='settings'?ariaKeys(bindingFor(shortcuts,'settings')):undefined} aria-current={route===id?'page':undefined} onClick={()=>navigate(id)}><Icon name={glyph}/><span className="nav-label">{title}</span></button>;
   const taskItem=(t:Task,selectedTab:Tab)=><li className="item" key={t.id}><button className="item-btn" onClick={()=>openActivity(selectedTab,t.id)}><span className="item-token"><span className="dot"/></span><span className="truncate"><strong className="item-name truncate">{t.title}</strong><span className="item-sub truncate">{t.stage||workspace?.name}</span></span><time className="item-time">{t.recorded}</time></button></li>;
   function renderHome() {
     const list=homeCards.filter(card=>card.visible&&Object.hasOwn(cards,card.id));
@@ -300,7 +356,7 @@ function App() {
           <div className="card-heading"><span className={'tile-icon '+(id==='needs_attention'?'attention':id==='completed'?'done':id==='scheduled'?'scheduled':'')}><Icon name={glyph} size="sm"/></span>
             <h3>{title}</h3>{id!=='widget'&&<span className="count">{count}</span>}<Square label={'View '+title} glyph="right" action={openCard}/></div>
           {id==='widget'?<><p className="card-empty">{activeChat?.title||'Open the Chats composer for this workspace.'}</p>
-            <div className="row wrap-actions"><Button primary glyph="chat" action={toggleWidget}>Open Quick Chat</Button><kbd>Ctrl Alt J</kbd></div>
+            <div className="row wrap-actions"><Button primary glyph="chat" action={toggleWidget}>Open Quick Chat</Button>{quickChatBinding&&<kbd>{keyLabel(quickChatBinding)}</kbd>}</div>
             {relatedTask&&<ul className="items">{taskItem(relatedTask,taskTab(relatedTask.state))}</ul>}</>:
             count===0?<p className="card-empty">{active?emptyText:'Choose a workspace to see its records.'}</p>:
             <ul className="items">{id==='overview'?projects.map(p=><li className="item" key={p.id}>
@@ -383,7 +439,7 @@ function App() {
       {viewName!==null&&<form className="settings-section inline-form" onSubmit={event=>void saveActivityView(event)}>
         <label>View name<input value={viewName} required maxLength={48} autoFocus onChange={event=>setViewName(event.target.value)}/></label>
         <div className="row"><Button primary type="submit">Save Activity view</Button><Button action={()=>setViewName(null)}>Cancel</Button></div></form>}
-      <div className={'activity-workspace'+(target?' has-inspector':'')}>
+      <div className={'activity-workspace'+(target?' has-inspector':'')} data-inspector={layout.inspector}>
         <div className="activity-lists">
           {tab==='history'&&live.length>0&&<section className="settings-section activity-panel"><h2>Running and Needs Attention in {workspace?.name}</h2><ul className="items">{live.map(taskRow)}</ul></section>}
           {tab==='history'?<section className="settings-section activity-panel">
@@ -454,11 +510,18 @@ function App() {
   }
 
   function renderSettings() {
-    return <div className="page settings-wrap"><div className="settings-head"><h1>Settings</h1></div><div className="page-tabs">{[['general','General'],['models','Models'],['providers','Providers'],['archived','Archived chats']].map(([id,title])=><button className={`btn ${settings===id?'selected':''}`} key={id} aria-pressed={settings===id} onClick={()=>{setSettings(id);setKey('');setProviderStatus('');}}>{title}</button>)}</div>
-    {settings==='general'?<><ThemeCatalog themes={themes} appearance={appearance} select={selectTheme} chooseMode={setThemeMode}/><section className="settings-section"><h2>Home</h2><Button glyph="sliders" action={()=>navigate('customize')}>Customize Home</Button></section><section className="settings-section"><h2>Workspace setup</h2><div className="row"><Button action={()=>navigate('connections')}>Connections</Button><Button action={()=>navigate('browser')}>Browser sessions</Button><Button action={()=>navigate('data')}>Data</Button></div></section></>:
-      settings==='models'?<section className="settings-section"><h2>Default model</h2><p className="small">Used for new chats. The chat can choose a different model.</p><Picker providers={data.providers} preferences={data.preferences} selected={data.preferences.defaultModel||blankModel} choose={value=>void choose(value,'settings')} pref={pref} setup={value=>{setSetupModel(value);setSettings('providers');}}/></section>:
-      settings==='providers'?<section className="settings-section"><h2>Provider setup</h2><div className="inline-form"><label>Provider<select value={setupModel.provider} onChange={e=>{setSetupModel({provider:e.target.value,id:''});setProviderStatus('');setKey('');}}>{data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="small">{data.providers.find(p=>p.id===setupModel.provider)?.destination}</p>{setupModel.provider==='custom'&&<label>HTTPS endpoint<input value={setupModel.endpoint||''} onChange={e=>setSetupModel({...setupModel,endpoint:e.target.value})}/></label>}{setupModel.provider!=='ollama'&&<label>API key<input autoComplete="off" type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>}<div className="row"><Button disabled={!active||providerBusy} action={()=>void configure('status')}>Check setup</Button>{setupModel.provider!=='ollama'&&<><Button primary disabled={!active||!key.trim()||providerBusy} action={()=>void configure('save_key')}>Save API key</Button><Button disabled={!active||providerBusy} action={()=>void configure('remove_key')}>Remove API key</Button></>}</div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section>:
-      <section className="settings-section"><h2>Archived chats</h2>{data.chats.filter(c=>c.archived).map(c=><div className="setting" key={c.id}><span>{c.title}</span><Button action={()=>void action('update_chat',{workspace:active,id:c.id,key:'archived',value:false})}>Restore</Button></div>)}{!data.chats.some(c=>c.archived)&&<p className="card-empty">No archived chats here.</p>}</section>}</div>;
+    const editedCategories=[
+      (appearance.mode!=='system'||appearance.light!=='base-light'||appearance.dark!=='base-dark')&&'general',
+      (!layout.sidebar||layout.inspector!==defaultLayout.inspector||layout.quickChat!==defaultLayout.quickChat)&&'layout',
+      Object.keys(shortcuts.overrides).length>0&&'shortcuts',data.preferences.defaultModel&&'models',
+    ].filter((value):value is string=>typeof value==='string');
+    return <SettingsFrame category={settings} choose={chooseSettings} navigate={navigate} editedCategories={editedCategories}>
+    {settings==='general'?<><ThemeCatalog themes={themes} appearance={appearance} preview={themePreview} busy={appearanceBusy} select={setThemePreview} chooseMode={setThemeMode} apply={applyThemePreview} cancel={()=>setThemePreview(null)}/><section className="settings-section"><h2>Home</h2><Button glyph="sliders" action={()=>navigate('customize')}>Customize Home</Button></section><section className="settings-section"><h2>Workspace setup</h2><div className="row"><Button action={()=>navigate('connections')}>Connections</Button><Button action={()=>navigate('browser')}>Browser sessions</Button><Button action={()=>navigate('data')}>Data</Button></div></section></>:
+      settings==='layout'?<LayoutSettings value={layout} busy={layoutBusy} save={value=>void saveLayout(value)}/>:
+      settings==='shortcuts'?<ShortcutEditor state={shortcuts} apply={editShortcut}/>:
+      settings==='models'?<section className="settings-section"><h2 id="setting-model" tabIndex={-1}>Default model</h2><p className="small">Used for new chats. The chat can choose a different model.</p><Picker providers={data.providers} preferences={data.preferences} selected={data.preferences.defaultModel||blankModel} choose={value=>void choose(value,'settings')} pref={pref} setup={value=>{setSetupModel(value);setSettings('providers');}}/></section>:
+      settings==='providers'?<section className="settings-section"><h2 id="setting-provider" tabIndex={-1}>Provider setup</h2><div className="inline-form"><label>Provider<select value={setupModel.provider} onChange={e=>{setSetupModel({provider:e.target.value,id:''});setProviderStatus('');setKey('');}}>{data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="small">{data.providers.find(p=>p.id===setupModel.provider)?.destination}</p>{setupModel.provider==='custom'&&<label>HTTPS endpoint<input value={setupModel.endpoint||''} onChange={e=>setSetupModel({...setupModel,endpoint:e.target.value})}/></label>}{setupModel.provider!=='ollama'&&<label>API key<input autoComplete="off" type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>}<div className="row"><Button disabled={!active||providerBusy} action={()=>void configure('status')}>Check setup</Button>{setupModel.provider!=='ollama'&&<><Button primary disabled={!active||!key.trim()||providerBusy} action={()=>void configure('save_key')}>Save API key</Button><Button disabled={!active||providerBusy} action={()=>void configure('remove_key')}>Remove API key</Button></>}</div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section>:
+      <section className="settings-section"><h2 id="setting-archived" tabIndex={-1}>Archived chats</h2>{data.chats.filter(c=>c.archived).map(c=><div className="setting" key={c.id}><span>{c.title}</span><Button action={()=>void action('update_chat',{workspace:active,id:c.id,key:'archived',value:false})}>Restore</Button></div>)}{!data.chats.some(c=>c.archived)&&<p className="card-empty">No archived chats here.</p>}</section>}</SettingsFrame>;
   }
 
   function renderOther() {
@@ -473,14 +536,14 @@ function App() {
       <section className="settings-section"><p className="card-empty">{route==='security'?'Manage model access per chat and verify service permissions in Connections.':route==='browser'?'Managed browser sessions are pending.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
 
-  return <div className={`app ${data.preferences.sidebar===false?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
-    <header className="topbar"><div className="top-left"><Square label="Toggle main sidebar" glyph="sidebar" action={()=>pref('sidebar',data.preferences.sidebar===false)}/><WorkspaceSearch control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title="Quick Chat (Ctrl+Alt+J)" aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
+  return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
+    <header className="topbar"><div className="top-left"><Square label="Toggle main sidebar" glyph="sidebar" action={()=>void saveLayout({...layout,sidebar:!layout.sidebar})}/><WorkspaceSearch binding={searchBinding} control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title={quickChatBinding?`Quick Chat (${keyLabel(quickChatBinding)})`:'Quick Chat'} aria-keyshortcuts={ariaKeys(quickChatBinding)} aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
     <main className="surface" aria-label={names[route]}>{!loaded?<div className="page"><h1>Wayfinder</h1><p className="card-empty" role="status">{error||'Opening workspace data…'}</p>{error&&<Button action={()=>void refresh().catch(fail)}>Retry</Button>}</div>:
       route==='home'?renderHome():route==='chats'?(widget?<div className="page"><h1>Chats</h1><p className="card-empty">This conversation is open in Quick Chat.</p><Button action={handoffChat}>Open in Chats</Button></div>:renderChats()):
       route==='activity'?renderActivity():route==='settings'?renderSettings():renderOther()}</main>
     {loaded&&widget&&<section className={'quick-chat-widget'+(widgetWide?' wide':'')} aria-label="Quick Chat Widget">
       <header className="quick-chat-header"><Icon name="logo"/><div className="truncate"><h2>Quick Chat</h2><span className="small">{workspace?.name||'Choose workspace'}</span></div>
-        <Button glyph="panel" action={()=>setWidgetWide(!widgetWide)}>{widgetWide?'Compact':'Expand'}</Button><Button glyph="arrow" action={handoffChat}>Open in Chats</Button>
+        <Button glyph="panel" action={()=>void saveLayout({...layout,quickChat:widgetWide?'compact':'expanded'})}>{widgetWide?'Compact':'Expand'}</Button><Button glyph="arrow" action={handoffChat}>Open in Chats</Button>
         <button type="button" className="icon-btn ghost" aria-label="Close Quick Chat" title="Close Quick Chat" ref={widgetHeader} onClick={toggleWidget}><Icon name="close" size="sm"/></button>
       </header>{renderChats(true)}
     </section>}

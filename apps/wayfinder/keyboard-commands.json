@@ -1,0 +1,6 @@
+{"commands":[
+  {"id":"search","title":"Open Search","description":"Find chats, tasks and artifacts","binding":"Ctrl+K"},
+  {"id":"destinations","title":"Search app destinations","description":"Jump to a Wayfinder page","binding":"Ctrl+Shift+K"},
+  {"id":"quick-chat","title":"Toggle Quick Chat","description":"Open or close the Quick Chat widget","binding":"Ctrl+Alt+J"},
+  {"id":"settings","title":"Open Settings","description":"Open app preferences","binding":"Ctrl+,"}
+],"reserved":["Ctrl+A","Ctrl+C","Ctrl+F","Ctrl+V","Ctrl+X","Ctrl+Y","Ctrl+Z","Ctrl+R","Ctrl+W","Ctrl+Shift+Z","Ctrl+Shift+R","Ctrl+Shift+I","Ctrl+Shift+J","Ctrl+Shift+C","Ctrl+Alt+L"]}

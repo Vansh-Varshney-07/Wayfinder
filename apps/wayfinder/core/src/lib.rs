@@ -8,6 +8,8 @@ mod provider_worker;
 pub mod memory_gateway;
 #[path = "../../theme_presets.rs"]
 mod theme_presets;
+mod shortcuts;
+pub use shortcuts::{ShortcutEdit, ShortcutState};
 
 use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, MutexGuard, atomic::{AtomicBool, Ordering}}, time::{SystemTime, UNIX_EPOCH}};
 use rusqlite::{OptionalExtension, params};
@@ -155,8 +157,15 @@ impl Core {
                 let builtins = if light { ["base-light", "moonlight"] } else { ["base-dark", "amethyst"] };
                 value[key].as_str().is_some_and(|id| builtins.contains(&id) || theme_presets::PRESETS.iter().any(|preset|preset.id==id && preset.light==light))
             };
-            if !matches!(value["mode"].as_str(),Some("light"|"dark")) || !valid_id("light",true) || !valid_id("dark",false) {
+            if !matches!(value["mode"].as_str(),Some("system"|"light"|"dark")) || !valid_id("light",true) || !valid_id("dark",false) {
                 return Err("Invalid appearance preference.".into());
+            }
+        } else if key == "layout" {
+            if !value["sidebar"].is_boolean()
+                || !matches!(value["inspector"].as_str(), Some("side" | "below"))
+                || !matches!(value["quickChat"].as_str(), Some("compact" | "expanded"))
+            {
+                return Err("Invalid layout preference.".into());
             }
         } else if !["theme", "home", "defaultModel", "favorites", "recent", "hidden", "profile", "sidebar"].contains(&key) {
             return Err("Invalid preference.".into());

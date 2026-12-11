@@ -3,7 +3,7 @@
 use std::sync::Arc;
 use serde_json::Value;
 use tauri::{Manager, State};
-use wayfinder_core::{ChatRequest, Core, ProviderRequest};
+use wayfinder_core::{ChatRequest, Core, ProviderRequest, ShortcutEdit, ShortcutState};
 
 type App = Result<Arc<Core>, String>;
 type CommandResult<T> = Result<T, String>;
@@ -28,6 +28,10 @@ fn messages(state: State<'_, App>, workspace: String, id: String) -> CommandResu
 fn update_chat(state: State<'_, App>, workspace: String, id: String, key: String, value: Value) -> CommandResult<()> { core(&state)?.update_chat(&workspace,&id,&key,value) }
 #[tauri::command]
 fn preference(state: State<'_, App>, key: String, value: Value) -> CommandResult<()> { core(&state)?.preferences(&key,value) }
+#[tauri::command]
+fn update_shortcut(state: State<'_, App>, revision: u32, edit: ShortcutEdit) -> CommandResult<ShortcutState> {
+    core(&state)?.update_shortcut(revision, edit)
+}
 #[tauri::command]
 fn task_history(state: State<'_, App>, workspace: String, task: String) -> CommandResult<Vec<Value>> { core(&state)?.task_history(&workspace,&task) }
 #[tauri::command]
@@ -81,6 +85,6 @@ fn main() -> tauri::Result<()> {
             app.manage(state);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot,create_workspace,activate_workspace,create_project,create_chat,messages,update_chat,preference,task_history,stop,artifact,import_artifact,resources,send,provider])
+        .invoke_handler(tauri::generate_handler![snapshot,create_workspace,activate_workspace,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,artifact,import_artifact,resources,send,provider])
         .run(tauri::generate_context!())
 }

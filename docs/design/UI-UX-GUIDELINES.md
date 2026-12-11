@@ -223,6 +223,12 @@ The bundled frontend passed keyboard selection, compact grid, search, and per-mo
 
 The standalone Settings review pairs the built theme picker with an interactive proposal for Shortcuts and Layout. The current preview uses sample workspace data and the proposal edits local preview state. Chromium on Windows checked the review at 1280 × 930 and 700 × 520. It recalled separate light and dark palettes, resolved a shortcut collision, moved the Activity inspector below the list, toggled the sample sidebar, and reset the sample layout while preserving a draft.
 
+### December 11 Settings implementation
+
+Settings has a searchable category rail, an Edited filter, and results that focus their destination. General retains the existing 34 themes and adds System appearance and a reversible palette preview. Layout controls the sidebar, Activity inspector placement, and the remembered Quick Chat size. Reset Layout previews the default arrangement and preserves the chat draft. Shortcuts records keys, searches commands and bindings, displays the effective mapping, and previews replacement, removal, and reset. Toolbar hints follow the saved binding. App-wide changes use the Rust core and local SQLite. [Implementation plan and REA](SETTINGS-IMPLEMENTATION.md)
+
+The Windows Tauri build and strict TypeScript check passed. Chromium rendered the built frontend in a standalone review with fixture IPC at 1320 × 930 and 700 × 520. The review exercised keyboard focus, System appearance, theme Apply and Cancel, independent palette recall, shortcut capture and dispatch, rejection of a reserved key, conflict replacement, reset, reload, real Activity placement, and preservation of a Quick Chat draft on layout reset. A separate compiled Rust and SQLite fixture verified validation, transactional replacement, stale revisions, and persistence on reopen. Narrator and Windows contrast themes still need native qualification. System-wide shortcuts and multi-step chords remain follow-up work.
+
 ## Windows accessibility qualification
 
 Keep Narrator, Windows contrast themes and monitor DPI as separate verification cases. Use the actual Windows desktop build and a disposable workspace. Record the Windows build, monitor DPI, active contrast scheme, and the controls and actions exercised.

@@ -43,13 +43,14 @@ function highlightedTitle(title:string,query:string) {
   return <>{title.slice(0,match)}<mark>{title.slice(match,match+query.length)}</mark>{title.slice(match+query.length)}</>;
 }
 
-export function WorkspaceSearch({control,workspace,records,shortcuts,saveShortcuts,attach}:{
+export function WorkspaceSearch({control,workspace,records,shortcuts,saveShortcuts,attach,binding}:{
   control:Ref<SearchControl>;
   workspace:string | null;
   records:SearchResult[];
   shortcuts:Shortcut[];
   saveShortcuts:(value:Shortcut[])=>Promise<boolean>;
   attach:(result:SearchResult)=>void;
+  binding:string|null;
 }) {
   const [visible,setVisible]=useState(false),[query,setQuery]=useState(''),[kind,setKind]=useState(''),[mode,setMode]=useState<SearchMode>('all');
   const [filters,setFilters]=useState(false),[status,setStatus]=useState('');
@@ -125,9 +126,9 @@ export function WorkspaceSearch({control,workspace,records,shortcuts,saveShortcu
       <Icon name="search" size="sm"/>
       <input type="search" role="combobox" ref={field} aria-label="Search workspace" placeholder={mode==='references'?'Find a reference':'Search workspace'} autoComplete="off"
         aria-expanded={visible} aria-controls={visible?'workspace-search-results':undefined} aria-activedescendant={visible&&selected?optionId(selected):undefined}
-        aria-autocomplete="list" value={query} onFocus={()=>{if(!visible)setVisible(true);}} onClick={()=>{if(!visible)open();}}
+        aria-autocomplete="list" aria-keyshortcuts={binding?.replace(/^Ctrl\+/,'Control+')} value={query} onFocus={()=>{if(!visible)setVisible(true);}} onClick={()=>{if(!visible)open();}}
         onChange={event=>{setQuery(event.target.value);setSelection('');resetAction();setVisible(true);}} onKeyDown={searchKeys}/>
-      <kbd>Ctrl K</kbd>
+      {binding&&<kbd>{binding.replaceAll('+',' + ')}</kbd>}
     </form>
     {visible&&<section className="workspace-search-panel" aria-label="Workspace results">
       <div className="workspace-search-filters" aria-label="Result types">

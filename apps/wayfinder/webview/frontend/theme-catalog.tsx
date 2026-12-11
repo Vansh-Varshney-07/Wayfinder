@@ -1,11 +1,12 @@
-import {useState,type CSSProperties} from 'react';
+import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import {Icon} from './icons';
 
 export type ThemeMode = 'light'|'dark';
+export type AppearanceMode = ThemeMode|'system';
 export type ThemePreset = {id:string; name:string; light:boolean; canvas:string; surface:string; accent:string};
-export type Appearance = {mode:ThemeMode; light:string; dark:string};
+export type Appearance = {mode:AppearanceMode; light:string; dark:string};
 
-export const defaultAppearance = (mode:ThemeMode='light'):Appearance=>({mode,light:'base-light',dark:'base-dark'});
+export const defaultAppearance = (mode:AppearanceMode='system'):Appearance=>({mode,light:'base-light',dark:'base-dark'});
 
 export const builtinThemes:ThemePreset[] = [
   {id:'base-light',name:'Wayfinder Light',light:true,canvas:'#efede8',surface:'#faf9f6',accent:'#006b68'},
@@ -43,24 +44,39 @@ function Swatches({preset}:{preset:ThemePreset}) {
   </span>;
 }
 
-export function ThemeCatalog({themes,appearance,select,chooseMode}:{
+export function ThemeCatalog({themes,appearance,preview,busy,select,chooseMode,apply,cancel}:{
   themes:ThemePreset[];
   appearance:Appearance;
   select:(preset:ThemePreset)=>void;
-  chooseMode:(mode:ThemeMode)=>void;
+  chooseMode:(mode:AppearanceMode)=>void;
+  preview:ThemePreset|null;
+  busy:boolean;
+  apply:()=>void;
+  cancel:()=>void;
 }) {
   const [query,setQuery]=useState('');
+  const origin=useRef<HTMLButtonElement|null>(null), applyButton=useRef<HTMLButtonElement>(null);
+  const moveFocus=useRef(false);
+  useEffect(()=>{
+    if(preview&&moveFocus.current){applyButton.current?.focus({preventScroll:true});moveFocus.current=false;}
+    if(!preview&&origin.current){
+      if(document.activeElement===document.body&&origin.current.closest('details')?.open)origin.current.focus({preventScroll:true});
+      origin.current=null;
+    }
+  },[preview]);
   const shown=themes.filter(preset=>preset.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   return <section className="settings-section">
-    <h2>Appearance</h2>
+    <h2 id="setting-appearance" tabIndex={-1}>Appearance</h2>
     <div className="setting"><div><strong>Theme</strong><p>The toolbar recalls your last light and dark palettes.</p></div>
       <div className="row">
-        {(['light','dark'] as const).map(mode=><button type="button" key={mode} className={`btn ${appearance.mode===mode?'selected':''}`}
-          aria-pressed={appearance.mode===mode} onClick={()=>chooseMode(mode)}><Icon name={mode==='light'?'sun':'moon'} size="sm"/>{mode==='light'?'Light':'Dark'}</button>)}
+        {(['system','light','dark'] as const).map(mode=><button type="button" key={mode} className={`btn ${appearance.mode===mode?'selected':''}`}
+          disabled={busy} aria-pressed={appearance.mode===mode} onClick={()=>chooseMode(mode)}>{mode!=='system'&&<Icon name={mode==='light'?'sun':'moon'} size="sm"/>}{mode==='system'?'System':mode==='light'?'Light':'Dark'}</button>)}
       </div>
     </div>
-    <details className="theme-catalog">
+    <details className="theme-catalog" onToggle={event=>{if(!event.currentTarget.open&&preview&&!busy)cancel();}}>
       <summary>Browse themes <span className="count">{themes.length}</span></summary>
+      {preview&&<div className="theme-preview"><div role="status"><strong>Previewing {preview.name}</strong><small>{appearance.mode==='system'?'Apply saves this palette for its light or dark mode.':'Apply to use this palette after closing Settings.'}</small></div>
+        <div className="row"><button className="btn" type="button" onClick={cancel} disabled={busy}>Cancel preview</button><button className="btn primary" type="button" ref={applyButton} disabled={busy} onClick={apply}>{busy?'Saving…':'Apply theme'}</button></div></div>}
       <label className="dialog-search"><Icon name="search" size="sm"/><span className="sr-only">Search themes</span>
         <input type="search" placeholder="Search themes" value={query} onChange={event=>setQuery(event.target.value)}/></label>
       {(['light','dark'] as const).map(mode=>{
@@ -68,7 +84,12 @@ export function ThemeCatalog({themes,appearance,select,chooseMode}:{
         return items.length>0&&<section className="theme-group" key={mode} aria-label={mode==='light'?'Light palettes':'Dark palettes'}>
           <h3>{mode==='light'?'Light themes':'Dark themes'}</h3>
           <div className="theme-grid">{items.map(preset=><button key={preset.id} type="button" className="theme-option"
-            aria-pressed={appearance[mode]===preset.id} onClick={()=>select(preset)}>
+            disabled={busy} aria-pressed={appearance[mode]===preset.id} data-preview={preview?.id===preset.id||undefined} onClick={event=>{
+              origin.current=event.currentTarget;
+              if(event.detail===0&&preview===preset)applyButton.current?.focus({preventScroll:true});
+              else moveFocus.current=event.detail===0;
+              select(preset);
+            }}>
             <Swatches preset={preset}/><span>{preset.name}</span>
             {appearance[mode]===preset.id&&<Icon name="check" size="sm"/>}
           </button>)}</div>
