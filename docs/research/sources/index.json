@@ -40,7 +40,8 @@
       "skill_ids": [
         "wayfinder-desktop-and-accessibility",
         "wayfinder-ui-ux",
-        "wayfinder-quality-and-release"
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -3179,7 +3180,8 @@
       ],
       "skill_ids": [
         "wayfinder-ui-ux",
-        "wayfinder-quality-and-release"
+        "wayfinder-quality-and-release",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4007,7 +4009,8 @@
       "skill_ids": [
         "wayfinder-desktop-and-accessibility",
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4186,7 +4189,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4214,7 +4218,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4242,7 +4247,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4270,7 +4276,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4298,7 +4305,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4550,7 +4558,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     },
     {
@@ -4578,7 +4587,8 @@
       ],
       "skill_ids": [
         "wayfinder-quality-and-release",
-        "wayfinder-ui-ux"
+        "wayfinder-ui-ux",
+        "wayfinder-ui-ux-guidelines"
       ]
     }
   ]
