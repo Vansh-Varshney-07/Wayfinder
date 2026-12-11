@@ -2402,7 +2402,9 @@ dependencies = [
  "iron-web",
  "raw-window-handle",
  "rusqlite",
+ "serde",
  "serde_json",
+ "sha2",
  "windows-sys 0.61.2",
  "winresource",
 ]

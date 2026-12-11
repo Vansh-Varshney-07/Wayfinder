@@ -7,6 +7,8 @@ import {applyAppearance, builtinThemes, defaultAppearance, ThemeCatalog, type Ap
 import {defaultLayout, LayoutSettings, SettingsFrame, type Layout} from './settings';
 import {ariaKeys, bindingFor, commands, defaultShortcuts, keyLabel, pressedBinding, ShortcutEditor, type ShortcutEdit, type ShortcutState} from './shortcuts';
 import './style.css';
+import {LibraryPage, type LibraryItem, type DocumentRequest} from './library';
+import {WorkspacesPage, type Workspace} from './workspaces';
 
 type Named = {id: string; name: string};
 type Model = {provider: string; id: string; endpoint?: string; variant?: string};
@@ -20,8 +22,8 @@ type Provider = Named & {destination: string};
 type HomeCard = {id: Card; visible: boolean};
 type ActivityView = {id:string; name:string; tab:Tab; query:string; global:boolean; mode:'timeline'|'table'; range:number};
 type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]};
-type Snapshot = {active: string | null; workspaces: Named[]; projects: Named[]; chats: Chat[]; tasks: Task[]; events: Event[]; globalEvents: Event[]; providers: Provider[]; connections: Connection[]; artifacts: Named[]; preferences: Preferences; themePresets?:ThemePreset[]};
-const empty: Snapshot = {active:null,workspaces:[],projects:[],chats:[],tasks:[],events:[],globalEvents:[],providers:[],connections:[],artifacts:[],preferences:{}};
+type Snapshot = {active: string | null; workspaces: Workspace[]; projects: Named[]; chats: Chat[]; tasks: Task[]; events: Event[]; globalEvents: Event[]; providers: Provider[]; connections: Connection[]; library: LibraryItem[]; preferences: Preferences; themePresets?:ThemePreset[]};
+const empty: Snapshot = {active:null,workspaces:[],projects:[],chats:[],tasks:[],events:[],globalEvents:[],providers:[],connections:[],library:[],preferences:{}};
 const tabs = {history:'History',running:'Running Tasks',needs_attention:'Needs Attention',scheduled:'Scheduled',completed:'Completed',queued:'Queued',paused:'Paused',failed:'Failed',cancelled:'Cancelled'};
 type Tab = keyof typeof tabs;
 type Card = 'running'|'needs_attention'|'scheduled'|'completed'|'overview'|'connections'|'recent_activity'|'widget';
@@ -32,7 +34,7 @@ const cards: Record<Card,[string,Glyph,string]> = {
 const defaultCards = Object.keys(cards).map(id=>({id:id as Card,visible:true}));
 const taskTab=(state:string):Tab=>Object.hasOwn(tabs,state)?state as Tab:'history';
 const activityLabel=(state:string)=>tabs[taskTab(state)]||state.replaceAll('_',' ');
-const routes = [['home','Home','home'],['chats','Chats','chat'],['activity','Activity','activity'],['artifacts','Artifacts','file'],['automations','Automations','automation']] as const;
+const routes = [['home','Home','home'],['chats','Chats','chat'],['activity','Activity','activity'],['library','Library','file'],['automations','Automations','automation']] as const;
 const resources = [['agents','Agents','shield'],['skills','Skills','layers'],['tools','Tools','sliders']] as const;
 const names: Record<string,string> = Object.fromEntries([...routes,...resources,['workspaces','Workspaces'],['new-workspace','New workspace'],['connections','Connections'],['security','Security'],['settings','Settings'],['customize','Customize Home'],['profile','Profile'],['browser','Browser Sessions'],['data','Data']].map(([id,name])=>[id,name]));
 const initialModel: Model = {provider:'nvidia',id:'nvidia/nemotron-3.5-lightning-30b-a3b'};
@@ -69,7 +71,7 @@ function App() {
   const [drafts,setDrafts]=useState<Record<string,string>>({}), [pending,setPending]=useState<Record<string,string>>({});
   const [rail,setRail]=useState(innerWidth>630), [details,setDetails]=useState(false), [picker,setPicker]=useState(false), [chatOptions,setChatOptions]=useState(false), [adding,setAdding]=useState(false);
   const [modelOverride,setOverride]=useState<Record<string,Model>>({}), [permission,setPermission]=useState(''), [plan,setPlan]=useState(false), [chatExtra,setExtra]=useState('');
-  const [staged,setStaged]=useState<Record<string,string[]>>({}), [artifact,setArtifact]=useState<{name:string;text:string;shortened:boolean}|null>(null);
+  const [staged,setStaged]=useState<Record<string,string[]>>({}), [documentRequest,setDocumentRequest]=useState<DocumentRequest|null>(null);
   const [projectFilter,setProjectFilter]=useState('all'), [days,setDays]=useState(7), [global,setGlobal]=useState(false), [historyMode,setHistoryMode]=useState<ActivityView['mode']>('timeline');
   const [activityQuery,setActivityQuery]=useState(''), [activityRange,setActivityRange]=useState(0), [activityView,setActivityView]=useState(''), [viewName,setViewName]=useState<string|null>(null);
   const [taskHistory,setTaskHistory]=useState<{scope:string; items:TaskEvent[]; error?:boolean}|null>(null);
@@ -163,7 +165,8 @@ function App() {
     return action('preference',{key:`${key}:${active}`,value});
   }
   function navigate(next:string) {
-    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setArtifact(null);setThemePreview(null);
+    if(next==='artifacts')next='library';
+    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setThemePreview(null);
     if(next==='chats'&&route!=='chats') {setChat('');setPicker(false);setExtra('');}
     if(next==='activity') setTab('history');
     go(next);
@@ -307,10 +310,9 @@ function App() {
     }catch(reason){setProviderStatus('');setKey('');fail(reason);}
     finally{setProviderBusy(false);}
   }
-  async function openArtifact(id:string) {
-    navigate('artifacts'); if(!active)return;
-    try{setArtifact(await invoke<typeof artifact>('artifact',{workspace:active,id}));}catch(reason){fail(reason);}
-  }
+  function openDocument(workspace:string,id:string) {navigate('library');setDocumentRequest({workspace,id,nonce:Date.now()});}
+  async function openWorkspaceTask(workspace:string,id:string) {if(workspace!==active)return;openActivity('history',id);}
+  async function openWorkspaceChat(workspace:string,id:string) {if(workspace!==active)return;navigate('chats');setProject(null);setChat(id);}
 
   const routeIcons:Record<string,Glyph>=Object.fromEntries([...routes,...resources,['workspaces','Workspaces','layers'],['browser','Browser Sessions','globe'],['connections','Connections','link']].map(([id,,icon])=>[id,icon])) as Record<string,Glyph>;
   const searchRecords:SearchResult[]=[
@@ -329,8 +331,8 @@ function App() {
     ...data.chats.filter(c=>!c.archived).map((c):SearchResult=>({key:'chat-'+c.id,title:c.title,kind:'Chat',icon:'chat',
       detail:data.projects.find(p=>p.id===c.project)?.name||workspace?.name,pinnable:true,open:()=>openChat(c),
       extra:{label:'Open in Widget',run:()=>{openChat(c,true);if(!widget)toggleWidget();}}})),
-    ...data.artifacts.map((a):SearchResult=>({key:'artifact-'+a.id,title:a.name,kind:'Artifact',icon:'file',
-      detail:workspace?.name,pinnable:true,reference:true,open:()=>void openArtifact(a.id)}))
+    ...data.library.map((a):SearchResult=>({key:'artifact-'+a.id,title:a.name,kind:'Document',icon:'file',
+      detail:workspace?.name,pinnable:true,reference:true,open:()=>active&&openDocument(active,a.id)}))
   ];
 
   const nav=(id:string,title:string,glyph:Glyph)=><button type="button" key={id} className="nav-button" aria-label={title} title={title} aria-keyshortcuts={id==='settings'?ariaKeys(bindingFor(shortcuts,'settings')):undefined} aria-current={route===id?'page':undefined} onClick={()=>navigate(id)}><Icon name={glyph}/><span className="nav-label">{title}</span></button>;
@@ -526,12 +528,10 @@ function App() {
 
   function renderOther() {
     const home=homeCards;
-    return <div className="page settings-wrap"><div className="page-heading"><h1>{names[route]}</h1>{route==='artifacts'&&!artifact&&<Button glyph="plus" disabled={!active} action={async()=>{try{if(await invoke<boolean>('import_artifact',{workspace:active}))await refresh();}catch(reason){fail(reason);}}}>Import meeting text</Button>}{route==='workspaces'&&<Button primary glyph="plus" action={()=>navigate('new-workspace')}>New workspace</Button>}{route==='customize'&&<Button glyph="arrow" action={()=>navigate('home')}>Back to Home</Button>}</div>
-    {route==='new-workspace'?<form className="settings-section inline-form" onSubmit={async e=>{e.preventDefault();if(await action('create_workspace',{name:form}))navigate('home');}}><label>Workspace name<input required maxLength={48} value={form} onChange={e=>setForm(e.target.value)} autoFocus/></label><div className="row"><Button primary type="submit">Create workspace</Button><Button action={()=>navigate('workspaces')}>Cancel</Button></div></form>:
-      route==='workspaces'?<section className="settings-section">{!data.workspaces.length&&<p className="card-empty">Create a workspace to get started.</p>}{data.workspaces.map(w=><div className={`setting ${target===w.id?'focused-setting':''}`} key={w.id}><div><strong>{w.name}</strong><p>{w.id===active?'Active workspace':''}</p></div>{w.id!==active&&<Button action={()=>void switchWorkspace(w.id)}>Activate workspace</Button>}</div>)}</section>:
+    return <div className="page settings-wrap"><div className="page-heading"><h1>{names[route]}</h1>{route==='workspaces'&&<Button primary glyph="plus" action={()=>navigate('new-workspace')}>New workspace</Button>}{route==='customize'&&<Button glyph="arrow" action={()=>navigate('home')}>Back to Home</Button>}</div>
+    {route==='new-workspace'?<form className="settings-section inline-form" onSubmit={async e=>{e.preventDefault();try{const id=await invoke<string>('create_workspace',{name:form});await refresh();navigate('workspaces');setTarget(id);}catch(reason){fail(reason);}}}><label>Workspace name<input required maxLength={48} value={form} onChange={e=>setForm(e.target.value)} autoFocus/></label><div className="row"><Button primary type="submit">Create workspace</Button><Button action={()=>navigate('workspaces')}>Cancel</Button></div></form>:
       route==='connections'?renderConnections():route==='customize'?<section className="settings-section">{home.map((card,index)=><div className="choice-row" key={card.id}><label><input type="checkbox" checked={card.visible} onChange={e=>pref('home',home.map(item=>item.id===card.id?{...item,visible:e.target.checked}:item))}/>{cards[card.id]?.[0]}</label><div className="row">{[-1,1].map(delta=><Button key={delta} glyph={delta<0?'up':'down'} disabled={index+delta<0||index+delta>=home.length} action={()=>{const reordered=[...home];[reordered[index],reordered[index+delta]]=[reordered[index+delta],reordered[index]];pref('home',reordered);}}>{delta<0?'Move up':'Move down'}</Button>)}</div></div>)}<Button action={()=>pref('home',defaultCards)}>Reset layout</Button></section>:
       route==='profile'?<form className="settings-section inline-form" onSubmit={e=>{e.preventDefault();pref('profile',form.trim());navigate('home');}}><label>Display name<input value={form} onChange={e=>setForm(e.target.value)} maxLength={48}/></label><Button primary type="submit">Save profile</Button></form>:
-      route==='artifacts'?<section className="settings-section">{artifact?<><div className="page-heading"><h2>{artifact.name}</h2><Button action={()=>setArtifact(null)}>Back to artifacts</Button></div><pre className="artifact-text">{artifact.text}</pre>{artifact.shortened&&<p className="small">Showing the first 64 KB.</p>}</>:data.artifacts.length?data.artifacts.map(item=><button className="action-row" key={item.id} onClick={()=>void openArtifact(item.id)}><Icon name="file"/>{item.name}<Icon name="right" size="sm"/></button>):<p className="card-empty">No artifacts in this workspace.</p>}</section>:
       ['agents','skills','tools','automations'].includes(route)?<section className="settings-section">{library.length?library.map((item,index)=><div className="setting" key={item.id||index}><div><strong>{item.name||item.title||'Resource'}</strong><p>{item.description}</p></div></div>):<p className="card-empty">{route==='automations'?'No automation definitions found. Scheduled execution is pending.':'No resources found on this device.'}</p>}</section>:
       <section className="settings-section"><p className="card-empty">{route==='security'?'Manage model access per chat and verify service permissions in Connections.':route==='browser'?'Managed browser sessions are pending.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
@@ -540,7 +540,9 @@ function App() {
     <header className="topbar"><div className="top-left"><Square label="Toggle main sidebar" glyph="sidebar" action={()=>void saveLayout({...layout,sidebar:!layout.sidebar})}/><WorkspaceSearch binding={searchBinding} control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title={quickChatBinding?`Quick Chat (${keyLabel(quickChatBinding)})`:'Quick Chat'} aria-keyshortcuts={ariaKeys(quickChatBinding)} aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
     <main className="surface" aria-label={names[route]}>{!loaded?<div className="page"><h1>Wayfinder</h1><p className="card-empty" role="status">{error||'Opening workspace data…'}</p>{error&&<Button action={()=>void refresh().catch(fail)}>Retry</Button>}</div>:
       route==='home'?renderHome():route==='chats'?(widget?<div className="page"><h1>Chats</h1><p className="card-empty">This conversation is open in Quick Chat.</p><Button action={handoffChat}>Open in Chats</Button></div>:renderChats()):
-      route==='activity'?renderActivity():route==='settings'?renderSettings():renderOther()}</main>
+      route==='activity'?renderActivity():route==='settings'?renderSettings():['library','workspaces'].includes(route)?null:renderOther()}
+      {loaded&&<div hidden={route!=='library'}><LibraryPage active={active} workspaces={data.workspaces} requested={documentRequest} visible={route==='library'} changed={refresh}/></div>}
+      {loaded&&<div hidden={route!=='workspaces'}><WorkspacesPage active={active} workspaces={data.workspaces} requested={target} visible={route==='workspaces'} activate={switchWorkspace} create={()=>navigate('new-workspace')} changed={refresh} openDocument={openDocument} openTask={(w,id)=>void openWorkspaceTask(w,id)} openConversation={(w,id)=>void openWorkspaceChat(w,id)}/></div>}</main>
     {loaded&&widget&&<section className={'quick-chat-widget'+(widgetWide?' wide':'')} aria-label="Quick Chat Widget">
       <header className="quick-chat-header"><Icon name="logo"/><div className="truncate"><h2>Quick Chat</h2><span className="small">{workspace?.name||'Choose workspace'}</span></div>
         <Button glyph="panel" action={()=>void saveLayout({...layout,quickChat:widgetWide?'compact':'expanded'})}>{widgetWide?'Compact':'Expand'}</Button><Button glyph="arrow" action={handoffChat}>Open in Chats</Button>

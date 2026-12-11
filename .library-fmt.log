@@ -1,0 +1,2608 @@
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:1:
+ //! Workspace-scoped document metadata and immutable managed-file revisions.
+ //! Both desktop shells call this module through the existing database owner.
+-use std::{fs::{self, OpenOptions}, io::{Read, Write}, path::{Component, Path, PathBuf}};
++use std::{
++    fs::{self, OpenOptions},
++    io::{Read, Write},
++    path::{Component, Path, PathBuf},
++};
+ 
+ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
+ use serde::{Deserialize, Serialize};
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:101:
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+ #[serde(tag = "action", rename_all = "snake_case")]
+ pub enum Command {
+-    List { query: Query },
+-    Open { workspace: String, id: String },
+-    Create { workspace: String, name: String, format: String, collection: Option<String> },
+-    Save { workspace: String, id: String, revision: i64, name: String, text: String, session: String },
+-    Favorite { workspace: String, id: String, favorite: bool },
+-    Membership { workspace: String, id: String, collection: String, included: bool },
+-    Collection { workspace: String, id: Option<String>, name: String, parent: Option<String> },
+-    RemoveCollection { workspace: String, id: String },
+-    Trash { workspace: String, ids: Vec<String> },
+-    Restore { workspace: String, ids: Vec<String> },
+-    History { workspace: String, id: String },
+-    RestoreVersion { workspace: String, id: String, version: String, revision: i64 },
+-    Transfer { workspace: String, id: String, destination: String, moving: bool, revision: i64 },
+-    Index { workspace: String },
++    List {
++        query: Query,
++    },
++    Open {
++        workspace: String,
++        id: String,
++    },
++    Create {
++        workspace: String,
++        name: String,
++        format: String,
++        collection: Option<String>,
++    },
++    Save {
++        workspace: String,
++        id: String,
++        revision: i64,
++        name: String,
++        text: String,
++        session: String,
++    },
++    Favorite {
++        workspace: String,
++        id: String,
++        favorite: bool,
++    },
++    Membership {
++        workspace: String,
++        id: String,
++        collection: String,
++        included: bool,
++    },
++    Collection {
++        workspace: String,
++        id: Option<String>,
++        name: String,
++        parent: Option<String>,
++    },
++    RemoveCollection {
++        workspace: String,
++        id: String,
++    },
++    Trash {
++        workspace: String,
++        ids: Vec<String>,
++    },
++    Restore {
++        workspace: String,
++        ids: Vec<String>,
++    },
++    History {
++        workspace: String,
++        id: String,
++    },
++    RestoreVersion {
++        workspace: String,
++        id: String,
++        version: String,
++        revision: i64,
++    },
++    Transfer {
++        workspace: String,
++        id: String,
++        destination: String,
++        moving: bool,
++        revision: i64,
++    },
++    Index {
++        workspace: String,
++    },
+ }
+ 
+ pub fn validate_name(value: &str, limit: usize) -> Result<String> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:126:
+ }
+ 
+ pub fn validate_text(text: &str) -> Result<()> {
+-    if text.len() > MAX_BYTES || text.chars().any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t')) {
++    if text.len() > MAX_BYTES
++        || text
++            .chars()
++            .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
++    {
+         return Err("Use readable UTF-8 text of 1 MB or less.".into());
+     }
+     Ok(())
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:133:
+ }
+ 
+ pub fn known_workspace(db: &Connection, workspace: &str) -> Result<()> {
+-    if !db.query_row("SELECT EXISTS(SELECT 1 FROM workspace WHERE id=?)", [workspace], |r| r.get::<_, bool>(0))? {
++    if !db.query_row(
++        "SELECT EXISTS(SELECT 1 FROM workspace WHERE id=?)",
++        [workspace],
++        |r| r.get::<_, bool>(0),
++    )? {
+         return Err("This workspace is unavailable.".into());
+     }
+     Ok(())
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:142:
+ pub fn writable_workspace(db: &Connection, workspace: &str) -> Result<()> {
+     let available = db.query_row("SELECT EXISTS(SELECT 1 FROM workspace w JOIN home_selection h ON h.workspace_id=w.id WHERE w.id=? AND w.state='active')", [workspace], |r| r.get::<_, bool>(0))?;
+     if !available {
+-        return Err("Activate this workspace before making changes. Your draft has been kept.".into());
++        return Err(
++            "Activate this workspace before making changes. Your draft has been kept.".into(),
++        );
+     }
+     Ok(())
+ }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:152:
+ }
+ 
+ fn id_valid(id: &str) -> bool {
+-    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
++    id.len() == 32
++        && id
++            .bytes()
++            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+ }
+ 
+ fn reject_link(metadata: &fs::Metadata) -> Result<()> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:159:
+-    if metadata.file_type().is_symlink() { return Err("Linked storage paths require review.".into()); }
++    if metadata.file_type().is_symlink() {
++        return Err("Linked storage paths require review.".into());
++    }
+     #[cfg(windows)]
+     {
+         use std::os::windows::fs::MetadataExt;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:163:
+-        if metadata.file_attributes() & 0x400 != 0 { return Err("Reparse-point storage paths require review.".into()); }
++        if metadata.file_attributes() & 0x400 != 0 {
++            return Err("Reparse-point storage paths require review.".into());
++        }
+     }
+     Ok(())
+ }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:167:
+ 
+ fn managed_path(root: &Path, relative: &str) -> Result<PathBuf> {
+     let relative = Path::new(relative);
+-    if relative.is_absolute() || relative.components().any(|c| !matches!(c, Component::Normal(_))) {
++    if relative.is_absolute()
++        || relative
++            .components()
++            .any(|c| !matches!(c, Component::Normal(_)))
++    {
+         return Err("Invalid managed document path.".into());
+     }
+     let mut path = root.to_owned();
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:176:
+         path.push(component);
+         match fs::symlink_metadata(&path) {
+             Ok(metadata) => reject_link(&metadata)?,
+-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
++            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+             Err(error) => return Err(error.into()),
+         }
+     }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:194:
+     }
+     let file = options.open(path)?;
+     reject_link(&file.metadata()?)?;
+-    if !file.metadata()?.is_file() { return Err("Select a regular text file.".into()); }
++    if !file.metadata()?.is_file() {
++        return Err("Select a regular text file.".into());
++    }
+     let mut bytes = Vec::new();
+     file.take((MAX_BYTES + 1) as u64).read_to_end(&mut bytes)?;
+     let text = String::from_utf8(bytes).map_err(|_| "Use a UTF-8 text or Markdown file.")?;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:202:
+     Ok(text)
+ }
+ 
+-fn digest(text: &str) -> String { format!("{:x}", Sha256::digest(text.as_bytes())) }
++fn digest(text: &str) -> String {
++    format!("{:x}", Sha256::digest(text.as_bytes()))
++}
+ 
+ fn item(db: &Connection, workspace: &str, id: &str) -> Result<Item> {
+     let mut row = db.query_row(
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:212:
+         params![workspace,id], |r| Ok(Item {id:r.get(0)?,workspace:r.get(1)?,workspace_name:r.get(2)?,name:r.get(3)?,format:r.get(4)?,origin:r.get(5)?,source_name:r.get(6)?,source_task:r.get(7)?,created:r.get(8)?,updated:r.get(9)?,opened:r.get(10)?,favorite:r.get(11)?,trashed:r.get(12)?,revision:r.get(13)?,version:r.get(14)?,bytes:r.get(15)?,excerpt:r.get(16)?,collections:vec![]})
+     ).optional()?.ok_or("This document is unavailable in this workspace.")?;
+     let mut query = db.prepare("SELECT collection_id FROM library_membership WHERE workspace_id=? AND item_id=? ORDER BY collection_id")?;
+-    row.collections = query.query_map(params![workspace,id], |r| r.get(0))?.collect::<rusqlite::Result<_>>()?;
++    row.collections = query
++        .query_map(params![workspace, id], |r| r.get(0))?
++        .collect::<rusqlite::Result<_>>()?;
+     Ok(row)
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:219:
+-fn version_text(db: &Connection, root: &Path, workspace: &str, id: &str, version: &str) -> Result<String> {
++fn version_text(
++    db: &Connection,
++    root: &Path,
++    workspace: &str,
++    id: &str,
++    version: &str,
++) -> Result<String> {
+     let (relative, size, hash): (String,i64,Option<String>) = db.query_row("SELECT relative_path,byte_count,sha256 FROM library_version WHERE workspace_id=? AND item_id=? AND id=?",params![workspace,id,version],|r|Ok((r.get(0)?,r.get(1)?,r.get(2)?))).optional()?.ok_or("This document version is unavailable.")?;
+-    let text = read_text(&managed_path(root,&relative)?)?;
++    let text = read_text(&managed_path(root, &relative)?)?;
+     if size != text.len() as i64 || hash.as_deref().is_some_and(|h| h != digest(&text)) {
+         return Err("The saved file changed outside Wayfinder. Keep your draft and save a copy before reviewing the external change.".into());
+     }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:229:
+ }
+ 
+ fn index_text(db: &Connection, workspace: &str, id: &str, name: &str, text: &str) -> Result<()> {
+-    db.execute("DELETE FROM library_search WHERE workspace_id=? AND item_id=?",params![workspace,id])?;
+-    db.execute("INSERT INTO library_search(workspace_id,item_id,name,body) VALUES (?,?,?,?)",params![workspace,id,name,text])?;
+-    db.execute("UPDATE library_item SET indexed_revision=revision WHERE workspace_id=? AND id=?",params![workspace,id])?;
++    db.execute(
++        "DELETE FROM library_search WHERE workspace_id=? AND item_id=?",
++        params![workspace, id],
++    )?;
++    db.execute(
++        "INSERT INTO library_search(workspace_id,item_id,name,body) VALUES (?,?,?,?)",
++        params![workspace, id, name, text],
++    )?;
++    db.execute(
++        "UPDATE library_item SET indexed_revision=revision WHERE workspace_id=? AND id=?",
++        params![workspace, id],
++    )?;
+     Ok(())
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:238:
+ fn document(db: &Connection, root: &Path, workspace: &str, id: &str) -> Result<Document> {
+-    known_workspace(db,workspace)?;
+-    let row = item(db,workspace,id)?;
+-    let text = version_text(db,root,workspace,id,&row.version)?;
+-    Ok(Document {item:row,text})
++    known_workspace(db, workspace)?;
++    let row = item(db, workspace, id)?;
++    let text = version_text(db, root, workspace, id, &row.version)?;
++    Ok(Document { item: row, text })
+ }
+ 
+ fn collection_exists(db: &Connection, workspace: &str, id: &str) -> Result<()> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:246:
+-    if !db.query_row("SELECT EXISTS(SELECT 1 FROM library_collection WHERE workspace_id=? AND id=?)",params![workspace,id],|r|r.get::<_,bool>(0))? {
++    if !db.query_row(
++        "SELECT EXISTS(SELECT 1 FROM library_collection WHERE workspace_id=? AND id=?)",
++        params![workspace, id],
++        |r| r.get::<_, bool>(0),
++    )? {
+         return Err("This collection is unavailable in this workspace.".into());
+     }
+     Ok(())
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:250:
+ }
+ 
+ pub fn list(db: &Connection, query: &Query) -> Result<Listing> {
+-    if let Some(workspace) = &query.workspace { known_workspace(db,workspace)?; }
+-    if query.search.chars().count() > 200 || query.offset > 1_000_000 { return Err("Search is too long.".into()); }
+-    if query.collection.is_some() && query.workspace.is_none() { return Err("Choose a workspace to browse its collections.".into()); }
+-    if let (Some(workspace),Some(collection)) = (&query.workspace,&query.collection) { collection_exists(db,workspace,collection)?; }
+-    let words = query.search.split_whitespace().take(20).map(|word|format!("\"{}\"*",word.replace('"',"\"\""))).collect::<Vec<_>>().join(" AND ");
++    if let Some(workspace) = &query.workspace {
++        known_workspace(db, workspace)?;
++    }
++    if query.search.chars().count() > 200 || query.offset > 1_000_000 {
++        return Err("Search is too long.".into());
++    }
++    if query.collection.is_some() && query.workspace.is_none() {
++        return Err("Choose a workspace to browse its collections.".into());
++    }
++    if let (Some(workspace), Some(collection)) = (&query.workspace, &query.collection) {
++        collection_exists(db, workspace, collection)?;
++    }
++    let words = query
++        .search
++        .split_whitespace()
++        .take(20)
++        .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))
++        .collect::<Vec<_>>()
++        .join(" AND ");
+     let sql = "SELECT i.workspace_id,i.id FROM library_item i JOIN workspace w ON w.id=i.workspace_id
+         WHERE (?1 IS NULL OR i.workspace_id=?1) AND (w.state='active' OR ?1 IS NOT NULL)
+         AND ((?2='trash' AND i.trashed_at_ms IS NOT NULL) OR (?2<>'trash' AND i.trashed_at_ms IS NULL))
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:267:
+     // MATCH with an empty expression is invalid even when the outer OR is true.
+     let search_expression = if words.is_empty() { "\"\"" } else { &words };
+     let mut statement = db.prepare(sql)?;
+-    let identities = statement.query_map(params![query.workspace,query.view,query.collection,query.format,query.search.trim(),search_expression,query.sort,(PAGE_SIZE+1) as i64,query.offset as i64],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
++    let identities = statement
++        .query_map(
++            params![
++                query.workspace,
++                query.view,
++                query.collection,
++                query.format,
++                query.search.trim(),
++                search_expression,
++                query.sort,
++                (PAGE_SIZE + 1) as i64,
++                query.offset as i64
++            ],
++            |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
++        )?
++        .collect::<rusqlite::Result<Vec<_>>>()?;
+     let more = identities.len() > PAGE_SIZE;
+-    let items = identities.into_iter().take(PAGE_SIZE).map(|(workspace,id)|item(db,&workspace,&id)).collect::<Result<Vec<_>>>()?;
++    let items = identities
++        .into_iter()
++        .take(PAGE_SIZE)
++        .map(|(workspace, id)| item(db, &workspace, &id))
++        .collect::<Result<Vec<_>>>()?;
+     let mut statement = db.prepare("SELECT c.id,c.workspace_id,c.name,c.parent_id,(SELECT count(*) FROM library_membership m JOIN library_item i ON i.workspace_id=m.workspace_id AND i.id=m.item_id WHERE m.workspace_id=c.workspace_id AND m.collection_id=c.id AND i.trashed_at_ms IS NULL) FROM library_collection c JOIN workspace w ON w.id=c.workspace_id WHERE (?1 IS NULL OR c.workspace_id=?1) AND (w.state='active' OR ?1 IS NOT NULL) ORDER BY c.name_key,c.id")?;
+-    let collections = statement.query_map([&query.workspace],|r|Ok(Collection{id:r.get(0)?,workspace:r.get(1)?,name:r.get(2)?,parent:r.get(3)?,count:r.get(4)?}))?.collect::<rusqlite::Result<_>>()?;
++    let collections = statement
++        .query_map([&query.workspace], |r| {
++            Ok(Collection {
++                id: r.get(0)?,
++                workspace: r.get(1)?,
++                name: r.get(2)?,
++                parent: r.get(3)?,
++                count: r.get(4)?,
++            })
++        })?
++        .collect::<rusqlite::Result<_>>()?;
+     let (total,indexing_pending): (usize,usize) = db.query_row("SELECT count(*),coalesce(sum(indexed_revision<>revision),0) FROM library_item i JOIN workspace w ON w.id=i.workspace_id WHERE (?1 IS NULL OR i.workspace_id=?1) AND (w.state='active' OR ?1 IS NOT NULL) AND i.trashed_at_ms IS NULL",[&query.workspace],|r|Ok((r.get(0)?,r.get(1)?)))?;
+-    Ok(Listing {items,collections,total,indexing_pending,more})
++    Ok(Listing {
++        items,
++        collections,
++        total,
++        indexing_pending,
++        more,
++    })
+ }
+ 
+ fn activity(db: &Connection, workspace: &str, kind: &str, summary: &str, now: i64) -> Result<()> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:281:
+     Ok(())
+ }
+ 
+-fn publish_version(db: &Connection, root: &Path, row: &Item, name: &str, text: &str, group: &str, reason: &str, now: i64) -> Result<()> {
++fn publish_version(
++    db: &Connection,
++    root: &Path,
++    row: &Item,
++    name: &str,
++    text: &str,
++    group: &str,
++    reason: &str,
++    now: i64,
++) -> Result<()> {
+     validate_text(text)?;
+     let version = new_id(db)?;
+-    let relative = format!("library/{}/{}/{}.{}",row.workspace,row.id,version,row.format);
+-    if !id_valid(&row.workspace) || !id_valid(&row.id) { return Err("Invalid document identity.".into()); }
+-    let destination = managed_path(root,&relative)?;
+-    let parent = destination.parent().ok_or("Document storage is unavailable.")?;
++    let relative = format!(
++        "library/{}/{}/{}.{}",
++        row.workspace, row.id, version, row.format
++    );
++    if !id_valid(&row.workspace) || !id_valid(&row.id) {
++        return Err("Invalid document identity.".into());
++    }
++    let destination = managed_path(root, &relative)?;
++    let parent = destination
++        .parent()
++        .ok_or("Document storage is unavailable.")?;
+     fs::create_dir_all(parent)?;
+-    managed_path(root,&relative)?;
+-    let mut file = OpenOptions::new().write(true).create_new(true).open(&destination)?;
++    managed_path(root, &relative)?;
++    let mut file = OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(&destination)?;
+     file.write_all(text.as_bytes())?;
+     file.sync_all()?;
+     drop(file);
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:297:
+-    if read_text(&destination)? != text { return Err("Could not verify the saved document.".into()); }
++    if read_text(&destination)? != text {
++        return Err("Could not verify the saved document.".into());
++    }
+     let sequence: i64 = db.query_row("SELECT coalesce(max(sequence),0)+1 FROM library_version WHERE workspace_id=? AND item_id=?",params![row.workspace,row.id],|r|r.get(0))?;
+-    db.execute("INSERT INTO library_version VALUES (?,?,?,?,?,?,?,?,?,?,?)",params![row.workspace,row.id,version,sequence,name,relative,text.len() as i64,digest(text),now,reason,group])?;
++    db.execute(
++        "INSERT INTO library_version VALUES (?,?,?,?,?,?,?,?,?,?,?)",
++        params![
++            row.workspace,
++            row.id,
++            version,
++            sequence,
++            name,
++            relative,
++            text.len() as i64,
++            digest(text),
++            now,
++            reason,
++            group
++        ],
++    )?;
+     db.execute("UPDATE library_item SET name=?,updated_at_ms=?,current_version=?,revision=revision+1 WHERE workspace_id=? AND id=?",params![name,now,version,row.workspace,row.id])?;
+-    index_text(db,&row.workspace,&row.id,name,text)?;
+-    db.execute("DELETE FROM library_version WHERE workspace_id=? AND item_id=? AND edit_group=? AND id<>?",params![row.workspace,row.id,group,version])?;
++    index_text(db, &row.workspace, &row.id, name, text)?;
++    db.execute(
++        "DELETE FROM library_version WHERE workspace_id=? AND item_id=? AND edit_group=? AND id<>?",
++        params![row.workspace, row.id, group, version],
++    )?;
+     Ok(())
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:306:
+-fn insert_document(db: &Connection, root: &Path, workspace: &str, name: &str, format: &str, text: &str, origin: &str, source_name: Option<&str>, now: i64) -> Result<String> {
+-    if !matches!(format,"txt"|"md") { return Err("Choose plain text or Markdown.".into()); }
+-    let name = validate_name(name,120)?;
++fn insert_document(
++    db: &Connection,
++    root: &Path,
++    workspace: &str,
++    name: &str,
++    format: &str,
++    text: &str,
++    origin: &str,
++    source_name: Option<&str>,
++    now: i64,
++) -> Result<String> {
++    if !matches!(format, "txt" | "md") {
++        return Err("Choose plain text or Markdown.".into());
++    }
++    let name = validate_name(name, 120)?;
+     let id = new_id(db)?;
+     db.execute("INSERT INTO library_item(workspace_id,id,name,format,origin,source_name,created_at_ms,updated_at_ms,current_version) VALUES (?,?,?,?,?,?,?,?,?)",params![workspace,id,name,format,origin,source_name,now,now,id])?;
+     // The initial metadata row and its first verified file publish in one transaction.
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:312:
+-    let row = Item {id:id.clone(),workspace:workspace.into(),workspace_name:String::new(),name:name.clone(),format:format.into(),origin:origin.into(),source_name:source_name.map(str::to_owned),source_task:None,created:now,updated:now,opened:None,favorite:false,trashed:None,revision:0,version:String::new(),bytes:0,excerpt:String::new(),collections:vec![]};
+-    db.execute("UPDATE library_item SET revision=0+1 WHERE workspace_id=? AND id=?",params![workspace,id])?;
+-    publish_version(db,root,&row,&name,text,&id,if origin=="imported"{"Imported"}else{"Created"},now)?;
++    let row = Item {
++        id: id.clone(),
++        workspace: workspace.into(),
++        workspace_name: String::new(),
++        name: name.clone(),
++        format: format.into(),
++        origin: origin.into(),
++        source_name: source_name.map(str::to_owned),
++        source_task: None,
++        created: now,
++        updated: now,
++        opened: None,
++        favorite: false,
++        trashed: None,
++        revision: 0,
++        version: String::new(),
++        bytes: 0,
++        excerpt: String::new(),
++        collections: vec![],
++    };
++    db.execute(
++        "UPDATE library_item SET revision=0+1 WHERE workspace_id=? AND id=?",
++        params![workspace, id],
++    )?;
++    publish_version(
++        db,
++        root,
++        &row,
++        &name,
++        text,
++        &id,
++        if origin == "imported" {
++            "Imported"
++        } else {
++            "Created"
++        },
++        now,
++    )?;
+     Ok(id)
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:318:
+ fn mutable_item(db: &Connection, workspace: &str, id: &str) -> Result<Item> {
+-    writable_workspace(db,workspace)?;
+-    let row = item(db,workspace,id)?;
+-    if row.trashed.is_some() { return Err("Restore this document before editing it.".into()); }
++    writable_workspace(db, workspace)?;
++    let row = item(db, workspace, id)?;
++    if row.trashed.is_some() {
++        return Err("Restore this document before editing it.".into());
++    }
+     Ok(row)
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:325:
+ fn expected_revision(row: &Item, revision: i64) -> Result<()> {
+-    if row.revision != revision { return Err("A newer revision is available. Your draft has been kept. Reload to review it or save a copy.".into()); }
++    if row.revision != revision {
++        return Err("A newer revision is available. Your draft has been kept. Reload to review it or save a copy.".into());
++    }
+     Ok(())
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:337:
+ }
+ 
+ fn history(db: &Connection, workspace: &str, id: &str) -> Result<Vec<Version>> {
+-    let current = item(db,workspace,id)?.version;
++    let current = item(db, workspace, id)?.version;
+     let mut query = db.prepare("SELECT id,name,sequence,created_at_ms,reason,byte_count FROM (SELECT *,row_number() OVER (PARTITION BY edit_group ORDER BY sequence DESC) AS position FROM library_version WHERE workspace_id=? AND item_id=?) WHERE position=1 ORDER BY sequence DESC LIMIT 100")?;
+-    Ok(query.query_map(params![workspace,id],|r|{let id:String=r.get(0)?;Ok(Version{current:id==current,id,name:r.get(1)?,sequence:r.get(2)?,created:r.get(3)?,reason:r.get(4)?,bytes:r.get(5)?})})?.collect::<rusqlite::Result<_>>()?)
++    Ok(query
++        .query_map(params![workspace, id], |r| {
++            let id: String = r.get(0)?;
++            Ok(Version {
++                current: id == current,
++                id,
++                name: r.get(1)?,
++                sequence: r.get(2)?,
++                created: r.get(3)?,
++                reason: r.get(4)?,
++                bytes: r.get(5)?,
++            })
++        })?
++        .collect::<rusqlite::Result<_>>()?)
+ }
+ 
+ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> Result<Reply> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:346:
+-    if let Command::List { query } = &command { return Ok(Reply {listing:Some(list(db,query)?),..Reply::default()}); }
++    if let Command::List { query } = &command {
++        return Ok(Reply {
++            listing: Some(list(db, query)?),
++            ..Reply::default()
++        });
++    }
+     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+     let mut reply = Reply::default();
+     match command {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:350:
+-        Command::List {..} => unreachable!(),
+-        Command::Open {workspace,id} => {
+-            let doc = document(&tx,root,&workspace,&id)?;
+-            tx.execute("UPDATE library_item SET opened_at_ms=? WHERE workspace_id=? AND id=?",params![now,workspace,id])?;
+-            index_text(&tx,&workspace,&id,&doc.item.name,&doc.text)?;
+-            reply.document=Some(doc);
++        Command::List { .. } => unreachable!(),
++        Command::Open { workspace, id } => {
++            let doc = document(&tx, root, &workspace, &id)?;
++            tx.execute(
++                "UPDATE library_item SET opened_at_ms=? WHERE workspace_id=? AND id=?",
++                params![now, workspace, id],
++            )?;
++            index_text(&tx, &workspace, &id, &doc.item.name, &doc.text)?;
++            reply.document = Some(doc);
+         }
+-        Command::Create {workspace,name,format,collection} => {
+-            writable_workspace(&tx,&workspace)?;
+-            if let Some(collection) = &collection { collection_exists(&tx,&workspace,collection)?; }
+-            let id=insert_document(&tx,root,&workspace,&name,&format,"","created",None,now)?;
+-            if let Some(collection)=collection {tx.execute("INSERT INTO library_membership VALUES (?,?,?)",params![workspace,id,collection])?;}
+-            activity(&tx,&workspace,"library_created","Created a Library document",now)?;
+-            reply.document=Some(document(&tx,root,&workspace,&id)?);
++        Command::Create {
++            workspace,
++            name,
++            format,
++            collection,
++        } => {
++            writable_workspace(&tx, &workspace)?;
++            if let Some(collection) = &collection {
++                collection_exists(&tx, &workspace, collection)?;
++            }
++            let id = insert_document(
++                &tx, root, &workspace, &name, &format, "", "created", None, now,
++            )?;
++            if let Some(collection) = collection {
++                tx.execute(
++                    "INSERT INTO library_membership VALUES (?,?,?)",
++                    params![workspace, id, collection],
++                )?;
++            }
++            activity(
++                &tx,
++                &workspace,
++                "library_created",
++                "Created a Library document",
++                now,
++            )?;
++            reply.document = Some(document(&tx, root, &workspace, &id)?);
+         }
+-        Command::Save {workspace,id,revision,name,text,session} => {
+-            let row=mutable_item(&tx,&workspace,&id)?;
+-            expected_revision(&row,revision)?;
+-            let name=validate_name(&name,120)?;
++        Command::Save {
++            workspace,
++            id,
++            revision,
++            name,
++            text,
++            session,
++        } => {
++            let row = mutable_item(&tx, &workspace, &id)?;
++            expected_revision(&row, revision)?;
++            let name = validate_name(&name, 120)?;
+             validate_text(&text)?;
+-            if session.is_empty() || session.len()>80 || !session.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b,b'-'|b'_')) {return Err("Invalid editing session.".into());}
+-            let previous=version_text(&tx,root,&workspace,&id,&row.version)?;
++            if session.is_empty()
++                || session.len() > 80
++                || !session
++                    .bytes()
++                    .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
++            {
++                return Err("Invalid editing session.".into());
++            }
++            let previous = version_text(&tx, root, &workspace, &id, &row.version)?;
+             if previous != text || row.name != name {
+-                let group=format!("{session}-{}",now/60_000);
+-                publish_version(&tx,root,&row,&name,&text,&group,"Edited",now)?;
++                let group = format!("{session}-{}", now / 60_000);
++                publish_version(&tx, root, &row, &name, &text, &group, "Edited", now)?;
+             }
+-            reply.document=Some(document(&tx,root,&workspace,&id)?);
++            reply.document = Some(document(&tx, root, &workspace, &id)?);
+         }
+-        Command::Favorite {workspace,id,favorite} => {
+-            mutable_item(&tx,&workspace,&id)?;
+-            tx.execute("UPDATE library_item SET favorite=? WHERE workspace_id=? AND id=?",params![favorite,workspace,id])?;
++        Command::Favorite {
++            workspace,
++            id,
++            favorite,
++        } => {
++            mutable_item(&tx, &workspace, &id)?;
++            tx.execute(
++                "UPDATE library_item SET favorite=? WHERE workspace_id=? AND id=?",
++                params![favorite, workspace, id],
++            )?;
+         }
+-        Command::Membership {workspace,id,collection,included} => {
+-            mutable_item(&tx,&workspace,&id)?;
+-            collection_exists(&tx,&workspace,&collection)?;
+-            if included {tx.execute("INSERT OR IGNORE INTO library_membership VALUES (?,?,?)",params![workspace,id,collection])?;}
+-            else {tx.execute("DELETE FROM library_membership WHERE workspace_id=? AND item_id=? AND collection_id=?",params![workspace,id,collection])?;}
++        Command::Membership {
++            workspace,
++            id,
++            collection,
++            included,
++        } => {
++            mutable_item(&tx, &workspace, &id)?;
++            collection_exists(&tx, &workspace, &collection)?;
++            if included {
++                tx.execute(
++                    "INSERT OR IGNORE INTO library_membership VALUES (?,?,?)",
++                    params![workspace, id, collection],
++                )?;
++            } else {
++                tx.execute("DELETE FROM library_membership WHERE workspace_id=? AND item_id=? AND collection_id=?",params![workspace,id,collection])?;
++            }
+         }
+-        Command::Collection {workspace,id,name,parent} => {
+-            writable_workspace(&tx,&workspace)?;
+-            let name=validate_name(&name,64)?;
+-            if let Some(parent)=&parent {collection_exists(&tx,&workspace,parent)?;}
+-            let id=match id {Some(id)=>{collection_exists(&tx,&workspace,&id)?;id},None=>new_id(&tx)?};
+-            if let Some(parent)=&parent {
+-                let mut next=Some(parent.clone());
+-                let mut depth=0;
+-                while let Some(current)=next {
+-                    if current==id || depth>=32 {return Err("A collection cannot be placed inside itself or nested more than 32 levels.".into());}
+-                    next=tx.query_row("SELECT parent_id FROM library_collection WHERE workspace_id=? AND id=?",params![workspace,current],|r|r.get(0))?;
+-                    depth+=1;
++        Command::Collection {
++            workspace,
++            id,
++            name,
++            parent,
++        } => {
++            writable_workspace(&tx, &workspace)?;
++            let name = validate_name(&name, 64)?;
++            if let Some(parent) = &parent {
++                collection_exists(&tx, &workspace, parent)?;
++            }
++            let id = match id {
++                Some(id) => {
++                    collection_exists(&tx, &workspace, &id)?;
++                    id
+                 }
++                None => new_id(&tx)?,
++            };
++            if let Some(parent) = &parent {
++                let mut next = Some(parent.clone());
++                let mut depth = 0;
++                while let Some(current) = next {
++                    if current == id || depth >= 32 {
++                        return Err("A collection cannot be placed inside itself or nested more than 32 levels.".into());
++                    }
++                    next = tx.query_row(
++                        "SELECT parent_id FROM library_collection WHERE workspace_id=? AND id=?",
++                        params![workspace, current],
++                        |r| r.get(0),
++                    )?;
++                    depth += 1;
++                }
+             }
+             tx.execute("INSERT INTO library_collection VALUES (?,?,?,?,?) ON CONFLICT(workspace_id,id) DO UPDATE SET name=excluded.name,name_key=excluded.name_key,parent_id=excluded.parent_id",params![workspace,id,name,name.to_lowercase(),parent])?;
+-            reply.id=Some(id);
++            reply.id = Some(id);
+         }
+-        Command::RemoveCollection {workspace,id} => {
+-            writable_workspace(&tx,&workspace)?;
+-            collection_exists(&tx,&workspace,&id)?;
+-            tx.execute("DELETE FROM library_collection WHERE workspace_id=? AND id=?",params![workspace,id])?;
++        Command::RemoveCollection { workspace, id } => {
++            writable_workspace(&tx, &workspace)?;
++            collection_exists(&tx, &workspace, &id)?;
++            tx.execute(
++                "DELETE FROM library_collection WHERE workspace_id=? AND id=?",
++                params![workspace, id],
++            )?;
+         }
+-        Command::Trash {workspace,ids} => {
+-            writable_workspace(&tx,&workspace)?;
+-            if ids.is_empty() || ids.len()>100 {return Err("Select between 1 and 100 documents.".into());}
+-            for id in &ids {let row=mutable_item(&tx,&workspace,id)?;check_dependencies(&tx,&row)?;}
+-            for id in &ids {tx.execute("UPDATE library_item SET trashed_at_ms=? WHERE workspace_id=? AND id=?",params![now,workspace,id])?;}
+-            activity(&tx,&workspace,"library_trashed","Moved Library documents to Trash",now)?;
++        Command::Trash { workspace, ids } => {
++            writable_workspace(&tx, &workspace)?;
++            if ids.is_empty() || ids.len() > 100 {
++                return Err("Select between 1 and 100 documents.".into());
++            }
++            for id in &ids {
++                let row = mutable_item(&tx, &workspace, id)?;
++                check_dependencies(&tx, &row)?;
++            }
++            for id in &ids {
++                tx.execute(
++                    "UPDATE library_item SET trashed_at_ms=? WHERE workspace_id=? AND id=?",
++                    params![now, workspace, id],
++                )?;
++            }
++            activity(
++                &tx,
++                &workspace,
++                "library_trashed",
++                "Moved Library documents to Trash",
++                now,
++            )?;
+         }
+-        Command::Restore {workspace,ids} => {
+-            writable_workspace(&tx,&workspace)?;
+-            if ids.is_empty() || ids.len()>100 {return Err("Select between 1 and 100 documents.".into());}
+-            for id in &ids {item(&tx,&workspace,id)?;}
+-            for id in &ids {tx.execute("UPDATE library_item SET trashed_at_ms=NULL WHERE workspace_id=? AND id=?",params![workspace,id])?;}
+-            activity(&tx,&workspace,"library_restored","Restored Library documents",now)?;
++        Command::Restore { workspace, ids } => {
++            writable_workspace(&tx, &workspace)?;
++            if ids.is_empty() || ids.len() > 100 {
++                return Err("Select between 1 and 100 documents.".into());
++            }
++            for id in &ids {
++                item(&tx, &workspace, id)?;
++            }
++            for id in &ids {
++                tx.execute(
++                    "UPDATE library_item SET trashed_at_ms=NULL WHERE workspace_id=? AND id=?",
++                    params![workspace, id],
++                )?;
++            }
++            activity(
++                &tx,
++                &workspace,
++                "library_restored",
++                "Restored Library documents",
++                now,
++            )?;
+         }
+-        Command::History {workspace,id} => {known_workspace(&tx,&workspace)?;reply.versions=history(&tx,&workspace,&id)?;}
+-        Command::RestoreVersion {workspace,id,version,revision} => {
+-            let row=mutable_item(&tx,&workspace,&id)?;
+-            expected_revision(&row,revision)?;
+-            let text=version_text(&tx,root,&workspace,&id,&version)?;
+-            let name:String=tx.query_row("SELECT name FROM library_version WHERE workspace_id=? AND item_id=? AND id=?",params![workspace,id,version],|r|r.get(0))?;
+-            publish_version(&tx,root,&row,&name,&text,&new_id(&tx)?,"Restored version",now)?;
+-            activity(&tx,&workspace,"library_version_restored","Restored a Library version as a new revision",now)?;
+-            reply.document=Some(document(&tx,root,&workspace,&id)?);
++        Command::History { workspace, id } => {
++            known_workspace(&tx, &workspace)?;
++            reply.versions = history(&tx, &workspace, &id)?;
+         }
+-        Command::Transfer {workspace,id,destination,moving,revision} => {
+-            let row=mutable_item(&tx,&workspace,&id)?;
+-            expected_revision(&row,revision)?;
+-            if workspace==destination {return Err("Choose a different destination workspace.".into());}
+-            let state:String=tx.query_row("SELECT state FROM workspace WHERE id=?",[&destination],|r|r.get(0)).optional()?.ok_or("The destination workspace is unavailable.")?;
+-            if state!="active" {return Err("Restore the destination workspace first.".into());}
+-            check_dependencies(&tx,&row)?;
+-            let text=version_text(&tx,root,&workspace,&id,&row.version)?;
+-            let new=insert_document(&tx,root,&destination,&row.name,&row.format,&text,"copied",Some(&row.name),now)?;
+-            if moving {tx.execute("UPDATE library_item SET trashed_at_ms=? WHERE workspace_id=? AND id=?",params![now,workspace,id])?;}
+-            activity(&tx,&workspace,"library_transferred",if moving{"Moved a document to another workspace; original retained in Trash"}else{"Copied a document to another workspace"},now)?;
+-            activity(&tx,&destination,"library_received","Received a Library document",now)?;
+-            reply.id=Some(new);
++        Command::RestoreVersion {
++            workspace,
++            id,
++            version,
++            revision,
++        } => {
++            let row = mutable_item(&tx, &workspace, &id)?;
++            expected_revision(&row, revision)?;
++            let text = version_text(&tx, root, &workspace, &id, &version)?;
++            let name: String = tx.query_row(
++                "SELECT name FROM library_version WHERE workspace_id=? AND item_id=? AND id=?",
++                params![workspace, id, version],
++                |r| r.get(0),
++            )?;
++            publish_version(
++                &tx,
++                root,
++                &row,
++                &name,
++                &text,
++                &new_id(&tx)?,
++                "Restored version",
++                now,
++            )?;
++            activity(
++                &tx,
++                &workspace,
++                "library_version_restored",
++                "Restored a Library version as a new revision",
++                now,
++            )?;
++            reply.document = Some(document(&tx, root, &workspace, &id)?);
+         }
+-        Command::Index {workspace} => {
+-            writable_workspace(&tx,&workspace)?;
++        Command::Transfer {
++            workspace,
++            id,
++            destination,
++            moving,
++            revision,
++        } => {
++            let row = mutable_item(&tx, &workspace, &id)?;
++            expected_revision(&row, revision)?;
++            if workspace == destination {
++                return Err("Choose a different destination workspace.".into());
++            }
++            let state: String = tx
++                .query_row(
++                    "SELECT state FROM workspace WHERE id=?",
++                    [&destination],
++                    |r| r.get(0),
++                )
++                .optional()?
++                .ok_or("The destination workspace is unavailable.")?;
++            if state != "active" {
++                return Err("Restore the destination workspace first.".into());
++            }
++            check_dependencies(&tx, &row)?;
++            let text = version_text(&tx, root, &workspace, &id, &row.version)?;
++            let new = insert_document(
++                &tx,
++                root,
++                &destination,
++                &row.name,
++                &row.format,
++                &text,
++                "copied",
++                Some(&row.name),
++                now,
++            )?;
++            if moving {
++                tx.execute(
++                    "UPDATE library_item SET trashed_at_ms=? WHERE workspace_id=? AND id=?",
++                    params![now, workspace, id],
++                )?;
++            }
++            activity(
++                &tx,
++                &workspace,
++                "library_transferred",
++                if moving {
++                    "Moved a document to another workspace; original retained in Trash"
++                } else {
++                    "Copied a document to another workspace"
++                },
++                now,
++            )?;
++            activity(
++                &tx,
++                &destination,
++                "library_received",
++                "Received a Library document",
++                now,
++            )?;
++            reply.id = Some(new);
++        }
++        Command::Index { workspace } => {
++            writable_workspace(&tx, &workspace)?;
+             let mut statement=tx.prepare("SELECT id FROM library_item WHERE workspace_id=? AND indexed_revision<>revision AND trashed_at_ms IS NULL LIMIT 25")?;
+-            let ids=statement.query_map([&workspace],|r|r.get::<_,String>(0))?.collect::<rusqlite::Result<Vec<_>>>()?;
++            let ids = statement
++                .query_map([&workspace], |r| r.get::<_, String>(0))?
++                .collect::<rusqlite::Result<Vec<_>>>()?;
+             drop(statement);
+-            for id in ids {let doc=document(&tx,root,&workspace,&id)?;index_text(&tx,&workspace,&id,&doc.item.name,&doc.text)?;}
++            for id in ids {
++                let doc = document(&tx, root, &workspace, &id)?;
++                index_text(&tx, &workspace, &id, &doc.item.name, &doc.text)?;
++            }
+         }
+     }
+     tx.commit()?;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\library.rs:457:
+     Ok(reply)
+ }
+ 
+-pub fn import(db: &mut Connection, root: &Path, workspace: &str, source: &Path, now: i64) -> Result<Reply> {
+-    writable_workspace(db,workspace)?;
+-    let format=source.extension().and_then(|s|s.to_str()).unwrap_or_default().to_lowercase();
+-    let format=if format=="markdown" {"md"}else{&format};
+-    if !matches!(format,"txt"|"md") {return Err("Choose a .txt, .md or .markdown file.".into());}
+-    let name=source.file_name().and_then(|s|s.to_str()).ok_or("Use a valid UTF-8 filename.")?;
+-    let text=read_text(source)?;
+-    let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+-    writable_workspace(&tx,workspace)?;
+-    let id=insert_document(&tx,root,workspace,name,format,&text,"imported",Some(name),now)?;
+-    activity(&tx,workspace,"library_imported","Imported a text document into Library",now)?;
+-    let doc=document(&tx,root,workspace,&id)?;
++pub fn import(
++    db: &mut Connection,
++    root: &Path,
++    workspace: &str,
++    source: &Path,
++    now: i64,
++) -> Result<Reply> {
++    writable_workspace(db, workspace)?;
++    let format = source
++        .extension()
++        .and_then(|s| s.to_str())
++        .unwrap_or_default()
++        .to_lowercase();
++    let format = if format == "markdown" { "md" } else { &format };
++    if !matches!(format, "txt" | "md") {
++        return Err("Choose a .txt, .md or .markdown file.".into());
++    }
++    let name = source
++        .file_name()
++        .and_then(|s| s.to_str())
++        .ok_or("Use a valid UTF-8 filename.")?;
++    let text = read_text(source)?;
++    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
++    writable_workspace(&tx, workspace)?;
++    let id = insert_document(
++        &tx,
++        root,
++        workspace,
++        name,
++        format,
++        &text,
++        "imported",
++        Some(name),
++        now,
++    )?;
++    activity(
++        &tx,
++        workspace,
++        "library_imported",
++        "Imported a text document into Library",
++        now,
++    )?;
++    let doc = document(&tx, root, workspace, &id)?;
+     tx.commit()?;
+-    Ok(Reply{document:Some(doc),..Reply::default()})
++    Ok(Reply {
++        document: Some(doc),
++        ..Reply::default()
++    })
+ }
+ 
+-pub fn export(db: &Connection, root: &Path, workspace: &str, id: &str, revision: i64, destination: &Path) -> Result<()> {
+-    let doc=document(db,root,workspace,id)?;
+-    expected_revision(&doc.item,revision)?;
++pub fn export(
++    db: &Connection,
++    root: &Path,
++    workspace: &str,
++    id: &str,
++    revision: i64,
++    destination: &Path,
++) -> Result<()> {
++    let doc = document(db, root, workspace, id)?;
++    expected_revision(&doc.item, revision)?;
+     // The native picker grants one destination. Existing files always survive.
+-    let mut file=OpenOptions::new().write(true).create_new(true).open(destination).map_err(|_|"Choose an unused filename. Existing files have been kept.")?;
+-    let result=(|| -> Result<()> {file.write_all(doc.text.as_bytes())?;file.sync_all()?;if read_text(destination)?!=doc.text{return Err("Could not verify the exported copy.".into());}Ok(())})();
++    let mut file = OpenOptions::new()
++        .write(true)
++        .create_new(true)
++        .open(destination)
++        .map_err(|_| "Choose an unused filename. Existing files have been kept.")?;
++    let result = (|| -> Result<()> {
++        file.write_all(doc.text.as_bytes())?;
++        file.sync_all()?;
++        if read_text(destination)? != doc.text {
++            return Err("Could not verify the exported copy.".into());
++        }
++        Ok(())
++    })();
+     drop(file);
+-    if result.is_err(){let _=fs::remove_file(destination);}
++    if result.is_err() {
++        let _ = fs::remove_file(destination);
++    }
+     result
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\main.rs:5:
+ mod chat_page;
+ mod home;
+ mod icons;
+-mod meeting_artifacts;
+ mod library;
+-mod organisation_ui;
+-mod workspace_organisation;
++mod meeting_artifacts;
+ mod memory_gateway;
+ mod motion;
+ mod native;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\main.rs:15:
++mod organisation_ui;
+ mod pages;
+ mod provider_chat;
+ mod provider_worker;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\main.rs:19:
+ mod theme;
+ mod tool_library;
+ mod ui_parts;
++mod workspace_organisation;
+ mod workspace_store;
+ mod workspaces;
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\main.rs:769:
+                             };
+                             self.current = "Settings";
+                         } else {
+-                            self.current = if label == "Library" {
+-                                "Library"
+-                            } else {
+-                                label
+-                            };
++                            self.current = if label == "Library" { "Library" } else { label };
+                         }
+                     }
+                 }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\main.rs:1473:
+                             }
+                         }
+                         "Workspaces" => {
+-                            if organisation_ui::workspaces(ui, &mut self.workspaces, &mut self.workspace_details) {
++                            if organisation_ui::workspaces(
++                                ui,
++                                &mut self.workspaces,
++                                &mut self.workspace_details,
++                            ) {
+                                 self.navigate("New workspace");
+                             }
+                         }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\native.rs:84:
+ pub fn save_library(frame: &eframe::Frame, suggested: &str) -> Option<PathBuf> {
+     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+-    use windows_sys::Win32::UI::Controls::Dialogs::{GetSaveFileNameW, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW};
+-    let RawWindowHandle::Win32(owner) = frame.window_handle().ok()?.as_raw() else { return None; };
++    use windows_sys::Win32::UI::Controls::Dialogs::{
++        GetSaveFileNameW, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
++    };
++    let RawWindowHandle::Win32(owner) = frame.window_handle().ok()?.as_raw() else {
++        return None;
++    };
+     let safe = suggested.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+     let mut name = vec![0_u16; 32_768];
+-    for (slot, value) in name.iter_mut().zip(safe.chars().take(200).collect::<String>().encode_utf16()) { *slot=value; }
+-    let filter:Vec<_>="Text and Markdown\0*.txt;*.md\0\0".encode_utf16().collect();
+-    let mut options=OPENFILENAMEW {lStructSize:std::mem::size_of::<OPENFILENAMEW>() as u32,hwndOwner:owner.hwnd.get() as _,lpstrFilter:filter.as_ptr(),lpstrFile:name.as_mut_ptr(),nMaxFile:name.len() as u32,Flags:OFN_NOCHANGEDIR|OFN_PATHMUSTEXIST,..Default::default()};
+-    if unsafe {GetSaveFileNameW(&mut options)}==0 {return None;}
+-    let end=name.iter().position(|unit|*unit==0)?;
++    for (slot, value) in name
++        .iter_mut()
++        .zip(safe.chars().take(200).collect::<String>().encode_utf16())
++    {
++        *slot = value;
++    }
++    let filter: Vec<_> = "Text and Markdown\0*.txt;*.md\0\0".encode_utf16().collect();
++    let mut options = OPENFILENAMEW {
++        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
++        hwndOwner: owner.hwnd.get() as _,
++        lpstrFilter: filter.as_ptr(),
++        lpstrFile: name.as_mut_ptr(),
++        nMaxFile: name.len() as u32,
++        Flags: OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST,
++        ..Default::default()
++    };
++    if unsafe { GetSaveFileNameW(&mut options) } == 0 {
++        return None;
++    }
++    let end = name.iter().position(|unit| *unit == 0)?;
+     Some(PathBuf::from(OsString::from_wide(&name[..end])))
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\native.rs:99:
+ #[cfg(not(windows))]
+-pub fn choose_library(_frame: &eframe::Frame) -> Option<PathBuf> { None }
++pub fn choose_library(_frame: &eframe::Frame) -> Option<PathBuf> {
++    None
++}
+ #[cfg(not(windows))]
+-pub fn save_library(_frame: &eframe::Frame, _suggested: &str) -> Option<PathBuf> { None }
++pub fn save_library(_frame: &eframe::Frame, _suggested: &str) -> Option<PathBuf> {
++    None
++}
+ 
+ #[cfg(windows)]
+ fn choose_file(frame: &eframe::Frame, selection_filter: &str) -> Option<PathBuf> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\organisation_ui.rs:1:
+ //! Native checkpoint controls for the same workspace and Library commands used by Tauri.
+-use std::time::{Duration, Instant};
++use crate::{
++    library::{self, Command as L},
++    ui_parts,
++    workspace_organisation::{self, Command as W},
++    workspace_store::{ManagementReply, Request},
++    workspaces::Workspaces,
++};
+ use eframe::egui::{self, TextEdit, Ui};
+-use crate::{library::{self, Command as L}, workspace_organisation::{self, Command as W}, workspace_store::{ManagementReply, Request}, workspaces::Workspaces, ui_parts};
++use std::time::{Duration, Instant};
+ 
+ #[derive(Default)]
+ pub struct Browser {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\organisation_ui.rs:30:
+ 
+ impl Browser {
+     fn receive(&mut self, workspaces: &mut Workspaces) {
+-        if let Some(reply)=workspaces.management.take() {
++        if let Some(reply) = workspaces.management.take() {
+             match reply {
+-                ManagementReply::Library(reply)=>{
+-                    if let Some(listing)=reply.listing {self.listing=listing;}
+-                    if let Some(document)=reply.document {
+-                        let same=self.document.as_ref().is_some_and(|d|d.item.id==document.item.id);
+-                        if !same||!self.dirty||self.text==document.text&&self.document_name==document.item.name {
+-                            self.text=document.text.clone();self.document_name=document.item.name.clone();self.dirty=false;self.status="Saved".into();
++                ManagementReply::Library(reply) => {
++                    if let Some(listing) = reply.listing {
++                        self.listing = listing;
++                    }
++                    if let Some(document) = reply.document {
++                        let same = self
++                            .document
++                            .as_ref()
++                            .is_some_and(|d| d.item.id == document.item.id);
++                        if !same
++                            || !self.dirty
++                            || self.text == document.text
++                                && self.document_name == document.item.name
++                        {
++                            self.text = document.text.clone();
++                            self.document_name = document.item.name.clone();
++                            self.dirty = false;
++                            self.status = "Saved".into();
+                         }
+-                        self.document=Some(document);
++                        self.document = Some(document);
+                     }
+-                    if !reply.versions.is_empty(){self.versions=reply.versions;}
+-                    if let Some(message)=reply.message {self.status=message;}
++                    if !reply.versions.is_empty() {
++                        self.versions = reply.versions;
++                    }
++                    if let Some(message) = reply.message {
++                        self.status = message;
++                    }
+                 }
+-                ManagementReply::Workspace(reply)=>{if reply.detail.is_some(){self.detail=reply.detail;}}
++                ManagementReply::Workspace(reply) => {
++                    if reply.detail.is_some() {
++                        self.detail = reply.detail;
++                    }
++                }
+             }
+         }
+     }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\organisation_ui.rs:51:
+-    fn request(&mut self, workspaces:&mut Workspaces, command:L){workspaces.send(Request::Library(command));}
+-    fn reload(&mut self,workspaces:&mut Workspaces){self.query.workspace=self.scope.clone();self.request(workspaces,L::List{query:self.query.clone()});}
+-    fn save(&mut self,workspaces:&mut Workspaces){
+-        if let Some(doc)=&self.document {
+-            self.request(workspaces,L::Save{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),revision:doc.item.revision,name:self.document_name.clone(),text:self.text.clone(),session:self.session.clone()});
+-            self.save_after=None;self.status="Saving…".into();
++    fn request(&mut self, workspaces: &mut Workspaces, command: L) {
++        workspaces.send(Request::Library(command));
++    }
++    fn reload(&mut self, workspaces: &mut Workspaces) {
++        self.query.workspace = self.scope.clone();
++        self.request(
++            workspaces,
++            L::List {
++                query: self.query.clone(),
++            },
++        );
++    }
++    fn save(&mut self, workspaces: &mut Workspaces) {
++        if let Some(doc) = &self.document {
++            self.request(
++                workspaces,
++                L::Save {
++                    workspace: doc.item.workspace.clone(),
++                    id: doc.item.id.clone(),
++                    revision: doc.item.revision,
++                    name: self.document_name.clone(),
++                    text: self.text.clone(),
++                    session: self.session.clone(),
++                },
++            );
++            self.save_after = None;
++            self.status = "Saving…".into();
+         }
+     }
+-    pub fn library(&mut self,ui:&mut Ui,frame:Option<&eframe::Frame>,workspaces:&mut Workspaces){
++    pub fn library(
++        &mut self,
++        ui: &mut Ui,
++        frame: Option<&eframe::Frame>,
++        workspaces: &mut Workspaces,
++    ) {
+         self.receive(workspaces);
+-        if self.scope.as_deref()!=workspaces.active_id()&&!self.dirty {
+-            self.scope=workspaces.active_id().map(str::to_owned);self.loaded=false;self.document=None;self.query=Default::default();
++        if self.scope.as_deref() != workspaces.active_id() && !self.dirty {
++            self.scope = workspaces.active_id().map(str::to_owned);
++            self.loaded = false;
++            self.document = None;
++            self.query = Default::default();
+         }
+-        if self.session.is_empty(){self.session=format!("native-{}",std::process::id());}
+-        if !self.loaded&&workspaces.artifact_actions_available(){self.reload(workspaces);self.loaded=true;}
+-        ui_parts::page_intro(ui,"Library","Documents, collections and revisions.",workspaces.active_name());
+-        let enabled=workspaces.artifact_actions_available();
+-        if let Some(error)=workspaces.artifact_error(){ui.colored_label(ui.visuals().error_fg_color,error);if self.dirty{self.status="Save failed · your draft is kept in this window".into();self.save_after=None;}}
+-        if let Some(doc)=self.document.clone(){
+-            let writable=workspaces.active_id()==Some(doc.item.workspace.as_str())&&doc.item.trashed.is_none();
+-            ui.horizontal_wrapped(|ui|{
+-                if ui.add_enabled(!self.dirty,ui_parts::action("Back to Library")).clicked(){self.document=None;self.versions.clear();self.reload(workspaces);}
+-                if ui.add_enabled(enabled&&writable,ui_parts::action(if self.editing{"Preview"}else{"Edit"})).clicked(){self.editing=!self.editing;}
+-                if ui.add_enabled(enabled&&writable&&self.dirty,ui_parts::action("Save now")).clicked(){self.save(workspaces);}
+-                if ui.add_enabled(enabled&&!self.dirty,ui_parts::action("History")).clicked(){self.request(workspaces,L::History{workspace:doc.item.workspace.clone(),id:doc.item.id.clone()});}
+-                if ui.add_enabled(enabled&&!self.dirty&&frame.is_some(),ui_parts::action("Export")).clicked()
+-                    &&let Some(path)=frame.and_then(|f|crate::native::save_library(f,&format!("{}.{}",doc.item.name,doc.item.format))) {
+-                        workspaces.send(Request::ExportLibrary{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),revision:doc.item.revision,destination:path});
+-                    }
++        if self.session.is_empty() {
++            self.session = format!("native-{}", std::process::id());
++        }
++        if !self.loaded && workspaces.artifact_actions_available() {
++            self.reload(workspaces);
++            self.loaded = true;
++        }
++        ui_parts::page_intro(
++            ui,
++            "Library",
++            "Documents, collections and revisions.",
++            workspaces.active_name(),
++        );
++        let enabled = workspaces.artifact_actions_available();
++        if let Some(error) = workspaces.artifact_error() {
++            ui.colored_label(ui.visuals().error_fg_color, error);
++            if self.dirty {
++                self.status = "Save failed · your draft is kept in this window".into();
++                self.save_after = None;
++            }
++        }
++        if let Some(doc) = self.document.clone() {
++            let writable = workspaces.active_id() == Some(doc.item.workspace.as_str())
++                && doc.item.trashed.is_none();
++            ui.horizontal_wrapped(|ui| {
++                if ui
++                    .add_enabled(!self.dirty, ui_parts::action("Back to Library"))
++                    .clicked()
++                {
++                    self.document = None;
++                    self.versions.clear();
++                    self.reload(workspaces);
++                }
++                if ui
++                    .add_enabled(
++                        enabled && writable,
++                        ui_parts::action(if self.editing { "Preview" } else { "Edit" }),
++                    )
++                    .clicked()
++                {
++                    self.editing = !self.editing;
++                }
++                if ui
++                    .add_enabled(
++                        enabled && writable && self.dirty,
++                        ui_parts::action("Save now"),
++                    )
++                    .clicked()
++                {
++                    self.save(workspaces);
++                }
++                if ui
++                    .add_enabled(enabled && !self.dirty, ui_parts::action("History"))
++                    .clicked()
++                {
++                    self.request(
++                        workspaces,
++                        L::History {
++                            workspace: doc.item.workspace.clone(),
++                            id: doc.item.id.clone(),
++                        },
++                    );
++                }
++                if ui
++                    .add_enabled(
++                        enabled && !self.dirty && frame.is_some(),
++                        ui_parts::action("Export"),
++                    )
++                    .clicked()
++                    && let Some(path) = frame.and_then(|f| {
++                        crate::native::save_library(
++                            f,
++                            &format!("{}.{}", doc.item.name, doc.item.format),
++                        )
++                    })
++                {
++                    workspaces.send(Request::ExportLibrary {
++                        workspace: doc.item.workspace.clone(),
++                        id: doc.item.id.clone(),
++                        revision: doc.item.revision,
++                        destination: path,
++                    });
++                }
+                 ui.label(&self.status);
+             });
+             ui.separator();
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\organisation_ui.rs:83:
+-            let changed=if self.editing {
+-                let name=ui.add_enabled(writable,TextEdit::singleline(&mut self.document_name).hint_text("Document title").char_limit(120).desired_width(f32::INFINITY));
+-                let text=ui.add_enabled(writable,TextEdit::multiline(&mut self.text).hint_text("Write your document…").desired_rows(20).desired_width(f32::INFINITY));
+-                name.changed()||text.changed()
+-            }else{ui.heading(&doc.item.name);ui.label(if doc.text.is_empty(){"This document is empty. Choose Edit to start writing."}else{&doc.text});false};
+-            if changed{self.dirty=true;self.status="Unsaved changes".into();self.save_after=Some(Instant::now()+Duration::from_millis(700));}
+-            if self.save_after.is_some_and(|at|Instant::now()>=at)&&enabled&&writable{self.save(workspaces);}else if self.save_after.is_some(){ui.ctx().request_repaint_after(Duration::from_millis(100));}
+-            ui.add_space(15.0);ui.label(format!("{} · {} bytes · {}",doc.item.workspace_name,doc.item.bytes,doc.item.format.to_uppercase()));
+-            ui.horizontal_wrapped(|ui|{
+-                if ui.add_enabled(enabled&&writable&&!self.dirty,ui_parts::action(if doc.item.favorite{"Unfavourite"}else{"Favourite"})).clicked(){self.request(workspaces,L::Favorite{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),favorite:!doc.item.favorite});}
+-                if ui.add_enabled(enabled&&writable&&!self.dirty,ui_parts::action("Move to Trash…")).clicked(){self.confirm=true;}
++            let changed = if self.editing {
++                let name = ui.add_enabled(
++                    writable,
++                    TextEdit::singleline(&mut self.document_name)
++                        .hint_text("Document title")
++                        .char_limit(120)
++                        .desired_width(f32::INFINITY),
++                );
++                let text = ui.add_enabled(
++                    writable,
++                    TextEdit::multiline(&mut self.text)
++                        .hint_text("Write your document…")
++                        .desired_rows(20)
++                        .desired_width(f32::INFINITY),
++                );
++                name.changed() || text.changed()
++            } else {
++                ui.heading(&doc.item.name);
++                ui.label(if doc.text.is_empty() {
++                    "This document is empty. Choose Edit to start writing."
++                } else {
++                    &doc.text
++                });
++                false
++            };
++            if changed {
++                self.dirty = true;
++                self.status = "Unsaved changes".into();
++                self.save_after = Some(Instant::now() + Duration::from_millis(700));
++            }
++            if self.save_after.is_some_and(|at| Instant::now() >= at) && enabled && writable {
++                self.save(workspaces);
++            } else if self.save_after.is_some() {
++                ui.ctx().request_repaint_after(Duration::from_millis(100));
++            }
++            ui.add_space(15.0);
++            ui.label(format!(
++                "{} · {} bytes · {}",
++                doc.item.workspace_name,
++                doc.item.bytes,
++                doc.item.format.to_uppercase()
++            ));
++            ui.horizontal_wrapped(|ui| {
++                if ui
++                    .add_enabled(
++                        enabled && writable && !self.dirty,
++                        ui_parts::action(if doc.item.favorite {
++                            "Unfavourite"
++                        } else {
++                            "Favourite"
++                        }),
++                    )
++                    .clicked()
++                {
++                    self.request(
++                        workspaces,
++                        L::Favorite {
++                            workspace: doc.item.workspace.clone(),
++                            id: doc.item.id.clone(),
++                            favorite: !doc.item.favorite,
++                        },
++                    );
++                }
++                if ui
++                    .add_enabled(
++                        enabled && writable && !self.dirty,
++                        ui_parts::action("Move to Trash…"),
++                    )
++                    .clicked()
++                {
++                    self.confirm = true;
++                }
+                 if self.confirm {
+                     ui.label("The document can be restored from Trash.");
+-                    if ui.add_enabled(enabled,ui_parts::action("Confirm move to Trash")).clicked(){self.request(workspaces,L::Trash{workspace:doc.item.workspace.clone(),ids:vec![doc.item.id.clone()]});self.document=None;self.loaded=false;self.confirm=false;}
+-                    if ui.button("Cancel").clicked(){self.confirm=false;}
++                    if ui
++                        .add_enabled(enabled, ui_parts::action("Confirm move to Trash"))
++                        .clicked()
++                    {
++                        self.request(
++                            workspaces,
++                            L::Trash {
++                                workspace: doc.item.workspace.clone(),
++                                ids: vec![doc.item.id.clone()],
++                            },
++                        );
++                        self.document = None;
++                        self.loaded = false;
++                        self.confirm = false;
++                    }
++                    if ui.button("Cancel").clicked() {
++                        self.confirm = false;
++                    }
+                 }
+             });
+-            egui::CollapsingHeader::new("Collections").show(ui,|ui|{
+-                for collection in self.listing.collections.clone(){let mut included=doc.item.collections.contains(&collection.id);if ui.add_enabled(enabled&&writable&&!self.dirty,egui::Checkbox::new(&mut included,&collection.name)).changed(){self.request(workspaces,L::Membership{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),collection:collection.id.clone(),included});}}
++            egui::CollapsingHeader::new("Collections").show(ui, |ui| {
++                for collection in self.listing.collections.clone() {
++                    let mut included = doc.item.collections.contains(&collection.id);
++                    if ui
++                        .add_enabled(
++                            enabled && writable && !self.dirty,
++                            egui::Checkbox::new(&mut included, &collection.name),
++                        )
++                        .changed()
++                    {
++                        self.request(
++                            workspaces,
++                            L::Membership {
++                                workspace: doc.item.workspace.clone(),
++                                id: doc.item.id.clone(),
++                                collection: collection.id.clone(),
++                                included,
++                            },
++                        );
++                    }
++                }
+             });
+-            egui::CollapsingHeader::new("Move or copy to workspace").show(ui,|ui|{
+-                egui::ComboBox::from_id_salt("library destination").selected_text(workspaces.organisation.iter().find(|w|w.id==self.destination).map(|w|w.name.as_str()).unwrap_or("Choose destination")).show_ui(ui,|ui|{for w in &workspaces.organisation {if w.state=="active"&&w.id!=doc.item.workspace{ui.selectable_value(&mut self.destination,w.id.clone(),&w.name);}}});
+-                ui.checkbox(&mut self.moving,"Move original to Trash after copying");
+-                if ui.add_enabled(enabled&&writable&&!self.dirty&&!self.destination.is_empty(),ui_parts::action(if self.moving{"Move document"}else{"Copy document"})).clicked(){self.request(workspaces,L::Transfer{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),destination:self.destination.clone(),moving:self.moving,revision:doc.item.revision});self.document=None;self.loaded=false;}
++            egui::CollapsingHeader::new("Move or copy to workspace").show(ui, |ui| {
++                egui::ComboBox::from_id_salt("library destination")
++                    .selected_text(
++                        workspaces
++                            .organisation
++                            .iter()
++                            .find(|w| w.id == self.destination)
++                            .map(|w| w.name.as_str())
++                            .unwrap_or("Choose destination"),
++                    )
++                    .show_ui(ui, |ui| {
++                        for w in &workspaces.organisation {
++                            if w.state == "active" && w.id != doc.item.workspace {
++                                ui.selectable_value(&mut self.destination, w.id.clone(), &w.name);
++                            }
++                        }
++                    });
++                ui.checkbox(&mut self.moving, "Move original to Trash after copying");
++                if ui
++                    .add_enabled(
++                        enabled && writable && !self.dirty && !self.destination.is_empty(),
++                        ui_parts::action(if self.moving {
++                            "Move document"
++                        } else {
++                            "Copy document"
++                        }),
++                    )
++                    .clicked()
++                {
++                    self.request(
++                        workspaces,
++                        L::Transfer {
++                            workspace: doc.item.workspace.clone(),
++                            id: doc.item.id.clone(),
++                            destination: self.destination.clone(),
++                            moving: self.moving,
++                            revision: doc.item.revision,
++                        },
++                    );
++                    self.document = None;
++                    self.loaded = false;
++                }
+             });
+-            for version in self.versions.clone(){ui.horizontal_wrapped(|ui|{ui.label(format!("Revision {} · {} · {}",version.sequence,version.name,version.reason));if ui.add_enabled(enabled&&writable&&!self.dirty&&!version.current,ui_parts::action("Restore as new revision")).clicked(){self.request(workspaces,L::RestoreVersion{workspace:doc.item.workspace.clone(),id:doc.item.id.clone(),version:version.id,revision:doc.item.revision});self.versions.clear();}});}
++            for version in self.versions.clone() {
++                ui.horizontal_wrapped(|ui| {
++                    ui.label(format!(
++                        "Revision {} · {} · {}",
++                        version.sequence, version.name, version.reason
++                    ));
++                    if ui
++                        .add_enabled(
++                            enabled && writable && !self.dirty && !version.current,
++                            ui_parts::action("Restore as new revision"),
++                        )
++                        .clicked()
++                    {
++                        self.request(
++                            workspaces,
++                            L::RestoreVersion {
++                                workspace: doc.item.workspace.clone(),
++                                id: doc.item.id.clone(),
++                                version: version.id,
++                                revision: doc.item.revision,
++                            },
++                        );
++                        self.versions.clear();
++                    }
++                });
++            }
+             return;
+         }
+-        ui.horizontal_wrapped(|ui|{
+-            for (view,label) in [("all","All documents"),("recent","Recent"),("favorites","Favourites"),("trash","Trash")] {if ui.selectable_label(self.query.view==view,label).clicked(){self.query.view=view.into();self.query.collection=None;self.reload(workspaces);}}
+-            if ui.add_enabled(enabled,ui_parts::action("Refresh")).clicked(){self.reload(workspaces);}
++        ui.horizontal_wrapped(|ui| {
++            for (view, label) in [
++                ("all", "All documents"),
++                ("recent", "Recent"),
++                ("favorites", "Favourites"),
++                ("trash", "Trash"),
++            ] {
++                if ui
++                    .selectable_label(self.query.view == view, label)
++                    .clicked()
++                {
++                    self.query.view = view.into();
++                    self.query.collection = None;
++                    self.reload(workspaces);
++                }
++            }
++            if ui
++                .add_enabled(enabled, ui_parts::action("Refresh"))
++                .clicked()
++            {
++                self.reload(workspaces);
++            }
+         });
+-        ui.horizontal_wrapped(|ui|{
+-            let search=ui.add(TextEdit::singleline(&mut self.query.search).hint_text("Search titles and content").char_limit(200));
+-            if search.lost_focus()||ui.input(|i|i.key_pressed(egui::Key::Enter)){self.reload(workspaces);}
+-            if ui.add_enabled(enabled,ui_parts::action("Search")).clicked(){self.reload(workspaces);}
+-            egui::ComboBox::from_id_salt("library sort").selected_text(&self.query.sort).show_ui(ui,|ui|{for (id,label) in [("updated","Last edited"),("name","Name"),("created","Created")] {if ui.selectable_value(&mut self.query.sort,id.into(),label).clicked(){self.loaded=false;}}});
++        ui.horizontal_wrapped(|ui| {
++            let search = ui.add(
++                TextEdit::singleline(&mut self.query.search)
++                    .hint_text("Search titles and content")
++                    .char_limit(200),
++            );
++            if search.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
++                self.reload(workspaces);
++            }
++            if ui
++                .add_enabled(enabled, ui_parts::action("Search"))
++                .clicked()
++            {
++                self.reload(workspaces);
++            }
++            egui::ComboBox::from_id_salt("library sort")
++                .selected_text(&self.query.sort)
++                .show_ui(ui, |ui| {
++                    for (id, label) in [
++                        ("updated", "Last edited"),
++                        ("name", "Name"),
++                        ("created", "Created"),
++                    ] {
++                        if ui
++                            .selectable_value(&mut self.query.sort, id.into(), label)
++                            .clicked()
++                        {
++                            self.loaded = false;
++                        }
++                    }
++                });
+         });
+-        ui.horizontal_wrapped(|ui|{
+-            ui.add(TextEdit::singleline(&mut self.document_name).hint_text("New document name").char_limit(120));
+-            if ui.add_enabled(enabled&&!self.document_name.trim().is_empty(),ui_parts::primary_action("New document")).clicked()&&let Some(workspace)=self.scope.clone(){self.request(workspaces,L::Create{workspace,name:self.document_name.clone(),format:"md".into(),collection:self.query.collection.clone()});self.editing=true;}
+-            if ui.add_enabled(enabled&&frame.is_some(),ui_parts::action("Import text or Markdown")).clicked()&&let Some(source)=frame.and_then(crate::native::choose_library)&&let Some(workspace)=self.scope.clone(){workspaces.send(Request::ImportLibrary{workspace,source});}
++        ui.horizontal_wrapped(|ui| {
++            ui.add(
++                TextEdit::singleline(&mut self.document_name)
++                    .hint_text("New document name")
++                    .char_limit(120),
++            );
++            if ui
++                .add_enabled(
++                    enabled && !self.document_name.trim().is_empty(),
++                    ui_parts::primary_action("New document"),
++                )
++                .clicked()
++                && let Some(workspace) = self.scope.clone()
++            {
++                self.request(
++                    workspaces,
++                    L::Create {
++                        workspace,
++                        name: self.document_name.clone(),
++                        format: "md".into(),
++                        collection: self.query.collection.clone(),
++                    },
++                );
++                self.editing = true;
++            }
++            if ui
++                .add_enabled(
++                    enabled && frame.is_some(),
++                    ui_parts::action("Import text or Markdown"),
++                )
++                .clicked()
++                && let Some(source) = frame.and_then(crate::native::choose_library)
++                && let Some(workspace) = self.scope.clone()
++            {
++                workspaces.send(Request::ImportLibrary { workspace, source });
++            }
+         });
+-        egui::CollapsingHeader::new("Collections").show(ui,|ui|{
+-            ui.horizontal_wrapped(|ui|{
+-                ui.add(TextEdit::singleline(&mut self.collection_name).hint_text("Collection name").char_limit(64));
+-                if ui.add_enabled(enabled&&!self.collection_name.trim().is_empty(),ui_parts::action("New collection")).clicked()&&let Some(workspace)=self.scope.clone(){self.request(workspaces,L::Collection{workspace,id:None,name:self.collection_name.clone(),parent:self.query.collection.clone()});self.loaded=false;}
++        egui::CollapsingHeader::new("Collections").show(ui, |ui| {
++            ui.horizontal_wrapped(|ui| {
++                ui.add(
++                    TextEdit::singleline(&mut self.collection_name)
++                        .hint_text("Collection name")
++                        .char_limit(64),
++                );
++                if ui
++                    .add_enabled(
++                        enabled && !self.collection_name.trim().is_empty(),
++                        ui_parts::action("New collection"),
++                    )
++                    .clicked()
++                    && let Some(workspace) = self.scope.clone()
++                {
++                    self.request(
++                        workspaces,
++                        L::Collection {
++                            workspace,
++                            id: None,
++                            name: self.collection_name.clone(),
++                            parent: self.query.collection.clone(),
++                        },
++                    );
++                    self.loaded = false;
++                }
+             });
+-            for collection in self.listing.collections.clone(){ui.horizontal(|ui|{if ui.selectable_label(self.query.collection.as_deref()==Some(&collection.id),format!("{} ({})",collection.name,collection.count)).clicked(){self.query.collection=Some(collection.id.clone());self.reload(workspaces);}if ui.add_enabled(enabled,ui_parts::action("Remove collection")).clicked()&&let Some(workspace)=self.scope.clone(){self.request(workspaces,L::RemoveCollection{workspace,id:collection.id});self.query.collection=None;self.loaded=false;}});}
++            for collection in self.listing.collections.clone() {
++                ui.horizontal(|ui| {
++                    if ui
++                        .selectable_label(
++                            self.query.collection.as_deref() == Some(&collection.id),
++                            format!("{} ({})", collection.name, collection.count),
++                        )
++                        .clicked()
++                    {
++                        self.query.collection = Some(collection.id.clone());
++                        self.reload(workspaces);
++                    }
++                    if ui
++                        .add_enabled(enabled, ui_parts::action("Remove collection"))
++                        .clicked()
++                        && let Some(workspace) = self.scope.clone()
++                    {
++                        self.request(
++                            workspaces,
++                            L::RemoveCollection {
++                                workspace,
++                                id: collection.id,
++                            },
++                        );
++                        self.query.collection = None;
++                        self.loaded = false;
++                    }
++                });
++            }
+             ui.small("Removing a collection preserves documents; nested collections are removed.");
+         });
+-        if self.listing.indexing_pending>0&&ui.add_enabled(enabled,ui_parts::action("Index imported content")).clicked()&&let Some(workspace)=self.scope.clone(){self.request(workspaces,L::Index{workspace});self.loaded=false;}
+-        if self.listing.items.is_empty(){ui.add_space(24.0);ui.heading("No documents yet");ui.label("Create a document or import UTF-8 text and Markdown, up to 1 MB.");}
+-        let items=self.listing.items.clone();
+-        let columns=((ui.available_width()/240.0) as usize).max(1);
+-        egui::Grid::new("library thumbnails").num_columns(columns).spacing([16.0,16.0]).show(ui,|ui|{
+-            for (index,item) in items.iter().enumerate(){ui_parts::panel(ui,|ui|{ui.set_max_width(210.0);ui.small(item.format.to_uppercase());ui.add_sized([210.0,75.0],egui::Label::new(item.excerpt.chars().take(140).collect::<String>()).truncate());if ui.button(&item.name).clicked(){self.request(workspaces,L::Open{workspace:item.workspace.clone(),id:item.id.clone()});self.editing=false;}
+-                if self.query.view=="trash"&&ui.add_enabled(enabled,ui_parts::action("Restore document")).clicked(){self.request(workspaces,L::Restore{workspace:item.workspace.clone(),ids:vec![item.id.clone()]});self.loaded=false;}
+-            });if(index+1)%columns==0{ui.end_row();}}
+-        });
+-        if self.listing.more&&ui.add_enabled(enabled,ui_parts::action("Next 100 documents")).clicked(){self.query.offset+=100;self.reload(workspaces);}
+-        if self.query.offset>0&&ui.button("First page").clicked(){self.query.offset=0;self.reload(workspaces);}
++        if self.listing.indexing_pending > 0
++            && ui
++                .add_enabled(enabled, ui_parts::action("Index imported content"))
++                .clicked()
++            && let Some(workspace) = self.scope.clone()
++        {
++            self.request(workspaces, L::Index { workspace });
++            self.loaded = false;
++        }
++        if self.listing.items.is_empty() {
++            ui.add_space(24.0);
++            ui.heading("No documents yet");
++            ui.label("Create a document or import UTF-8 text and Markdown, up to 1 MB.");
++        }
++        let items = self.listing.items.clone();
++        let columns = ((ui.available_width() / 240.0) as usize).max(1);
++        egui::Grid::new("library thumbnails")
++            .num_columns(columns)
++            .spacing([16.0, 16.0])
++            .show(ui, |ui| {
++                for (index, item) in items.iter().enumerate() {
++                    ui_parts::panel(ui, |ui| {
++                        ui.set_max_width(210.0);
++                        ui.small(item.format.to_uppercase());
++                        ui.add_sized(
++                            [210.0, 75.0],
++                            egui::Label::new(item.excerpt.chars().take(140).collect::<String>())
++                                .truncate(),
++                        );
++                        if ui.button(&item.name).clicked() {
++                            self.request(
++                                workspaces,
++                                L::Open {
++                                    workspace: item.workspace.clone(),
++                                    id: item.id.clone(),
++                                },
++                            );
++                            self.editing = false;
++                        }
++                        if self.query.view == "trash"
++                            && ui
++                                .add_enabled(enabled, ui_parts::action("Restore document"))
++                                .clicked()
++                        {
++                            self.request(
++                                workspaces,
++                                L::Restore {
++                                    workspace: item.workspace.clone(),
++                                    ids: vec![item.id.clone()],
++                                },
++                            );
++                            self.loaded = false;
++                        }
++                    });
++                    if (index + 1) % columns == 0 {
++                        ui.end_row();
++                    }
++                }
++            });
++        if self.listing.more
++            && ui
++                .add_enabled(enabled, ui_parts::action("Next 100 documents"))
++                .clicked()
++        {
++            self.query.offset += 100;
++            self.reload(workspaces);
++        }
++        if self.query.offset > 0 && ui.button("First page").clicked() {
++            self.query.offset = 0;
++            self.reload(workspaces);
++        }
+     }
+ 
+-    pub fn workspaces(&mut self,ui:&mut Ui,workspaces:&mut Workspaces,selected:&mut Option<String>)->bool{
+-        self.receive(workspaces);let enabled=workspaces.artifact_actions_available();let mut create=false;
+-        ui.horizontal_wrapped(|ui|{ui_parts::page_heading(ui,"Workspaces","Give each context a home.");create=ui.add_enabled(workspaces.ready(),ui_parts::primary_action("New workspace")).clicked();});
+-        if let Some(error)=workspaces.artifact_error(){ui.colored_label(ui.visuals().error_fg_color,error);}
+-        if let Some(id)=selected.clone()&&self.detail.as_ref().is_none_or(|d|d.workspace.id!=id)&&enabled{workspaces.send(Request::Workspace(W::Open{id,section:None}));}
+-        if let Some(detail)=self.detail.clone().filter(|d|selected.as_deref()==Some(&d.workspace.id)){
+-            let w=&detail.workspace;
+-            ui.horizontal_wrapped(|ui|{if ui.button("All workspaces").clicked(){*selected=None;self.detail=None;}ui.heading(&w.name);if w.active{ui.label("Active workspace");}else if w.state=="active"&&ui.add_enabled(enabled,ui_parts::primary_action("Activate workspace")).clicked(){workspaces.send(Request::Select(w.id.clone()));}if ui.add_enabled(enabled,ui_parts::action(if w.pinned{"Unpin"}else{"Pin"})).clicked(){workspaces.send(Request::Workspace(W::Pin{id:w.id.clone(),pinned:!w.pinned}));}});
+-            ui.horizontal_wrapped(|ui|{for section in workspace_organisation::SECTIONS{if ui.selectable_label(w.section==*section,*section).clicked(){workspaces.send(Request::Workspace(W::Open{id:w.id.clone(),section:Some((*section).into())}));}}});ui.separator();
+-            match w.section.as_str(){
+-                "overview"=>{ui.label(&w.description);ui.label(format!("{} documents · {} unfinished tasks · {} conversations",w.document_count,w.task_count,detail.conversations.len()));ui.heading("Recent activity");for event in detail.events.iter().take(5){ui.label(event["summary"].as_str().unwrap_or_default());}},
+-                "files"=>{for item in &detail.documents.items{if ui.button(&item.name).clicked(){self.status="Open Library to edit documents in the active workspace.".into();self.request(workspaces,L::Open{workspace:w.id.clone(),id:item.id.clone()});}}ui.label(&self.status);},
+-                "tasks"|"conversations"=>{for item in if w.section=="tasks"{&detail.tasks}else{&detail.conversations}{ui.label(item["title"].as_str().unwrap_or_default());}if detail.tasks.is_empty()&&w.section=="tasks"||detail.conversations.is_empty()&&w.section=="conversations"{ui.label("Nothing here yet.");}},
+-                "activity"=>{for event in &detail.events{ui.label(event["summary"].as_str().unwrap_or_default());}},
+-                "settings"=>{
+-                    let draft_id=ui.id().with(("workspace settings",&w.id,w.revision));
+-                    let mut draft=ui.data_mut(|d|d.get_temp::<workspace_organisation::Workspace>(draft_id)).unwrap_or(w.clone());
+-                    ui.label("Name");ui.add(TextEdit::singleline(&mut draft.name).char_limit(48));ui.label("Description");ui.add(TextEdit::multiline(&mut draft.description).char_limit(2000));ui.checkbox(&mut draft.pinned,"Pinned");
+-                    if ui.add_enabled(enabled,ui_parts::primary_action("Save settings")).clicked(){workspaces.send(Request::Workspace(W::Update{id:w.id.clone(),revision:w.revision,name:draft.name.clone(),description:draft.description.clone(),icon:draft.icon.clone(),pinned:draft.pinned}));}
+-                    ui.data_mut(|d|d.insert_temp(draft_id,draft));
+-                    if w.state=="archived"{if ui.add_enabled(enabled,ui_parts::action("Restore workspace")).clicked(){workspaces.send(Request::Workspace(W::Restore{id:w.id.clone()}));}}
+-                    else{if w.active{egui::ComboBox::from_id_salt("archive replacement").selected_text(workspaces.organisation.iter().find(|row|row.id==self.replacement).map(|row|row.name.as_str()).unwrap_or("Replacement active workspace")).show_ui(ui,|ui|{for row in &workspaces.organisation{if row.id!=w.id&&row.state=="active"{ui.selectable_value(&mut self.replacement,row.id.clone(),&row.name);}}});}ui.small("Archiving preserves documents and history. Unfinished tasks must be resolved.");if ui.add_enabled(enabled&&(!w.active||!self.replacement.is_empty()),ui_parts::action("Archive workspace…")).clicked(){self.confirm=true;}if self.confirm{ui.horizontal_wrapped(|ui|{if ui.button("Confirm archive").clicked(){workspaces.send(Request::Workspace(W::Archive{id:w.id.clone(),replacement:if w.active{Some(self.replacement.clone())}else{None}}));self.confirm=false;}if ui.button("Cancel").clicked(){self.confirm=false;}});}}
+-                },_=>{}
+-            }return create;
++    pub fn workspaces(
++        &mut self,
++        ui: &mut Ui,
++        workspaces: &mut Workspaces,
++        selected: &mut Option<String>,
++    ) -> bool {
++        self.receive(workspaces);
++        let enabled = workspaces.artifact_actions_available();
++        let mut create = false;
++        ui.horizontal_wrapped(|ui| {
++            ui_parts::page_heading(ui, "Workspaces", "Give each context a home.");
++            create = ui
++                .add_enabled(
++                    workspaces.ready(),
++                    ui_parts::primary_action("New workspace"),
++                )
++                .clicked();
++        });
++        if let Some(error) = workspaces.artifact_error() {
++            ui.colored_label(ui.visuals().error_fg_color, error);
+         }
+-        ui.horizontal_wrapped(|ui|{for(index,label)in["Pinned","Recent","All","Archived"].iter().enumerate(){ui.selectable_value(&mut self.workspace_view,index,*label);}ui.add(TextEdit::singleline(&mut self.search).hint_text("Search workspaces"));});
+-        for w in workspaces.organisation.clone(){if(self.workspace_view==3)!=(w.state=="archived")||self.workspace_view==0&&!w.pinned||self.workspace_view==1&&w.opened.is_none()||!format!("{} {}",w.name,w.description).to_lowercase().contains(&self.search.to_lowercase()){continue;}
+-            ui_parts::panel(ui,|ui|{if ui.button(&w.name).clicked(){*selected=Some(w.id.clone());workspaces.send(Request::Workspace(W::Open{id:w.id.clone(),section:None}));}ui.label(&w.description);ui.small(format!("{} documents · {} unfinished tasks{}",w.document_count,w.task_count,if w.active{" · Active"}else{""}));});ui.add_space(10.0);
+-        }create
++        if let Some(id) = selected.clone()
++            && self.detail.as_ref().is_none_or(|d| d.workspace.id != id)
++            && enabled
++        {
++            workspaces.send(Request::Workspace(W::Open { id, section: None }));
++        }
++        if let Some(detail) = self
++            .detail
++            .clone()
++            .filter(|d| selected.as_deref() == Some(&d.workspace.id))
++        {
++            let w = &detail.workspace;
++            ui.horizontal_wrapped(|ui| {
++                if ui.button("All workspaces").clicked() {
++                    *selected = None;
++                    self.detail = None;
++                }
++                ui.heading(&w.name);
++                if w.active {
++                    ui.label("Active workspace");
++                } else if w.state == "active"
++                    && ui
++                        .add_enabled(enabled, ui_parts::primary_action("Activate workspace"))
++                        .clicked()
++                {
++                    workspaces.send(Request::Select(w.id.clone()));
++                }
++                if ui
++                    .add_enabled(
++                        enabled,
++                        ui_parts::action(if w.pinned { "Unpin" } else { "Pin" }),
++                    )
++                    .clicked()
++                {
++                    workspaces.send(Request::Workspace(W::Pin {
++                        id: w.id.clone(),
++                        pinned: !w.pinned,
++                    }));
++                }
++            });
++            ui.horizontal_wrapped(|ui| {
++                for section in workspace_organisation::SECTIONS {
++                    if ui
++                        .selectable_label(w.section == *section, *section)
++                        .clicked()
++                    {
++                        workspaces.send(Request::Workspace(W::Open {
++                            id: w.id.clone(),
++                            section: Some((*section).into()),
++                        }));
++                    }
++                }
++            });
++            ui.separator();
++            match w.section.as_str() {
++                "overview" => {
++                    ui.label(&w.description);
++                    ui.label(format!(
++                        "{} documents · {} unfinished tasks · {} conversations",
++                        w.document_count,
++                        w.task_count,
++                        detail.conversations.len()
++                    ));
++                    ui.heading("Recent activity");
++                    for event in detail.events.iter().take(5) {
++                        ui.label(event["summary"].as_str().unwrap_or_default());
++                    }
++                }
++                "files" => {
++                    for item in &detail.documents.items {
++                        if ui.button(&item.name).clicked() {
++                            self.status =
++                                "Open Library to edit documents in the active workspace.".into();
++                            self.request(
++                                workspaces,
++                                L::Open {
++                                    workspace: w.id.clone(),
++                                    id: item.id.clone(),
++                                },
++                            );
++                        }
++                    }
++                    ui.label(&self.status);
++                }
++                "tasks" | "conversations" => {
++                    for item in if w.section == "tasks" {
++                        &detail.tasks
++                    } else {
++                        &detail.conversations
++                    } {
++                        ui.label(item["title"].as_str().unwrap_or_default());
++                    }
++                    if detail.tasks.is_empty() && w.section == "tasks"
++                        || detail.conversations.is_empty() && w.section == "conversations"
++                    {
++                        ui.label("Nothing here yet.");
++                    }
++                }
++                "activity" => {
++                    for event in &detail.events {
++                        ui.label(event["summary"].as_str().unwrap_or_default());
++                    }
++                }
++                "settings" => {
++                    let draft_id = ui.id().with(("workspace settings", &w.id, w.revision));
++                    let mut draft = ui
++                        .data_mut(|d| d.get_temp::<workspace_organisation::Workspace>(draft_id))
++                        .unwrap_or(w.clone());
++                    ui.label("Name");
++                    ui.add(TextEdit::singleline(&mut draft.name).char_limit(48));
++                    ui.label("Description");
++                    ui.add(TextEdit::multiline(&mut draft.description).char_limit(2000));
++                    ui.checkbox(&mut draft.pinned, "Pinned");
++                    if ui
++                        .add_enabled(enabled, ui_parts::primary_action("Save settings"))
++                        .clicked()
++                    {
++                        workspaces.send(Request::Workspace(W::Update {
++                            id: w.id.clone(),
++                            revision: w.revision,
++                            name: draft.name.clone(),
++                            description: draft.description.clone(),
++                            icon: draft.icon.clone(),
++                            pinned: draft.pinned,
++                        }));
++                    }
++                    ui.data_mut(|d| d.insert_temp(draft_id, draft));
++                    if w.state == "archived" {
++                        if ui
++                            .add_enabled(enabled, ui_parts::action("Restore workspace"))
++                            .clicked()
++                        {
++                            workspaces.send(Request::Workspace(W::Restore { id: w.id.clone() }));
++                        }
++                    } else {
++                        if w.active {
++                            egui::ComboBox::from_id_salt("archive replacement")
++                                .selected_text(
++                                    workspaces
++                                        .organisation
++                                        .iter()
++                                        .find(|row| row.id == self.replacement)
++                                        .map(|row| row.name.as_str())
++                                        .unwrap_or("Replacement active workspace"),
++                                )
++                                .show_ui(ui, |ui| {
++                                    for row in &workspaces.organisation {
++                                        if row.id != w.id && row.state == "active" {
++                                            ui.selectable_value(
++                                                &mut self.replacement,
++                                                row.id.clone(),
++                                                &row.name,
++                                            );
++                                        }
++                                    }
++                                });
++                        }
++                        ui.small("Archiving preserves documents and history. Unfinished tasks must be resolved.");
++                        if ui
++                            .add_enabled(
++                                enabled && (!w.active || !self.replacement.is_empty()),
++                                ui_parts::action("Archive workspace…"),
++                            )
++                            .clicked()
++                        {
++                            self.confirm = true;
++                        }
++                        if self.confirm {
++                            ui.horizontal_wrapped(|ui| {
++                                if ui.button("Confirm archive").clicked() {
++                                    workspaces.send(Request::Workspace(W::Archive {
++                                        id: w.id.clone(),
++                                        replacement: if w.active {
++                                            Some(self.replacement.clone())
++                                        } else {
++                                            None
++                                        },
++                                    }));
++                                    self.confirm = false;
++                                }
++                                if ui.button("Cancel").clicked() {
++                                    self.confirm = false;
++                                }
++                            });
++                        }
++                    }
++                }
++                _ => {}
++            }
++            return create;
++        }
++        ui.horizontal_wrapped(|ui| {
++            for (index, label) in ["Pinned", "Recent", "All", "Archived"].iter().enumerate() {
++                ui.selectable_value(&mut self.workspace_view, index, *label);
++            }
++            ui.add(TextEdit::singleline(&mut self.search).hint_text("Search workspaces"));
++        });
++        for w in workspaces.organisation.clone() {
++            if (self.workspace_view == 3) != (w.state == "archived")
++                || self.workspace_view == 0 && !w.pinned
++                || self.workspace_view == 1 && w.opened.is_none()
++                || !format!("{} {}", w.name, w.description)
++                    .to_lowercase()
++                    .contains(&self.search.to_lowercase())
++            {
++                continue;
++            }
++            ui_parts::panel(ui, |ui| {
++                if ui.button(&w.name).clicked() {
++                    *selected = Some(w.id.clone());
++                    workspaces.send(Request::Workspace(W::Open {
++                        id: w.id.clone(),
++                        section: None,
++                    }));
++                }
++                ui.label(&w.description);
++                ui.small(format!(
++                    "{} documents · {} unfinished tasks{}",
++                    w.document_count,
++                    w.task_count,
++                    if w.active { " · Active" } else { "" }
++                ));
++            });
++            ui.add_space(10.0);
++        }
++        create
+     }
+ }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\organisation_ui.rs:179:
+-pub fn library(ui:&mut Ui,frame:Option<&eframe::Frame>,workspaces:&mut Workspaces){let mut browser=std::mem::take(&mut workspaces.browser);browser.library(ui,frame,workspaces);workspaces.browser=browser;}
+-pub fn workspaces(ui:&mut Ui,workspaces:&mut Workspaces,selected:&mut Option<String>)->bool{let mut browser=std::mem::take(&mut workspaces.browser);let create=browser.workspaces(ui,workspaces,selected);workspaces.browser=browser;create}
++pub fn library(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
++    let mut browser = std::mem::take(&mut workspaces.browser);
++    browser.library(ui, frame, workspaces);
++    workspaces.browser = browser;
++}
++pub fn workspaces(ui: &mut Ui, workspaces: &mut Workspaces, selected: &mut Option<String>) -> bool {
++    let mut browser = std::mem::take(&mut workspaces.browser);
++    let create = browser.workspaces(ui, workspaces, selected);
++    workspaces.browser = browser;
++    create
++}
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\provider_chat.rs:11:
+ use eframe::egui::{self, RichText, TextEdit, Ui};
+ use serde_json::{Value, json};
+ 
+-use crate::{bold, icons::Icon, memory_gateway, ui_parts};
+ use crate::provider_worker::run_adapter;
++use crate::{bold, icons::Icon, memory_gateway, ui_parts};
+ 
+ const NVIDIA_NEMOTRON: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\provider_worker.rs:1:
+-use std::{io::{Read, Write},path::Path,process::{Command,Stdio},sync::atomic::{AtomicBool,Ordering},thread,time::{Duration,Instant}};
+ use serde_json::Value;
++use std::{
++    io::{Read, Write},
++    path::Path,
++    process::{Command, Stdio},
++    sync::atomic::{AtomicBool, Ordering},
++    thread,
++    time::{Duration, Instant},
++};
+ pub fn run_adapter(request: Value, cancellation: &AtomicBool) -> Result<Value, String> {
+     let timeout = if request["operation"].as_str() == Some("gmail_connect") {
+         205
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:4:
+ 
+ use crate::library::{self, Result};
+ 
+-pub const SECTIONS: &[&str] = &["overview", "tasks", "files", "activity", "conversations", "settings"];
++pub const SECTIONS: &[&str] = &[
++    "overview",
++    "tasks",
++    "files",
++    "activity",
++    "conversations",
++    "settings",
++];
+ 
+ #[derive(Clone, Debug, Serialize, Deserialize)]
+ pub struct Workspace {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:42:
+ #[serde(tag = "action", rename_all = "snake_case")]
+ pub enum Command {
+     List,
+-    Open { id: String, section: Option<String> },
+-    Update { id: String, revision: i64, name: String, description: String, icon: String, pinned: bool },
+-    Pin { id: String, pinned: bool },
+-    Archive { id: String, replacement: Option<String> },
+-    Restore { id: String },
++    Open {
++        id: String,
++        section: Option<String>,
++    },
++    Update {
++        id: String,
++        revision: i64,
++        name: String,
++        description: String,
++        icon: String,
++        pinned: bool,
++    },
++    Pin {
++        id: String,
++        pinned: bool,
++    },
++    Archive {
++        id: String,
++        replacement: Option<String>,
++    },
++    Restore {
++        id: String,
++    },
+ }
+ 
+ pub fn list(db: &Connection) -> Result<Vec<Workspace>> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:59:
+          FROM workspace w LEFT JOIN workspace_organisation o ON o.workspace_id=w.id
+          ORDER BY coalesce(o.pinned,0) DESC,o.last_opened_at_ms DESC,w.name_key,w.id",
+     )?;
+-    Ok(statement.query_map([], |r| Ok(Workspace {
+-        id:r.get(0)?,name:r.get(1)?,state:r.get(2)?,description:r.get(3)?,icon:r.get(4)?,pinned:r.get(5)?,active:r.get(6)?,opened:r.get(7)?,section:r.get(8)?,revision:r.get(9)?,task_count:r.get(10)?,document_count:r.get(11)?,recent_activity:r.get(12)?,
+-    }))?.collect::<rusqlite::Result<_>>()?)
++    Ok(statement
++        .query_map([], |r| {
++            Ok(Workspace {
++                id: r.get(0)?,
++                name: r.get(1)?,
++                state: r.get(2)?,
++                description: r.get(3)?,
++                icon: r.get(4)?,
++                pinned: r.get(5)?,
++                active: r.get(6)?,
++                opened: r.get(7)?,
++                section: r.get(8)?,
++                revision: r.get(9)?,
++                task_count: r.get(10)?,
++                document_count: r.get(11)?,
++                recent_activity: r.get(12)?,
++            })
++        })?
++        .collect::<rusqlite::Result<_>>()?)
+ }
+ 
+ fn detail(db: &Connection, id: &str) -> Result<Detail> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:68:
+-    let workspace = list(db)?.into_iter().find(|w| w.id==id).ok_or("This workspace is unavailable.")?;
++    let workspace = list(db)?
++        .into_iter()
++        .find(|w| w.id == id)
++        .ok_or("This workspace is unavailable.")?;
+     let mut statement = db.prepare("SELECT id,title,state,stage FROM task WHERE workspace_id=? ORDER BY created_at_ms DESC LIMIT 100")?;
+     let tasks=statement.query_map([id],|r|Ok(json!({"id":r.get::<_,String>(0)?,"title":r.get::<_,String>(1)?,"state":r.get::<_,String>(2)?,"stage":r.get::<_,Option<String>>(3)?})))?.collect::<rusqlite::Result<_>>()?;
+     let mut statement=db.prepare("SELECT id,title,created_at_ms FROM conversation WHERE workspace_id=? ORDER BY created_at_ms DESC LIMIT 100")?;
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:72:
+     let conversations=statement.query_map([id],|r|Ok(json!({"id":r.get::<_,String>(0)?,"title":r.get::<_,String>(1)?,"created":r.get::<_,i64>(2)?})))?.collect::<rusqlite::Result<_>>()?;
+     let mut statement=db.prepare("SELECT id,kind,redacted_summary,recorded_at_ms FROM activity_event WHERE workspace_id=? ORDER BY recorded_at_ms DESC LIMIT 100")?;
+     let events=statement.query_map([id],|r|Ok(json!({"id":r.get::<_,String>(0)?,"kind":r.get::<_,String>(1)?,"summary":r.get::<_,String>(2)?,"at":r.get::<_,i64>(3)?})))?.collect::<rusqlite::Result<_>>()?;
+-    let documents=library::list(db,&library::Query {workspace:Some(id.into()),..Default::default()})?;
+-    Ok(Detail {workspace,tasks,conversations,events,documents})
++    let documents = library::list(
++        db,
++        &library::Query {
++            workspace: Some(id.into()),
++            ..Default::default()
++        },
++    )?;
++    Ok(Detail {
++        workspace,
++        tasks,
++        conversations,
++        events,
++        documents,
++    })
+ }
+ 
+ pub fn execute(db: &mut Connection, command: Command, now: i64) -> Result<Reply> {
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:80:
+-    if matches!(command,Command::List) {return Ok(Reply {workspaces:list(db)?,detail:None});}
+-    let tx=db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+-    let id=match command {
+-        Command::List=>unreachable!(),
+-        Command::Open {id,section}=>{
+-            library::known_workspace(&tx,&id)?;
+-            tx.execute("INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",[&id])?;
+-            if let Some(section)=section {
+-                if !SECTIONS.contains(&section.as_str()) {return Err("Choose an available workspace section.".into());}
++    if matches!(command, Command::List) {
++        return Ok(Reply {
++            workspaces: list(db)?,
++            detail: None,
++        });
++    }
++    let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
++    let id = match command {
++        Command::List => unreachable!(),
++        Command::Open { id, section } => {
++            library::known_workspace(&tx, &id)?;
++            tx.execute(
++                "INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",
++                [&id],
++            )?;
++            if let Some(section) = section {
++                if !SECTIONS.contains(&section.as_str()) {
++                    return Err("Choose an available workspace section.".into());
++                }
+                 tx.execute("UPDATE workspace_organisation SET last_section=?,last_opened_at_ms=? WHERE workspace_id=?",params![section,now,id])?;
+-            } else {tx.execute("UPDATE workspace_organisation SET last_opened_at_ms=? WHERE workspace_id=?",params![now,id])?;}
++            } else {
++                tx.execute(
++                    "UPDATE workspace_organisation SET last_opened_at_ms=? WHERE workspace_id=?",
++                    params![now, id],
++                )?;
++            }
+             id
+         }
+-        Command::Update {id,revision,name,description,icon,pinned}=>{
+-            library::known_workspace(&tx,&id)?;
+-            let name=library::validate_name(&name,48)?;
+-            if description.len()>2000 || description.chars().any(|c|c.is_control()&&!matches!(c,'\n'|'\r'|'\t')) || !["folder","book","briefcase","code","research","home"].contains(&icon.as_str()) {return Err("Use a description of up to 2,000 bytes and an available workspace icon.".into());}
+-            tx.execute("INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",[&id])?;
++        Command::Update {
++            id,
++            revision,
++            name,
++            description,
++            icon,
++            pinned,
++        } => {
++            library::known_workspace(&tx, &id)?;
++            let name = library::validate_name(&name, 48)?;
++            if description.len() > 2000
++                || description
++                    .chars()
++                    .any(|c| c.is_control() && !matches!(c, '\n' | '\r' | '\t'))
++                || !["folder", "book", "briefcase", "code", "research", "home"]
++                    .contains(&icon.as_str())
++            {
++                return Err(
++                    "Use a description of up to 2,000 bytes and an available workspace icon."
++                        .into(),
++                );
++            }
++            tx.execute(
++                "INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",
++                [&id],
++            )?;
+             let changed=tx.execute("UPDATE workspace_organisation SET description=?,icon=?,pinned=?,revision=revision+1 WHERE workspace_id=? AND revision=?",params![description,icon,pinned,id,revision])?;
+-            if changed!=1 {return Err("Workspace settings changed. Reload them before saving your draft.".into());}
+-            tx.execute("UPDATE workspace SET name=?,name_key=? WHERE id=?",params![name,name.to_lowercase(),id])?;
++            if changed != 1 {
++                return Err(
++                    "Workspace settings changed. Reload them before saving your draft.".into(),
++                );
++            }
++            tx.execute(
++                "UPDATE workspace SET name=?,name_key=? WHERE id=?",
++                params![name, name.to_lowercase(), id],
++            )?;
+             id
+         }
+-        Command::Pin {id,pinned}=>{
+-            library::known_workspace(&tx,&id)?;
+-            tx.execute("INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",[&id])?;
++        Command::Pin { id, pinned } => {
++            library::known_workspace(&tx, &id)?;
++            tx.execute(
++                "INSERT OR IGNORE INTO workspace_organisation(workspace_id) VALUES (?)",
++                [&id],
++            )?;
+             tx.execute("UPDATE workspace_organisation SET pinned=?,revision=revision+1 WHERE workspace_id=?",params![pinned,id])?;
+             id
+         }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:109:
+-        Command::Archive {id,replacement}=>{
+-            library::known_workspace(&tx,&id)?;
++        Command::Archive { id, replacement } => {
++            library::known_workspace(&tx, &id)?;
+             let busy=tx.query_row("SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id=? AND state IN ('queued','running','paused','needs_attention'))",[&id],|r|r.get::<_,bool>(0))?;
+-            if busy {return Err("This workspace has unfinished tasks. Finish or safely cancel them before archiving.".into());}
+-            let active:Option<String>=tx.query_row("SELECT workspace_id FROM home_selection WHERE singleton=1",[],|r|r.get(0))?;
+-            if active.as_deref()==Some(&id) {
+-                let replacement=replacement.filter(|other|other!=&id).ok_or("Choose a replacement active workspace before archiving.")?;
+-                let exists=tx.query_row("SELECT EXISTS(SELECT 1 FROM workspace WHERE id=? AND state='active')",[&replacement],|r|r.get::<_,bool>(0))?;
+-                if !exists {return Err("The replacement workspace is unavailable.".into());}
+-                tx.execute("UPDATE home_selection SET workspace_id=? WHERE singleton=1",[replacement])?;
++            if busy {
++                return Err("This workspace has unfinished tasks. Finish or safely cancel them before archiving.".into());
+             }
+-            tx.execute("UPDATE workspace SET state='archived' WHERE id=?",[&id])?;
++            let active: Option<String> = tx.query_row(
++                "SELECT workspace_id FROM home_selection WHERE singleton=1",
++                [],
++                |r| r.get(0),
++            )?;
++            if active.as_deref() == Some(&id) {
++                let replacement = replacement
++                    .filter(|other| other != &id)
++                    .ok_or("Choose a replacement active workspace before archiving.")?;
++                let exists = tx.query_row(
++                    "SELECT EXISTS(SELECT 1 FROM workspace WHERE id=? AND state='active')",
++                    [&replacement],
++                    |r| r.get::<_, bool>(0),
++                )?;
++                if !exists {
++                    return Err("The replacement workspace is unavailable.".into());
++                }
++                tx.execute(
++                    "UPDATE home_selection SET workspace_id=? WHERE singleton=1",
++                    [replacement],
++                )?;
++            }
++            tx.execute("UPDATE workspace SET state='archived' WHERE id=?", [&id])?;
+             id
+         }
+-        Command::Restore {id}=>{
+-            let state:Option<String>=tx.query_row("SELECT state FROM workspace WHERE id=?",[&id],|r|r.get(0)).optional()?;
+-            if state.is_none(){return Err("This workspace is unavailable.".into());}
+-            tx.execute("UPDATE workspace SET state='active' WHERE id=?",[&id])?;
++        Command::Restore { id } => {
++            let state: Option<String> = tx
++                .query_row("SELECT state FROM workspace WHERE id=?", [&id], |r| {
++                    r.get(0)
++                })
++                .optional()?;
++            if state.is_none() {
++                return Err("This workspace is unavailable.".into());
++            }
++            tx.execute("UPDATE workspace SET state='active' WHERE id=?", [&id])?;
+             id
+         }
+     };
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_organisation.rs:130:
+-    let reply=Reply {workspaces:list(&tx)?,detail:Some(detail(&tx,&id)?)};
++    let reply = Reply {
++        workspaces: list(&tx)?,
++        detail: Some(detail(&tx, &id)?),
++    };
+     tx.commit()?;
+     Ok(reply)
+ }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:57:
+     Refresh,
+     Create(String),
+     Select(String),
+-    Delete { id: String, confirmation: String },
+-    ImportMeetingArtifact { workspace: String, source: PathBuf },
+-    PreviewMeetingArtifact { workspace: String, id: String },
++    Delete {
++        id: String,
++        confirmation: String,
++    },
++    ImportMeetingArtifact {
++        workspace: String,
++        source: PathBuf,
++    },
++    PreviewMeetingArtifact {
++        workspace: String,
++        id: String,
++    },
+     Library(crate::library::Command),
+     Workspace(crate::workspace_organisation::Command),
+-    ImportLibrary { workspace: String, source: PathBuf },
+-    ExportLibrary { workspace: String, id: String, revision: i64, destination: PathBuf },
++    ImportLibrary {
++        workspace: String,
++        source: PathBuf,
++    },
++    ExportLibrary {
++        workspace: String,
++        id: String,
++        revision: i64,
++        destination: PathBuf,
++    },
+ }
+ 
+ #[derive(Debug)]
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:236:
+                 .execute_batch(include_str!("../db/migrations/0002_meeting_artifacts.sql"))?;
+         }
+         if version < 3 {
+-            self.db.execute_batch(include_str!("../db/migrations/0003_workspace_library.sql"))?;
++            self.db
++                .execute_batch(include_str!("../db/migrations/0003_workspace_library.sql"))?;
+         }
+         Ok(())
+     }
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:249:
+         let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+         let management = match request {
+             Request::Library(command) => Some(ManagementReply::Library(crate::library::execute(
+-                &mut self.db, self.artifact_root.as_deref().ok_or("Library storage is unavailable.")?, command, now,
++                &mut self.db,
++                self.artifact_root
++                    .as_deref()
++                    .ok_or("Library storage is unavailable.")?,
++                command,
++                now,
+             )?)),
+-            Request::Workspace(command) => Some(ManagementReply::Workspace(crate::workspace_organisation::execute(&mut self.db,command,now)?)),
+-            Request::ImportLibrary {workspace,source} => Some(ManagementReply::Library(crate::library::import(
+-                &mut self.db,self.artifact_root.as_deref().ok_or("Library storage is unavailable.")?,&workspace,&source,now,
+-            )?)),
+-            Request::ExportLibrary {workspace,id,revision,destination} => {
+-                crate::library::export(&self.db,self.artifact_root.as_deref().ok_or("Library storage is unavailable.")?,&workspace,&id,revision,&destination)?;
+-                Some(ManagementReply::Library(crate::library::Reply {message:Some("Exported a verified copy.".into()),..Default::default()}))
++            Request::Workspace(command) => Some(ManagementReply::Workspace(
++                crate::workspace_organisation::execute(&mut self.db, command, now)?,
++            )),
++            Request::ImportLibrary { workspace, source } => {
++                Some(ManagementReply::Library(crate::library::import(
++                    &mut self.db,
++                    self.artifact_root
++                        .as_deref()
++                        .ok_or("Library storage is unavailable.")?,
++                    &workspace,
++                    &source,
++                    now,
++                )?))
+             }
++            Request::ExportLibrary {
++                workspace,
++                id,
++                revision,
++                destination,
++            } => {
++                crate::library::export(
++                    &self.db,
++                    self.artifact_root
++                        .as_deref()
++                        .ok_or("Library storage is unavailable.")?,
++                    &workspace,
++                    &id,
++                    revision,
++                    &destination,
++                )?;
++                Some(ManagementReply::Library(crate::library::Reply {
++                    message: Some("Exported a verified copy.".into()),
++                    ..Default::default()
++                }))
++            }
+             other => return self.apply_workspace(other),
+         };
+-        let mut snapshot=self.snapshot()?;
+-        snapshot.management=management;
++        let mut snapshot = self.snapshot()?;
++        snapshot.management = management;
+         Ok(snapshot)
+     }
+ 
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:293:
+                     |row| row.get(0),
+                 )?;
+                 record(&tx, &id, "workspace_created", "Workspace created", now)?;
+-                tx.execute("INSERT INTO workspace_organisation(workspace_id) VALUES (?)",[&id])?;
++                tx.execute(
++                    "INSERT INTO workspace_organisation(workspace_id) VALUES (?)",
++                    [&id],
++                )?;
+                 id
+             }
+             Request::Select(id) => id,
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:325:
+                 snapshot.artifact_preview = Some(preview);
+                 return Ok(snapshot);
+             }
+-            Request::Library(_) | Request::Workspace(_) | Request::ImportLibrary {..} | Request::ExportLibrary {..} => unreachable!(),
++            Request::Library(_)
++            | Request::Workspace(_)
++            | Request::ImportLibrary { .. }
++            | Request::ExportLibrary { .. } => unreachable!(),
+         };
+         let active: Option<String> = tx.query_row(
+             "SELECT workspace_id FROM home_selection WHERE singleton = 1",
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:428:
+         artifacts = meeting_artifacts::list(db, &workspace.id)?;
+         workspace_activity = events(db, Some(&workspace.id))?;
+         let mut query = db.prepare(include_str!("../db/queries/home_tasks.sql"))?;
+-        for state in ["running", "needs_attention", "completed", "queued", "paused", "failed", "cancelled"] {
++        for state in [
++            "running",
++            "needs_attention",
++            "completed",
++            "queued",
++            "paused",
++            "failed",
++            "cancelled",
++        ] {
+             let rows = query.query_map(params![workspace.id, state, 100], |row| {
+                 Ok(TaskRow {
+                     id: row.get(0)?,
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspace_store.rs:489:
+         return "A workspace with this name already exists.".into();
+     }
+     eprintln!("Wayfinder workspace storage: {error}");
+-    if error.downcast_ref::<rusqlite::Error>().is_none() && error.downcast_ref::<std::io::Error>().is_none() {
++    if error.downcast_ref::<rusqlite::Error>().is_none()
++        && error.downcast_ref::<std::io::Error>().is_none()
++    {
+         return error.to_string();
+     }
+     "Could not update workspace data. Try again.".into()
+Diff in \\?\C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop\src\workspaces.rs:161:
+ 
+     fn update(&mut self, snapshot: Snapshot) {
+         self.organisation = snapshot.organisation;
+-        if snapshot.management.is_some() { self.management = snapshot.management; }
++        if snapshot.management.is_some() {
++            self.management = snapshot.management;
++        }
+         let old_scope = self.active.map(|index| self.entries[index].id.clone());
+         let mut old: std::collections::HashMap<_, _> = self
+             .entries

@@ -18,6 +18,16 @@ Use this guide for the native Windows Wayfinder checkpoint. [Product design](../
 
 ## Audit-driven implementation plan
 
+### December 11 · Workspaces and Library
+
+The founder requested Workspace organisation, navigation and document management using the Notion investigation as interaction evidence, and renamed the destination to **Library** across React, Tauri and Rust. Preserve Wayfinder's wordmark, theme tokens and original icons. The [implementation record](WORKSPACES-LIBRARY-IMPLEMENTATION.md) owns the accepted impact analysis, source references, verification and remaining qualification.
+
+- Opening a workspace browses its context. **Activate workspace** is the explicit scope change and returns Home. New workspaces open Overview. Pinned, Recent, All and Archived views keep search separate from activation. Detail navigation restores the last section. Archived workspaces preserve documents and history. Resolve unfinished tasks and choose a replacement before archiving the active workspace.
+- Library uses a document thumbnail grid, a scoped collection rail, title/content search, format and sort controls, Favourites, Recent and Trash. Collections are virtual and can be nested. Removing a collection preserves documents. The React view retains listing filters and selection while inspecting a document.
+- Supported editable formats are UTF-8 text and Markdown, up to 1 MB. Imported content is presented as text and cannot execute markup. Preview precedes explicit Edit. Autosave reports Saving, Saved or Save failed. Rust checks the workspace and expected revision, verifies managed bytes, and keeps a recovery draft before a failed save. A history restore produces a new revision. Native close is held while an unsaved editor draft needs review.
+- Native pickers grant import and export paths. Import creates a managed copy. Export verifies the selected revision and resulting bytes and preserves existing destination files. The initial adapter requires an unused destination filename. Cross-workspace transfer names the destination; a move retains the original in Trash. Generated revisions and legacy import IDs stay compatible.
+- Verify keyboard traversal, modal Escape/focus return, compact layout, loading/empty/error states and light/dark themes in each runtime. Deterministic Rust tests and TypeScript checks are separate from rendered and assistive-technology evidence. Full format support, linked-source synchronisation, retention purge, collaboration and screen-reader qualification remain outside this text/Markdown implementation checkpoint.
+
 The December 7 native polish covers the existing shell, Home cards and session, Workspace menus and dialogs, Activity, Settings and Profile, and the informational destinations. Keep the approved route order, palettes, product scope and behavior. Use one toolbar baseline, a quiet navigation surface, repeatable section spacing, distinct primary and destructive actions, and a visible selected state on choices. Check compact and default windows, both palettes, long content, unavailable states and keyboard focus in the rendered build.
 
 1. Capture the isolated baseline at default and minimum sizes and compare representative dark and light screens. Trace every current destination and repeated component to code and accepted scope.
@@ -239,4 +249,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 51ae7bec0c4b274c6dd788ea560424ac3d2f9ea47843a744397438384a4abf76 -->
+<!-- wayfinder-desktop-ui-source: 1bc0c4214f1dbad9af25e232403bb944cffc3ab03715c5b3ddd0b8f72d94dd2e -->

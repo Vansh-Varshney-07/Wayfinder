@@ -22,6 +22,10 @@ struct Workspace {
 }
 
 pub struct Workspaces {
+    pub library: Vec<crate::library::Item>,
+    pub organisation: Vec<crate::workspace_organisation::Workspace>,
+    pub management: Option<crate::workspace_store::ManagementReply>,
+    pub browser: crate::organisation_ui::Browser,
     store: StoreClient,
     initializing: bool,
     pending: bool,
@@ -46,6 +50,10 @@ pub struct Workspaces {
 impl Workspaces {
     pub fn new(store: StoreClient) -> Self {
         Self {
+            library: vec![],
+            organisation: vec![],
+            management: None,
+            browser: crate::organisation_ui::Browser::new(),
             store,
             initializing: true,
             pending: false,
@@ -138,7 +146,7 @@ impl Workspaces {
         ctx.request_repaint_after(Duration::from_secs(2));
     }
 
-    fn send(&mut self, request: Request) {
+    pub(crate) fn send(&mut self, request: Request) {
         if !self.ready || self.pending {
             return;
         }
@@ -154,6 +162,11 @@ impl Workspaces {
     }
 
     fn update(&mut self, snapshot: Snapshot) {
+        self.library = snapshot.library;
+        self.organisation = snapshot.organisation;
+        if snapshot.management.is_some() {
+            self.management = snapshot.management;
+        }
         let old_scope = self.active.map(|index| self.entries[index].id.clone());
         let mut old: std::collections::HashMap<_, _> = self
             .entries

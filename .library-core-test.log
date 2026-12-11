@@ -1,0 +1,25 @@
+   Compiling wayfinder-core v0.1.0 (C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.99s
+     Running unittests src\lib.rs (apps\wayfinder\core\target\debug\build\wayfinder-core/85326da912a88ee9\out\wayfinder_core-85326da912a88ee9.exe)
+
+running 11 tests
+test workspace_store::tests::deletion_checks_confirmation_selection_and_content ... ok
+test workspace_store::tests::refreshing_reads_new_task_status_in_the_selected_workspace ... ok
+test library::tests::collections_are_virtual_scoped_and_acyclic_and_trash_restores_membership ... ok
+test library::tests::migration_adopts_legacy_identity_without_moving_bytes ... ok
+test workspace_store::tests::workspace_selection_and_scoped_activity_survive_reopen ... ok
+test memory_gateway::tests::notes_survive_reopen_and_are_scoped_and_removable ... ok
+test workspace_store::tests::meeting_text_survives_reopen_and_preview_is_scoped ... ok
+test library::tests::revisions_conflicts_and_drafts_survive_reopen ... ok
+test library::tests::external_changes_and_export_overwrite_are_rejected ... ok
+test library::tests::workspace_scope_archive_and_copy_preserve_source ... ok
+test library::tests::history_restore_makes_new_revision_and_search_indexes_content ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+   Doc-tests wayfinder_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

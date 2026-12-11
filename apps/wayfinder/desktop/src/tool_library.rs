@@ -163,7 +163,7 @@ impl ToolLibrary {
             ui_parts::panel(ui, |ui| {
                 let name = text(&group["name"]);
                 let icon = match name {
-                    "Google Docs" => Icon::Artifacts,
+                    "Google Docs" => Icon::Library,
                     "Google Calendar" => Icon::Calendar,
                     "Gmail" => Icon::Connections,
                     "Web research" => Icon::Browser,

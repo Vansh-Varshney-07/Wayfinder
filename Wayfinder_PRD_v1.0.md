@@ -182,7 +182,7 @@ P0/P1/P2 labels in this document are **proposed scope allocations**, not additio
 | ID | Requirement | Priority | Acceptance evidence |
 |---|---|---|---|
 | **WF-UX-01** | Conversational home supports natural-language instructions and attached supported inputs. | P1/v1 | User starts J1/J2/J3 without manually designing a workflow. |
-| **WF-UX-02** | Dedicated navigation for Workspaces, Workflows, Activity, Artifacts, Agents, Tools & Connections, Memory, Security and Settings; capabilities may be progressively exposed. | P1/v1 foundation; P2 depth | Core journeys can be accessed without visiting advanced pages; listed sections correspond to available or clearly labeled forthcoming features. |
+| **WF-UX-02** | Dedicated navigation for Workspaces, Workflows, Activity, Library, Agents, Tools & Connections, Memory, Security and Settings; capabilities may be progressively exposed. | P1/v1 foundation; P2 depth | Core journeys can be accessed without visiting advanced pages; listed sections correspond to available or clearly labeled forthcoming features. |
 | **WF-UX-03** | Each task links to its conversation, status, results, approvals and history. | P1/v1 | Reopen a conversation and locate the associated output and prior decisions. |
 | **WF-UX-04** | Workspace can hold selected file roots, related conversations, workflow definitions, memory context, instructions and allowed integrations. | P1/v1; P2 advanced configuration | Two workspaces retain distinguishable context and resources. |
 | **WF-UX-05** | Advanced users can configure workspace-scoped tools, agents, permissions and automations. | P2/vision; scoped foundations v1 | A scoped configuration is inspectable and does not grant access outside workspace policy. |
@@ -328,7 +328,7 @@ P0/P1/P2 labels in this document are **proposed scope allocations**, not additio
 - **Home / Chat:** natural-language task entry, recent work, context selector, attachments, active approvals.
 - **Workspaces:** scope selection, instructions, related files, connected sources and project history.
 - **Activity / Tasks:** active/queued/paused/completed/failed runs, steps, reasons, approvals, result evidence and controls.
-- **Artifacts:** outputs, previews, revision comparison, exports, associated tasks.
+- **Library:** outputs, previews, revision comparison, exports, associated tasks.
 - **Automations:** scheduled/conditional definitions, upcoming runs, background switch, run history.
 - **Agents / Skills / Tools:** inspectable capabilities, approved versions and advanced configuration.
 - **Connections / Browser Sessions:** approved providers/integrations, account context, authorization and disconnect controls.

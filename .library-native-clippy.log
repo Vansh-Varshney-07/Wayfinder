@@ -1,0 +1,203 @@
+    Checking wayfinder v0.1.0 (C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop)
+warning: variants `Check` and `Trash` are never constructed
+  --> src\icons.rs:39:5
+   |
+ 9 | pub enum Icon {
+   |          ---- variants in this enum
+...
+39 |     Check = 30,
+   |     ^^^^^
+...
+42 |     Trash = 33,
+   |     ^^^^^
+   |
+   = note: `Icon` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `id` and `name` are never read
+  --> src\meeting_artifacts.rs:26:9
+   |
+25 | pub struct Artifact {
+   |            -------- fields in this struct
+26 |     pub id: String,
+   |         ^^
+27 |     pub name: String,
+   |         ^^^^
+
+warning: fields `artifact`, `text`, and `shortened` are never read
+  --> src\meeting_artifacts.rs:31:9
+   |
+30 | pub struct Preview {
+   |            ------- fields in this struct
+31 |     pub artifact: Artifact,
+   |         ^^^^^^^^
+32 |     pub text: String,
+   |         ^^^^
+33 |     pub shortened: bool,
+   |         ^^^^^^^^^
+
+warning: constant `MENU_IN` is never used
+ --> src\motion.rs:4:11
+  |
+4 | pub const MENU_IN: f64 = 0.165;
+  |           ^^^^^^^
+
+warning: constant `MENU_OUT` is never used
+ --> src\motion.rs:5:11
+  |
+5 | pub const MENU_OUT: f64 = 0.120;
+  |           ^^^^^^^^
+
+warning: function `choose_meeting_text` is never used
+  --> src\native.rs:74:8
+   |
+74 | pub fn choose_meeting_text(frame: &eframe::Frame) -> Option<PathBuf> {
+   |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `artifacts` is never used
+  --> src\pages.rs:20:8
+   |
+20 | pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
+   |        ^^^^^^^^^
+
+warning: struct `PopupMotion` is never constructed
+   --> src\ui_parts.rs:288:8
+    |
+288 | struct PopupMotion {
+    |        ^^^^^^^^^^^
+
+warning: function `animate_popup` is never used
+   --> src\ui_parts.rs:294:8
+    |
+294 | pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Vec2) {
+    |        ^^^^^^^^^^^^^
+
+warning: function `fade_shapes` is never used
+   --> src\ui_parts.rs:345:4
+    |
+345 | fn fade_shapes(paint: &mut egui::layers::PaintList, opacity: f32) {
+    |    ^^^^^^^^^^^
+
+warning: field `task_id` is never read
+  --> src\workspace_store.rs:23:9
+   |
+21 | pub struct ActivityEvent {
+   |            ------------- field in this struct
+22 |     pub id: String,
+23 |     pub task_id: Option<String>,
+   |         ^^^^^^^
+
+warning: field `conversation` is never read
+  --> src\workspace_store.rs:36:9
+   |
+30 | pub struct TaskRow {
+   |            ------- field in this struct
+...
+36 |     pub conversation: Option<String>,
+   |         ^^^^^^^^^^^^
+
+warning: variants `ImportMeetingArtifact` and `PreviewMeetingArtifact` are never constructed
+  --> src\workspace_store.rs:65:5
+   |
+57 | pub enum Request {
+   |          ------- variants in this enum
+...
+65 |     ImportMeetingArtifact {
+   |     ^^^^^^^^^^^^^^^^^^^^^
+...
+69 |     PreviewMeetingArtifact {
+   |     ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: methods `import_artifact`, `preview_artifact`, `show_page`, and `popup` are never used
+   --> src\workspaces.rs:255:12
+    |
+ 50 | impl Workspaces {
+    | --------------- methods in this implementation
+...
+255 |     pub fn import_artifact(&mut self, source: PathBuf) {
+    |            ^^^^^^^^^^^^^^^
+...
+264 |     pub fn preview_artifact(&mut self, id: String) {
+    |            ^^^^^^^^^^^^^^^^
+...
+288 |     pub fn show_page(&mut self, ui: &mut Ui, selected: &mut Option<String>) -> bool {
+    |            ^^^^^^^^^
+...
+400 |     pub fn popup(&mut self, anchor: &Response) {
+    |            ^^^^^
+
+warning: this function has too many arguments (8/7)
+   --> src\library.rs:519:1
+    |
+519 | / fn publish_version(
+520 | |     db: &Connection,
+521 | |     root: &Path,
+522 | |     row: &Item,
+...   |
+527 | |     now: i64,
+528 | | ) -> Result<()> {
+    | |_______________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+    = note: `#[warn(clippy::too_many_arguments)]` on by default
+
+warning: this function has too many arguments (9/7)
+   --> src\library.rs:580:1
+    |
+580 | / fn insert_document(
+581 | |     db: &Connection,
+582 | |     root: &Path,
+583 | |     workspace: &str,
+...   |
+589 | |     now: i64,
+590 | | ) -> Result<String> {
+    | |___________________^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#too_many_arguments
+
+warning: this `if` statement can be collapsed
+   --> src\library.rs:656:5
+    |
+656 | /     if let Some(task) = &row.source_task {
+657 | |         if db.query_row("SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id=? AND id=? AND state IN ('queued','running','paused'...
+658 | |             return Err("An active task uses this document. Finish or safely stop the task first.".into());
+659 | |         }
+660 | |     }
+    | |_____^
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#collapsible_if
+    = note: `#[warn(clippy::collapsible_if)]` on by default
+help: collapse nested if block
+    |
+656 ~     if let Some(task) = &row.source_task
+657 ~         && db.query_row("SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id=? AND id=? AND state IN ('queued','running','paused','needs_attention'))",params![row.workspace,task],|r|r.get::<_,bool>(0))? {
+658 |             return Err("An active task uses this document. Finish or safely stop the task first.".into());
+659 ~         }
+    |
+
+warning: fields `artifact` and `shortened` are never read
+  --> src\meeting_artifacts.rs:31:9
+   |
+30 | pub struct Preview {
+   |            ------- fields in this struct
+31 |     pub artifact: Artifact,
+   |         ^^^^^^^^
+32 |     pub text: String,
+33 |     pub shortened: bool,
+   |         ^^^^^^^^^
+
+warning: methods `show_page` and `popup` are never used
+   --> src\workspaces.rs:288:12
+    |
+ 50 | impl Workspaces {
+    | --------------- methods in this implementation
+...
+288 |     pub fn show_page(&mut self, ui: &mut Ui, selected: &mut Option<String>) -> bool {
+    |            ^^^^^^^^^
+...
+400 |     pub fn popup(&mut self, anchor: &Response) {
+    |            ^^^^^
+
+warning: `wayfinder` (bin "wayfinder") generated 17 warnings (run `cargo clippy --fix --bin "wayfinder" -p wayfinder -- ` to apply 1 suggestion)
+warning: `wayfinder` (bin "wayfinder" test) generated 15 warnings (13 duplicates)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.63s

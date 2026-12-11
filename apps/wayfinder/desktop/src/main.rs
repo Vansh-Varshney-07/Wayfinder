@@ -5,10 +5,12 @@ mod brand;
 mod chat_page;
 mod home;
 mod icons;
+mod library;
 mod meeting_artifacts;
 mod memory_gateway;
 mod motion;
 mod native;
+mod organisation_ui;
 mod pages;
 mod provider_chat;
 mod provider_worker;
@@ -16,6 +18,7 @@ mod resource_library;
 mod theme;
 mod tool_library;
 mod ui_parts;
+mod workspace_organisation;
 mod workspace_store;
 mod workspaces;
 
@@ -168,7 +171,7 @@ enum SearchTarget {
     Page(&'static str),
     Workspace(String),
     Task(activity::ActivityTab, String),
-    Artifact(String),
+    Document(String),
     Chat(usize, usize),
 }
 
@@ -253,7 +256,7 @@ impl Shell {
             ("Home", "Home"),
             ("Chats", "Chats"),
             ("Activity", "Activity"),
-            ("Artifacts Library", "Artifacts"),
+            ("Library", "Library"),
             ("Automations", "Automations"),
             ("Workspaces", "Workspaces"),
             ("New workspace", "New workspace"),
@@ -288,11 +291,11 @@ impl Shell {
                 }
             }
         }
-        for file in &self.workspaces.artifacts {
+        for file in &self.workspaces.library {
             add(
                 &file.name,
-                "Artifact",
-                SearchTarget::Artifact(file.id.clone()),
+                "Document",
+                SearchTarget::Document(file.id.clone()),
             );
         }
         if let Some(workspace) = self.workspaces.active_id() {
@@ -349,9 +352,13 @@ impl Shell {
                     self.navigate("Activity");
                     self.activity.open_tasks(tab, Some(task));
                 }
-                SearchTarget::Artifact(id) => {
-                    self.workspaces.preview_artifact(id);
-                    self.navigate("Artifacts");
+                SearchTarget::Document(id) => {
+                    if let Some(workspace) = self.workspaces.active_id().map(str::to_owned) {
+                        self.workspaces.send(workspace_store::Request::Library(
+                            library::Command::Open { workspace, id },
+                        ));
+                    }
+                    self.navigate("Library");
                 }
                 SearchTarget::Chat(project, chat) => {
                     if let Some(workspace) = self.workspaces.active_id() {
@@ -643,7 +650,7 @@ impl Shell {
                     ("Home", "Home"),
                     ("Chats", "Chats"),
                     ("Activity", "Activity"),
-                    ("Library", "Artifacts"),
+                    ("Library", "Library"),
                     ("Automations", "Automations"),
                 ] {
                     let selected = self.current == route;
@@ -731,7 +738,7 @@ impl Shell {
                 .flat_map(|(_, items)| items.iter().copied())
                 .chain([
                     ("Home", "Start or resume work"),
-                    ("Library", "Browse workspace artifacts"),
+                    ("Library", "Browse workspace documents"),
                     ("Activity", "Inspect recorded events"),
                     ("Automations", "Browse workflow drafts"),
                 ])
@@ -766,11 +773,7 @@ impl Shell {
                             };
                             self.current = "Settings";
                         } else {
-                            self.current = if label == "Library" {
-                                "Artifacts"
-                            } else {
-                                label
-                            };
+                            self.current = if label == "Library" { "Library" } else { label };
                         }
                     }
                 }
@@ -1350,8 +1353,19 @@ impl Shell {
         }
         if self.workspaces.poll(ctx) {
             ui_parts::clear_dialog_motion(ctx);
-            self.navigate("Home");
+            if self.current == "New workspace" {
+                self.workspace_details = self.workspaces.active_id().map(str::to_owned);
+                self.navigate("Workspaces");
+            } else {
+                self.navigate("Home");
+            }
         }
+        let mut browser = std::mem::take(&mut self.workspaces.browser);
+        browser.pump(ctx, &mut self.workspaces);
+        if browser.has_draft() && ctx.input(|i| i.viewport().close_requested()) {
+            self.navigate("Library");
+        }
+        self.workspaces.browser = browser;
         if ctx.memory(|memory| memory.top_modal_layer().is_none())
             && ctx.input_mut(|input| {
                 input.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, egui::Key::K)
@@ -1444,7 +1458,7 @@ impl Shell {
                 let width_limit = match self.current {
                     "Chats" => 1380.0,
                     "Tools" => 1360.0,
-                    "Activity" | "Manage" | "Artifacts" | "Automations" => 960.0,
+                    "Activity" | "Manage" | "Library" | "Automations" => 960.0,
                     "Profile" => 560.0,
                     _ => 760.0,
                 };
@@ -1470,7 +1484,11 @@ impl Shell {
                             }
                         }
                         "Workspaces" => {
-                            if self.workspaces.show_page(ui, &mut self.workspace_details) {
+                            if organisation_ui::workspaces(
+                                ui,
+                                &mut self.workspaces,
+                                &mut self.workspace_details,
+                            ) {
                                 self.navigate("New workspace");
                             }
                         }
@@ -1540,8 +1558,8 @@ impl Shell {
                             self.current = "Settings";
                             self.settings(ui);
                         }
-                        "Artifacts" => {
-                            pages::artifacts(ui, window, &mut self.workspaces);
+                        "Library" => {
+                            organisation_ui::library(ui, window, &mut self.workspaces);
                         }
                         "Tools" => {
                             if let Some(destination) =
@@ -1878,10 +1896,10 @@ mod tests {
     }
 
     #[test]
-    fn artifact_preview_shows_plain_text_and_escape_closes_it_at_minimum_size() {
+    fn library_preview_is_plain_text_and_escape_returns_at_minimum_size() {
         let ctx = egui::Context::default();
         let mut shell = test_shell(&ctx);
-        shell.current = "Artifacts";
+        shell.current = "Library";
         let frame = |shell: &mut Shell, events| {
             ctx.run(
                 egui::RawInput {
@@ -1893,19 +1911,45 @@ mod tests {
             )
         };
         let empty = frame(&mut shell, vec![]);
-        assert!(contains_label(&empty, "No meeting artifacts"));
-        shell.workspaces.artifact_preview = Some(meeting_artifacts::Preview {
-            artifact: meeting_artifacts::Artifact {
-                id: "sample".into(),
-                name: "meeting-notes.txt".into(),
-            },
-            text: "<b>Supplier review</b>".into(),
-            shortened: false,
-        });
+        assert!(contains_label(&empty, "No documents yet"));
+        shell
+            .workspaces
+            .send(workspace_store::Request::Create("Research".into()));
         let _ = frame(&mut shell, vec![]);
+        shell.current = "Library";
+        let active = shell.workspaces.active_id().unwrap().to_owned();
+        let item = library::Item {
+            id: "b".repeat(32),
+            workspace: active,
+            workspace_name: "Research".into(),
+            name: "meeting-notes.txt".into(),
+            format: "txt".into(),
+            origin: "imported".into(),
+            source_name: None,
+            source_task: None,
+            created: 1,
+            updated: 1,
+            opened: None,
+            favorite: false,
+            trashed: None,
+            revision: 1,
+            version: "c".repeat(32),
+            bytes: 22,
+            excerpt: String::new(),
+            collections: vec![],
+        };
+        shell.workspaces.management =
+            Some(workspace_store::ManagementReply::Library(library::Reply {
+                document: Some(library::Document {
+                    item,
+                    text: "<b>Supplier review</b>".into(),
+                    warning:None,
+                }),
+                ..Default::default()
+            }));
         let preview = frame(&mut shell, vec![]);
         assert!(contains_label(&preview, "<b>Supplier review</b>"));
-        assert!(contains_label(&preview, "Close preview"));
+        assert!(contains_label(&preview, "Back to Library"));
         let _ = frame(
             &mut shell,
             vec![egui::Event::Key {
@@ -1916,7 +1960,7 @@ mod tests {
                 modifiers: egui::Modifiers::NONE,
             }],
         );
-        assert!(shell.workspaces.artifact_preview.is_none());
+        assert!(shell.workspaces.browser.document.is_none());
     }
 
     #[cfg(windows)]
@@ -2145,20 +2189,23 @@ mod tests {
         let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
         click(&mut shell, label_center(&typed, "Create workspace"));
         shell.navigate("Workspaces");
+        let detail = frame(&mut shell, vec![]);
+        click(&mut shell, label_center(&detail, "All workspaces"));
         let list = frame(&mut shell, vec![]);
         let selected = click(&mut shell, label_center(&list, "Research"));
         click(&mut shell, label_center(&selected, "Activate workspace"));
         assert_eq!(shell.workspaces.active_name(), Some("Research"));
         shell.navigate("Workspaces");
+        let detail = frame(&mut shell, vec![]);
+        click(&mut shell, label_center(&detail, "All workspaces"));
         let list = frame(&mut shell, vec![]);
         let selected = click(&mut shell, label_center(&list, "Design"));
-        let dialog = click(&mut shell, label_center(&selected, "Delete workspace"));
-        assert!(contains_label(&dialog, "Delete workspace"));
-        let _ = frame(&mut shell, vec![]);
-        let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
-        click(&mut shell, label_center(&typed, "Delete permanently"));
+        let settings = click(&mut shell, label_center(&selected, "settings"));
+        let review = click(&mut shell, label_center(&settings, "Archive workspace…"));
+        click(&mut shell, label_center(&review, "Confirm archive"));
         assert_eq!(shell.workspaces.count(), 1);
         assert_eq!(shell.workspaces.active_name(), Some("Research"));
+        shell.navigate("Home");
 
         let closed = frame(&mut shell, vec![]);
         assert!(!contains_label(&closed, "Tools"));

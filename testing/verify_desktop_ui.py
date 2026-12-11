@@ -19,7 +19,9 @@ def source_snapshot():
         path for path in (DESKTOP / "assets").rglob("*")
         if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".png", ".svg", ".ico", ".webp", ".mask", ".rgba"}
     )
-    sources = sorted([DESKTOP / "Cargo.toml", DESKTOP.parent / "Googleagent/tool_library.json", *views, *assets])
+    webview = DESKTOP.parent / "webview"
+    web_sources = [path for path in (webview / "frontend").rglob("*") if path.is_file() and path.suffix in {".tsx", ".css", ".html"}]
+    sources = sorted([DESKTOP / "Cargo.toml", DESKTOP.parent / "Googleagent/tool_library.json", webview / "src/main.rs", *web_sources, *views, *assets])
     digest = hashlib.sha256()
     for path in sources:
         contents = path.read_bytes()

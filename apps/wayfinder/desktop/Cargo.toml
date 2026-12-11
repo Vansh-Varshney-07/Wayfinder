@@ -8,6 +8,8 @@ publish = false
 eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "persistence"] }
 rusqlite = { version = "=0.39.0", features = ["bundled"] }
 serde_json = "=1.0.154"
+serde = { version = "1.0", features = ["derive"] }
+sha2 = "0.10"
 iron-web = { path = "../../../Iron Web 1.0", default-features = false }
 
 [target.'cfg(windows)'.dependencies]

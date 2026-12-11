@@ -2,6 +2,10 @@
 pub mod meeting_artifacts;
 #[path = "../../desktop/src/workspace_store.rs"]
 pub mod workspace_store;
+#[path = "../../desktop/src/library.rs"]
+pub mod library;
+#[path = "../../desktop/src/workspace_organisation.rs"]
+pub mod workspace_organisation;
 #[path = "../../desktop/src/provider_worker.rs"]
 mod provider_worker;
 #[path = "../../desktop/src/memory_gateway.rs"]
@@ -126,12 +130,17 @@ impl Core {
             if let Ok(value) = serde_json::from_str(&value) { preferences.insert(visible_key.to_owned(),value); }
         }
         let events = |list: &[workspace_store::ActivityEvent]| list.iter().map(|row| json!({"id":row.id,"workspace":row.workspace,"kind":row.kind,"summary":row.summary,"when":row.when,"task":row.task_id})).collect::<Vec<_>>();
-        Ok(json!({"active":active,"workspaces":snapshot.workspaces.iter().map(|item|json!({"id":item.id,"name":item.name})).collect::<Vec<_>>(),"projects":projects,"chats":chats,"connections":connections,"preferences":preferences,
+        let workspace_records = workspace_organisation::list(&store.db).map_err(report)?;
+        let library_items = match active {
+            Some(id) => library::list(&store.db, &library::Query {workspace:Some(id.into()),..Default::default()}).map_err(report)?.items,
+            None => Vec::new(),
+        };
+        Ok(json!({"active":active,"workspaces":workspace_records,"projects":projects,"chats":chats,"connections":connections,"preferences":preferences,
          "tasks":snapshot.tasks.iter().map(|row| {
             let project = row.conversation.as_deref().and_then(|id| chats.iter().find(|c| c["id"].as_str()==Some(id))).and_then(|c| c["project"].as_str());
             json!({"id":row.id,"title":row.title,"state":row.state,"stage":row.stage,"recorded":row.recorded,"project":project,"conversation":row.conversation})
          }).collect::<Vec<_>>(),
-         "events":events(&snapshot.workspace_activity),"globalEvents":events(&snapshot.global_activity),"artifacts":snapshot.artifacts.iter().map(|row|json!({"id":row.id,"name":row.name})).collect::<Vec<_>>(),
+         "events":events(&snapshot.workspace_activity),"globalEvents":events(&snapshot.global_activity),"library":library_items,
          "providers": PROVIDERS.iter().map(|(id,label,destination)|json!({"id":id,"name":label,"destination":destination})).collect::<Vec<_>>(),
          "themePresets":theme_presets::PRESETS.iter().map(|preset|json!({
              "id":preset.id,"name":preset.name,"light":preset.light,
@@ -139,8 +148,34 @@ impl Core {
          })).collect::<Vec<_>>() }))
     }
 
-    pub fn create_workspace(&self, value: String) -> Result<()> { self.store()?.apply(Request::Create(value)).map(drop).map_err(report) }
+    pub fn create_workspace(&self, value: String) -> Result<String> {
+        let snapshot = self.store()?.apply(Request::Create(value)).map_err(report)?;
+        snapshot.workspaces.into_iter().find(|w| w.selected).map(|w| w.id).ok_or_else(|| "Created workspace is unavailable.".into())
+    }
     pub fn activate_workspace(&self, id: String) -> Result<()> { self.store()?.apply(Request::Select(id)).map(drop).map_err(report) }
+
+    pub fn workspace_command(&self, command: workspace_organisation::Command) -> Result<workspace_organisation::Reply> {
+        let jobs = self.jobs.lock().map_err(|_| "Chat state is unavailable.")?;
+        if let workspace_organisation::Command::Archive { id, .. } = &command {
+            if jobs.keys().any(|key| key.starts_with(&format!("{id}:"))) {
+                return Err("Stop this workspace's chat requests before archiving.".into());
+            }
+        }
+        let mut store = self.store()?;
+        workspace_organisation::execute(&mut store.db, command, now()).map_err(report)
+    }
+
+    pub fn library_command(&self, command: library::Command) -> Result<library::Reply> {
+        library::execute(&mut self.store()?.db, &self.root, command, now()).map_err(report)
+    }
+
+    pub fn import_library(&self, workspace: &str, source: &Path) -> Result<library::Reply> {
+        library::import(&mut self.store()?.db, &self.root, workspace, source, now()).map_err(report)
+    }
+
+    pub fn export_library(&self, workspace: &str, id: &str, revision: i64, destination: &Path) -> Result<()> {
+        library::export(&self.store()?.db, &self.root, workspace, id, revision, destination).map_err(report)
+    }
     pub fn preferences(&self, key: &str, value: Value) -> Result<()> {
         let encoded = value.to_string();
         if encoded.len() > 16000 {

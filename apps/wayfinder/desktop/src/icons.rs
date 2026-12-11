@@ -10,7 +10,7 @@ pub enum Icon {
     Mark = 0,
     Home = 1,
     Activity = 2,
-    Artifacts = 3,
+    Library = 3,
     Automations = 4,
     Resources = 5,
     Agents = 6,
@@ -47,7 +47,7 @@ impl Icon {
     pub fn page(page: &str) -> Self {
         match page {
             "Activity" => Self::Activity,
-            "Artifacts" | "Library" => Self::Artifacts,
+            "Artifacts" | "Library" => Self::Library,
             "Automations" => Self::Automations,
             "Resources" | "Agents, Skills & Tools" => Self::Resources,
             "Chats" => Self::Chat,

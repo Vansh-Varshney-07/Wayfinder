@@ -16,13 +16,13 @@ The desktop audit began at f42effe2951f73415ff58b597390bed295f02e69. This invent
 | Activity feed in [activity.rs](../../apps/wayfinder/desktop/src/activity.rs) | Global/scoped event view, timeline and four-column wrapping table, filters, empty/no-match states, workspace metadata and event type labels. | Keep scope visible. Store tests cover scoped activity after reopen. A UI regression covers all table labels and a long workspace name at minimum width. Live supervision depends on its runtime. |
 | Local Settings subpanels in [main.rs](../../apps/wayfinder/desktop/src/main.rs) | Checkpoint application settings include local appearance, profile and connection navigation. Available panels are discoverable from the shell. | Inspect each reachable control and keyboard route. Validate actual effects and saved preferences when touching a setting. The complete Page 13 contract has its own status in [Settings](../../design.md#page-13-settings). |
 
-## Remaining product areas
+## Product area coverage
 
 [pages.rs](../../apps/wayfinder/desktop/src/pages.rs) provides shared heading, current workspace label, sections, scrollable panel and selected links. Its visible route or information card can coexist with a planned operation. Give real components a state and verification record when they arrive.
 
 | Area | Checkpoint behavior | Planned contract to verify when applicable |
 | --- | --- | --- |
-| Artifacts | Library imports and previews workspace-scoped UTF-8 meeting text. Import and dismissal stay in Library, and preview returns focus to the opening tile. Collections and Trash show availability. | Automatic publication, document previews, edit and recovery, and native and webview accessibility. |
+| Library | Shared Rust metadata, immutable text/Markdown revisions, virtual nested collections, Favourites, search, Trash/restore, optimistic saves and history. React uses a scoped rail and thumbnail grid; the native checkpoint exposes the same commands through its store worker. [Implementation and checks](WORKSPACES-LIBRARY-IMPLEMENTATION.md) | Rich formats, linked-source synchronisation, retention purge, automatic task publication and assistive-technology qualification. |
 | Automations | Local draft discovery with a separate Runs view and Activity handoff. | Draft, publish, paused, queued and scheduled transitions; DST and recoverable failure. |
 | Agents | Local agent descriptor discovery. The built-in assistant has a separate Settings view. | Version, workspace authorization, progress and approval and safely disabled states. |
 | Skills | Local descriptor and `SKILL.md` package discovery. | Source, version, scope and failed validation with trust and accessibility cues. |

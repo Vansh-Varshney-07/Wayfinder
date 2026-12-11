@@ -4,6 +4,8 @@
 
 **Resume checkpoint** — No governance setup task is pending. Use the open decision register and the root instructions for any later authorized product work.
 
+**Current product checkpoint · 11 December 2026** — Workspaces and Library implementation is in progress under the founder's request. Automatic Change-Impact Analysis was accepted and completed before feature edits. See [scope, technical plan and verification](docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md). Preserve the pre-existing `.gitignore` edit and preview shortcut.
+
 ## Scope and pinned inputs
 
 Paths without a drive letter are relative to the Wayfinder Git root, `D:/Opencode_/AI assistant/Wayfinder`. Maintain this ledger at that root so it survives new sessions and can be reviewed with changes in the same checkout. Planning baseline is `main` at `a8dc6f38f982dc555489c4669b775531525163a3`, tracking `Vansh-Varshney-07/Wayfinder`. Recheck the live tree on every resume and preserve other work.

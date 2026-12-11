@@ -1,5 +1,9 @@
 # Engineering knowledge history
 
+## 2026-12-11 · Workspaces and Library
+
+- Linked ART-001–ART-004 to the shared Rust document module, both interfaces, regression fixtures and the [accepted implementation record](../design/WORKSPACES-LIBRARY-IMPLEMENTATION.md). Added Library, document-management and workspace-organisation retrieval triggers. Existing requirement IDs, broad-format qualification status and decision authority remain intact. The founder requested the Library rename and accepted impact analysis before implementation. Future changes to imports, previews, exports or drafts must retrieve these records.
+
 ## 2026-12-08 · Native preview integration
 
 - Recorded the founder-approved native presentation with the retained palette catalog and fixed dashboard cards. The [UI/UX guidelines](../design/UI-UX-GUIDELINES.md#december-8-preview-integration) cover the sidebar and Resources, original SVG artwork, shared screens, history, and Windows motion.

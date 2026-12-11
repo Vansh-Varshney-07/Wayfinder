@@ -38,21 +38,50 @@ pub struct TaskRow {
 
 #[derive(Default)]
 pub struct Snapshot {
+    pub library: Vec<crate::library::Item>,
+    pub organisation: Vec<crate::workspace_organisation::Workspace>,
     pub workspaces: Vec<WorkspaceRow>,
     pub global_activity: Vec<ActivityEvent>,
     pub workspace_activity: Vec<ActivityEvent>,
     pub tasks: Vec<TaskRow>,
     pub artifacts: Vec<Artifact>,
     pub artifact_preview: Option<Preview>,
+    pub management: Option<ManagementReply>,
+}
+
+pub enum ManagementReply {
+    Library(crate::library::Reply),
+    Workspace(crate::workspace_organisation::Reply),
 }
 
 pub enum Request {
     Refresh,
     Create(String),
     Select(String),
-    Delete { id: String, confirmation: String },
-    ImportMeetingArtifact { workspace: String, source: PathBuf },
-    PreviewMeetingArtifact { workspace: String, id: String },
+    Delete {
+        id: String,
+        confirmation: String,
+    },
+    ImportMeetingArtifact {
+        workspace: String,
+        source: PathBuf,
+    },
+    PreviewMeetingArtifact {
+        workspace: String,
+        id: String,
+    },
+    Library(crate::library::Command),
+    Workspace(crate::workspace_organisation::Command),
+    ImportLibrary {
+        workspace: String,
+        source: PathBuf,
+    },
+    ExportLibrary {
+        workspace: String,
+        id: String,
+        revision: i64,
+        destination: PathBuf,
+    },
 }
 
 #[derive(Debug)]
@@ -186,6 +215,9 @@ impl Store {
             artifact_root: Some(root.to_owned()),
         };
         store.initialize()?;
+        if crate::library::discard_unpublished(&store.db, root).is_err() {
+            eprintln!("Wayfinder could not finish cleaning unpublished Library revisions.");
+        }
         if meeting_artifacts::discard_unpublished(&store.db, root).is_err() {
             eprintln!("Wayfinder could not finish cleaning up unpublished meeting artifacts.");
         }
@@ -198,7 +230,7 @@ impl Store {
         let version: i64 = self
             .db
             .pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if version > 2 {
+        if version > 3 {
             return Err("Workspace schema is newer than this build".into());
         }
         let integrity: String = self
@@ -224,6 +256,10 @@ impl Store {
             self.db
                 .execute_batch(include_str!("../db/migrations/0002_meeting_artifacts.sql"))?;
         }
+        if version < 3 {
+            self.db
+                .execute_batch(include_str!("../db/migrations/0003_workspace_library.sql"))?;
+        }
         Ok(())
     }
 
@@ -232,6 +268,59 @@ impl Store {
     }
 
     pub(crate) fn apply(&mut self, request: Request) -> StoreResult<Snapshot> {
+        let now = i64::try_from(SystemTime::now().duration_since(UNIX_EPOCH)?.as_millis())?;
+        let management = match request {
+            Request::Library(command) => Some(ManagementReply::Library(crate::library::execute(
+                &mut self.db,
+                self.artifact_root
+                    .as_deref()
+                    .ok_or("Library storage is unavailable.")?,
+                command,
+                now,
+            )?)),
+            Request::Workspace(command) => Some(ManagementReply::Workspace(
+                crate::workspace_organisation::execute(&mut self.db, command, now)?,
+            )),
+            Request::ImportLibrary { workspace, source } => {
+                Some(ManagementReply::Library(crate::library::import(
+                    &mut self.db,
+                    self.artifact_root
+                        .as_deref()
+                        .ok_or("Library storage is unavailable.")?,
+                    &workspace,
+                    &source,
+                    now,
+                )?))
+            }
+            Request::ExportLibrary {
+                workspace,
+                id,
+                revision,
+                destination,
+            } => {
+                crate::library::export(
+                    &self.db,
+                    self.artifact_root
+                        .as_deref()
+                        .ok_or("Library storage is unavailable.")?,
+                    &workspace,
+                    &id,
+                    revision,
+                    &destination,
+                )?;
+                Some(ManagementReply::Library(crate::library::Reply {
+                    message: Some("Exported a verified copy.".into()),
+                    ..Default::default()
+                }))
+            }
+            other => return self.apply_workspace(other),
+        };
+        let mut snapshot = self.snapshot()?;
+        snapshot.management = management;
+        Ok(snapshot)
+    }
+
+    fn apply_workspace(&mut self, request: Request) -> StoreResult<Snapshot> {
         if matches!(request, Request::Refresh) {
             return self.snapshot();
         }
@@ -258,6 +347,10 @@ impl Store {
                     |row| row.get(0),
                 )?;
                 record(&tx, &id, "workspace_created", "Workspace created", now)?;
+                tx.execute(
+                    "INSERT INTO workspace_organisation(workspace_id) VALUES (?)",
+                    [&id],
+                )?;
                 id
             }
             Request::Select(id) => id,
@@ -270,6 +363,7 @@ impl Store {
             Request::ImportMeetingArtifact { workspace, source } => {
                 let root = root.ok_or(ArtifactError("Artifact storage is unavailable."))?;
                 meeting_artifacts::publish(&tx, root, &workspace, &source, now)?;
+                crate::library::adopt_legacy(&tx)?;
                 record(
                     &tx,
                     &workspace,
@@ -288,6 +382,10 @@ impl Store {
                 snapshot.artifact_preview = Some(preview);
                 return Ok(snapshot);
             }
+            Request::Library(_)
+            | Request::Workspace(_)
+            | Request::ImportLibrary { .. }
+            | Request::ExportLibrary { .. } => unreachable!(),
         };
         let active: Option<String> = tx.query_row(
             "SELECT workspace_id FROM home_selection WHERE singleton = 1",
@@ -324,7 +422,8 @@ fn delete_workspace(db: &Connection, id: &str, confirmation: &str) -> StoreResul
     let has_content: bool = db.query_row(
         "SELECT EXISTS(SELECT 1 FROM task WHERE workspace_id = ?1)
              OR EXISTS(SELECT 1 FROM conversation WHERE workspace_id = ?1)
-             OR EXISTS(SELECT 1 FROM meeting_artifact WHERE workspace_id = ?1)",
+             OR EXISTS(SELECT 1 FROM meeting_artifact WHERE workspace_id = ?1)
+             OR EXISTS(SELECT 1 FROM library_item WHERE workspace_id = ?1)",
         [id],
         |row| row.get(0),
     )?;
@@ -355,6 +454,13 @@ fn delete_workspace(db: &Connection, id: &str, confirmation: &str) -> StoreResul
 }
 
 pub(crate) fn app_path() -> StoreResult<PathBuf> {
+    if let Some(root) = std::env::var_os("WAYFINDER_DESKTOP_DATA") {
+        let root = PathBuf::from(root);
+        if !root.is_absolute() {
+            return Err("WAYFINDER_DESKTOP_DATA must be an absolute path.".into());
+        }
+        return Ok(root);
+    }
     let base = std::env::var_os("LOCALAPPDATA")
         .filter(|path| !path.is_empty())
         .ok_or("No local application data directory is available")?;
@@ -389,7 +495,15 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
         artifacts = meeting_artifacts::list(db, &workspace.id)?;
         workspace_activity = events(db, Some(&workspace.id))?;
         let mut query = db.prepare(include_str!("../db/queries/home_tasks.sql"))?;
-        for state in ["running", "needs_attention", "completed", "queued", "paused", "failed", "cancelled"] {
+        for state in [
+            "running",
+            "needs_attention",
+            "completed",
+            "queued",
+            "paused",
+            "failed",
+            "cancelled",
+        ] {
             let rows = query.query_map(params![workspace.id, state, 100], |row| {
                 Ok(TaskRow {
                     id: row.get(0)?,
@@ -404,12 +518,26 @@ fn read_snapshot(db: &Connection) -> StoreResult<Snapshot> {
         }
     }
     Ok(Snapshot {
+        library: if let Some(workspace) = selected {
+            crate::library::list(
+                db,
+                &crate::library::Query {
+                    workspace: Some(workspace.id.clone()),
+                    ..Default::default()
+                },
+            )?
+            .items
+        } else {
+            vec![]
+        },
+        organisation: crate::workspace_organisation::list(db)?,
         workspaces,
         global_activity,
         workspace_activity,
         tasks,
         artifacts,
         artifact_preview: None,
+        management: None,
     })
 }
 
@@ -448,6 +576,11 @@ pub(crate) fn report(error: Box<dyn std::error::Error>) -> String {
         return "A workspace with this name already exists.".into();
     }
     eprintln!("Wayfinder workspace storage: {error}");
+    if error.downcast_ref::<rusqlite::Error>().is_none()
+        && error.downcast_ref::<std::io::Error>().is_none()
+    {
+        return error.to_string();
+    }
     "Could not update workspace data. Try again.".into()
 }
 

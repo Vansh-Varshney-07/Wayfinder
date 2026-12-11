@@ -186,7 +186,10 @@
         "artifact-import",
         "file-parser",
         "file-path",
-        "resource-limit"
+        "resource-limit",
+        "library",
+        "document-management",
+        "workspace-organisation"
       ],
       "depends_on": [],
       "related": [
@@ -210,10 +213,16 @@
       ],
       "implementation_status": "PARTIAL",
       "implementation_paths": [
-        "apps/wayfinder/desktop/src/native.rs"
+        "apps/wayfinder/desktop/src/native.rs",
+        "apps/wayfinder/desktop/src/library.rs",
+        "apps/wayfinder/desktop/src/workspace_organisation.rs",
+        "apps/wayfinder/webview/frontend/library.tsx",
+        "docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md"
       ],
       "test_status": "proposed-check",
-      "test_paths": [],
+      "test_paths": [
+        "apps/wayfinder/desktop/src/library_tests.rs"
+      ],
       "decision_authority": "feature-dependent",
       "approval_status": "approved",
       "approval_basis": "WF-NFR-04 and WF-NFR-12 define file integrity and security.",
@@ -224,7 +233,7 @@
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
       ],
-      "last_reviewed": "2026-12-06"
+      "last_reviewed": "2026-12-11"
     },
     {
       "id": "ART-002",
@@ -240,7 +249,10 @@
         "artifact-preview",
         "file-parser",
         "trust-boundary",
-        "new-window"
+        "new-window",
+        "library",
+        "document-management",
+        "workspace-organisation"
       ],
       "depends_on": [
         "ART-001"
@@ -267,9 +279,16 @@
         "F13-02"
       ],
       "implementation_status": "PLANNED",
-      "implementation_paths": [],
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/library.rs",
+        "apps/wayfinder/desktop/src/workspace_organisation.rs",
+        "apps/wayfinder/webview/frontend/library.tsx",
+        "docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md"
+      ],
       "test_status": "proposed-check",
-      "test_paths": [],
+      "test_paths": [
+        "apps/wayfinder/desktop/src/library_tests.rs"
+      ],
       "decision_authority": "feature-dependent",
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
@@ -279,7 +298,7 @@
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
       ],
-      "last_reviewed": "2026-12-06"
+      "last_reviewed": "2026-12-11"
     },
     {
       "id": "ART-003",
@@ -295,7 +314,10 @@
         "artifact-export",
         "file-path",
         "external-effect",
-        "crash-recovery"
+        "crash-recovery",
+        "library",
+        "document-management",
+        "workspace-organisation"
       ],
       "depends_on": [
         "SEC-001"
@@ -321,9 +343,16 @@
         "F13-03"
       ],
       "implementation_status": "PLANNED",
-      "implementation_paths": [],
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/library.rs",
+        "apps/wayfinder/desktop/src/workspace_organisation.rs",
+        "apps/wayfinder/webview/frontend/library.tsx",
+        "docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md"
+      ],
       "test_status": "proposed-check",
-      "test_paths": [],
+      "test_paths": [
+        "apps/wayfinder/desktop/src/library_tests.rs"
+      ],
       "decision_authority": "feature-dependent",
       "approval_status": "approved",
       "approval_basis": "WF-NFR-04 and architecture Part 6.",
@@ -334,7 +363,7 @@
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
       ],
-      "last_reviewed": "2026-12-06"
+      "last_reviewed": "2026-12-11"
     },
     {
       "id": "ART-004",
@@ -350,7 +379,10 @@
         "artifact-edit",
         "artifact-export",
         "autosave",
-        "backup-restore"
+        "backup-restore",
+        "library",
+        "document-management",
+        "workspace-organisation"
       ],
       "depends_on": [
         "ART-001"
@@ -378,9 +410,16 @@
         "F13-05"
       ],
       "implementation_status": "PLANNED",
-      "implementation_paths": [],
+      "implementation_paths": [
+        "apps/wayfinder/desktop/src/library.rs",
+        "apps/wayfinder/desktop/src/workspace_organisation.rs",
+        "apps/wayfinder/webview/frontend/library.tsx",
+        "docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md"
+      ],
       "test_status": "proposed-check",
-      "test_paths": [],
+      "test_paths": [
+        "apps/wayfinder/desktop/src/library_tests.rs"
+      ],
       "decision_authority": "feature-dependent",
       "approval_status": "approved",
       "approval_basis": "Architecture Part 6 versioning, drafts and exports.",
@@ -390,7 +429,7 @@
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
       ],
-      "last_reviewed": "2026-12-06"
+      "last_reviewed": "2026-12-11"
     },
     {
       "id": "ART-005",

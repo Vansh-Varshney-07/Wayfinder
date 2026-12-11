@@ -1,0 +1,6 @@
+   Compiling wayfinder-core v0.1.0 (C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\core)
+   Compiling wayfinder-webview v0.1.0 (C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\webview)
+error: failed to remove file `C:\Users\vvars\OneDrive\Desktop\PRJWAY~1\apps\wayfinder\webview\target\debug\wayfinder-webview.exe`
+
+Caused by:
+  Access is denied. (os error 5)

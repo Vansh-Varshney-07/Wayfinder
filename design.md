@@ -26,7 +26,7 @@ Read the product foundation and shared rules first, then use the page index to f
 | 1 | [Home](#page-1-home) | Direction recorded. Full design audit open. |
 | 2 | [Workspaces](#page-2-workspaces) | Behavior approved. All 40 selected answers retained. |
 | 3 | [Activity](#page-3-activity) | Behavior approved. All 40 selected answers retained. |
-| 4 | [Artifacts](#page-4-artifacts) | Behavior approved. All 70 selected answers retained. |
+| 4 | [Library](#page-4-artifacts) | Behavior approved. All 70 selected answers retained. |
 | 5 | [Automations](#page-5-automations) | Behavior approved. 91 approved historical slots. Some original wording is unavailable. |
 | 6 | [Agents](#page-6-agents) | Design finalized. 62 recorded decisions and final clarifications. |
 | 7 | [Skills](#page-7-skills) | Design signed off. All 48 decisions recorded. |
@@ -1024,13 +1024,15 @@ Important distinct states include:
 
 **Answer** 40A Offer a deletion review: remove associated detailed activity data, or retain minimal redacted audit records
 
-## Page 4 Artifacts
+<a id="page-4-artifacts"></a>
+## Page 4 Library
 
+Founder update · 11 December 2026. The navigation and document-management destination is now named **Library**. Historical Artifacts links and stored import identities remain compatible. See [implementation and verification](docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md).
 **Status** Behavior approved. All 70 selected answers retained.
 
 ### Purpose, scope and artifact model
 
-Artifacts is the place to find, inspect, edit, organize, export and recover Wayfinder outputs and linked source-file references. It is a **single visual thumbnail-grid library**, initially scoped to the active workspace, with an authorized All Workspaces option. There is no approved Grid/Table toggle for this page.
+Library is the place to find, inspect, edit, organize, export and recover Wayfinder outputs and linked source-file references. It is a **single visual thumbnail-grid library**, initially scoped to the active workspace, with an authorized All Workspaces option. There is no approved Grid/Table toggle for this page.
 
 Keep these concepts distinct:
 

@@ -1,0 +1,137 @@
+   Compiling wayfinder v0.1.0 (C:\Users\vvars\OneDrive\Desktop\Prj wayfinder\apps\wayfinder\desktop)
+warning: variants `Check` and `Trash` are never constructed
+  --> src\icons.rs:39:5
+   |
+ 9 | pub enum Icon {
+   |          ---- variants in this enum
+...
+39 |     Check = 30,
+   |     ^^^^^
+...
+42 |     Trash = 33,
+   |     ^^^^^
+   |
+   = note: `Icon` has a derived impl for the trait `Clone`, but this is intentionally ignored during dead code analysis
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: fields `artifact` and `shortened` are never read
+  --> src\meeting_artifacts.rs:31:9
+   |
+30 | pub struct Preview {
+   |            ------- fields in this struct
+31 |     pub artifact: Artifact,
+   |         ^^^^^^^^
+32 |     pub text: String,
+33 |     pub shortened: bool,
+   |         ^^^^^^^^^
+
+warning: constant `MENU_IN` is never used
+ --> src\motion.rs:4:11
+  |
+4 | pub const MENU_IN: f64 = 0.165;
+  |           ^^^^^^^
+
+warning: constant `MENU_OUT` is never used
+ --> src\motion.rs:5:11
+  |
+5 | pub const MENU_OUT: f64 = 0.120;
+  |           ^^^^^^^^
+
+warning: function `choose_meeting_text` is never used
+  --> src\native.rs:74:8
+   |
+74 | pub fn choose_meeting_text(frame: &eframe::Frame) -> Option<PathBuf> {
+   |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `artifacts` is never used
+  --> src\pages.rs:20:8
+   |
+20 | pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
+   |        ^^^^^^^^^
+
+warning: struct `PopupMotion` is never constructed
+   --> src\ui_parts.rs:288:8
+    |
+288 | struct PopupMotion {
+    |        ^^^^^^^^^^^
+
+warning: function `animate_popup` is never used
+   --> src\ui_parts.rs:294:8
+    |
+294 | pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Vec2) {
+    |        ^^^^^^^^^^^^^
+
+warning: function `fade_shapes` is never used
+   --> src\ui_parts.rs:345:4
+    |
+345 | fn fade_shapes(paint: &mut egui::layers::PaintList, opacity: f32) {
+    |    ^^^^^^^^^^^
+
+warning: field `task_id` is never read
+  --> src\workspace_store.rs:23:9
+   |
+21 | pub struct ActivityEvent {
+   |            ------------- field in this struct
+22 |     pub id: String,
+23 |     pub task_id: Option<String>,
+   |         ^^^^^^^
+
+warning: field `conversation` is never read
+  --> src\workspace_store.rs:36:9
+   |
+30 | pub struct TaskRow {
+   |            ------- field in this struct
+...
+36 |     pub conversation: Option<String>,
+   |         ^^^^^^^^^^^^
+
+warning: methods `show_page` and `popup` are never used
+   --> src\workspaces.rs:288:12
+    |
+ 50 | impl Workspaces {
+    | --------------- methods in this implementation
+...
+288 |     pub fn show_page(&mut self, ui: &mut Ui, selected: &mut Option<String>) -> bool {
+    |            ^^^^^^^^^
+...
+400 |     pub fn popup(&mut self, anchor: &Response) {
+    |            ^^^^^
+
+warning: `wayfinder` (bin "wayfinder" test) generated 12 warnings
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 13.74s
+     Running unittests src\main.rs (apps\wayfinder\desktop\target\debug\build\wayfinder/8bc9f8c594084b7c\out\wayfinder-8bc9f8c594084b7c.exe)
+
+running 30 tests
+test provider_chat::tests::private_pipe_blocks_remote_chat_before_dispatch ... ignored, requires the Python path recorded by the development build
+test provider_chat::tests::private_pipe_receives_a_model_reply ... ignored, requires the recorded Python executable and an available local Ollama port
+test provider_chat::tests::route_history_is_scoped_to_provider_model_and_workspace ... ok
+test home::tests::home_composer_keeps_draft_when_model_is_unconfigured ... ok
+test home::tests::scroll_reveals_more_running_tasks_in_place ... ok
+test home::tests::dashboard_keeps_task_cards_visible_at_minimum_window_size ... ok
+test theme::tests::every_stored_theme_restores_and_meets_text_and_focus_contrast ... ok
+test home::tests::card_height_stays_fixed_when_its_preview_changes ... ok
+test ui_parts::motion_tests::dialog_exit_is_paint_only_and_a_new_dialog_replaces_it ... ok
+test resource_library::tests::discovers_packages_without_registering_or_reading_instructions ... ok
+test tests::sidebar_reversal_reuses_last_geometry_and_reduced_motion_settles ... ok
+test tests::f11_toggles_fullscreen_once_per_press ... ok
+test library::tests::migration_adopts_legacy_identity_without_moving_bytes ... ok
+test activity::tests::minimum_width_table_shows_all_columns_with_a_long_workspace_name ... ok
+test tests::library_preview_is_plain_text_and_escape_returns_at_minimum_size ... ok
+test tests::tool_library_search_details_and_back_work_at_minimum_size ... ok
+test workspace_store::tests::deletion_checks_confirmation_selection_and_content ... ok
+test workspace_store::tests::refreshing_reads_new_task_status_in_the_selected_workspace ... ok
+test workspaces::tests::background_refresh_does_not_consume_a_workspace_change_or_clear_home_state ... ok
+test workspaces::tests::keyboard_cancel_returns_to_workspace_trigger ... ok
+test library::tests::collections_are_virtual_scoped_and_acyclic_and_trash_restores_membership ... ok
+test memory_gateway::tests::notes_survive_reopen_and_are_scoped_and_removable ... ok
+test library::tests::revisions_conflicts_and_drafts_survive_reopen ... ok
+test workspaces::tests::importing_and_previewing_artifacts_do_not_change_the_route ... ok
+test workspace_store::tests::workspace_selection_and_scoped_activity_survive_reopen ... ok
+test library::tests::external_changes_and_export_overwrite_are_rejected ... ok
+test workspace_store::tests::meeting_text_survives_reopen_and_preview_is_scoped ... ok
+test library::tests::workspace_scope_archive_and_copy_preserve_source ... ok
+test library::tests::history_restore_makes_new_revision_and_search_indexes_content ... ok
+test tests::redesigned_navigation_opens_menus_and_returns_home ... ok
+
+test result: ok. 28 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.51s
+

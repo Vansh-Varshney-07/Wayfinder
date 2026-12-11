@@ -76,6 +76,55 @@ pub fn choose_meeting_text(frame: &eframe::Frame) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
+pub fn choose_library(frame: &eframe::Frame) -> Option<PathBuf> {
+    choose_file(frame, "Text and Markdown\0*.txt;*.md;*.markdown\0\0")
+}
+
+#[cfg(windows)]
+pub fn save_library(frame: &eframe::Frame, suggested: &str) -> Option<PathBuf> {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt};
+    use windows_sys::Win32::UI::Controls::Dialogs::{
+        GetSaveFileNameW, OFN_NOCHANGEDIR, OFN_PATHMUSTEXIST, OPENFILENAMEW,
+    };
+    let RawWindowHandle::Win32(owner) = frame.window_handle().ok()?.as_raw() else {
+        return None;
+    };
+    let safe = suggested.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
+    let mut name = vec![0_u16; 32_768];
+    for (slot, value) in name
+        .iter_mut()
+        .zip(safe.chars().take(200).collect::<String>().encode_utf16())
+    {
+        *slot = value;
+    }
+    let filter: Vec<_> = "Text and Markdown\0*.txt;*.md\0\0".encode_utf16().collect();
+    let mut options = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: owner.hwnd.get() as _,
+        lpstrFilter: filter.as_ptr(),
+        lpstrFile: name.as_mut_ptr(),
+        nMaxFile: name.len() as u32,
+        Flags: OFN_NOCHANGEDIR | OFN_PATHMUSTEXIST,
+        ..Default::default()
+    };
+    if unsafe { GetSaveFileNameW(&mut options) } == 0 {
+        return None;
+    }
+    let end = name.iter().position(|unit| *unit == 0)?;
+    Some(PathBuf::from(OsString::from_wide(&name[..end])))
+}
+
+#[cfg(not(windows))]
+pub fn choose_library(_frame: &eframe::Frame) -> Option<PathBuf> {
+    None
+}
+#[cfg(not(windows))]
+pub fn save_library(_frame: &eframe::Frame, _suggested: &str) -> Option<PathBuf> {
+    None
+}
+
+#[cfg(windows)]
 fn choose_file(frame: &eframe::Frame, selection_filter: &str) -> Option<PathBuf> {
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use std::{ffi::OsString, os::windows::ffi::OsStringExt};
