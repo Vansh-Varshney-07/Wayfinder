@@ -2,6 +2,7 @@
 
 mod activity;
 mod brand;
+mod chat_page;
 mod home;
 mod icons;
 mod meeting_artifacts;
@@ -10,6 +11,7 @@ mod motion;
 mod native;
 mod pages;
 mod provider_chat;
+mod provider_worker;
 mod resource_library;
 mod theme;
 mod tool_library;
@@ -156,16 +158,32 @@ struct SidebarDrag {
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 enum SettingsPage {
     General,
+    Home,
+    Models,
     Connections,
     Assistant,
 }
 
+enum SearchTarget {
+    Page(&'static str),
+    Workspace(String),
+    Task(activity::ActivityTab, String),
+    Artifact(String),
+    Chat(usize, usize),
+}
+
 struct Shell {
+    chats: chat_page::Chats,
+    models: chat_page::Models,
+    workspace_details: Option<String>,
+    search_query: String,
+    search_submit: bool,
+    capability_group_open: bool,
+    home_layout: home::HomeLayout,
     manage_group: usize,
     manage_query: String,
     focus_manage_query: bool,
-    assistant_open: bool,
-    assistant_anchor: Option<egui::Id>,
+
     sidebar_open: bool,
     sidebar_width: f32,
     sidebar_drawn: f32,
@@ -190,6 +208,162 @@ struct Shell {
 }
 
 impl Shell {
+    fn navigate(&mut self, route: &'static str) {
+        let route = if route == "Customize Home" {
+            self.settings_page = SettingsPage::Home;
+            "Settings"
+        } else {
+            route
+        };
+        if route == "Activity" {
+            self.activity.open_scope(false);
+        }
+        if route == "Chats"
+            && self.current != "Chats"
+            && let Some(workspace) = self.workspaces.active_id()
+        {
+            self.chats.start(workspace, &self.models);
+        }
+        if route == "New workspace" && self.current != route {
+            self.workspaces.begin_new_page();
+        }
+        self.current = route;
+        self.search_query.clear();
+        self.search_submit = false;
+    }
+
+    fn search_page(&mut self, ui: &mut Ui) {
+        let query = self.search_query.trim().to_lowercase();
+        let words: Vec<_> = query.split_whitespace().collect();
+        let mut results = Vec::new();
+        let mut add = |label: &str, category: &'static str, target: SearchTarget| {
+            let name = label.to_lowercase();
+            if words.iter().all(|word| name.contains(word)) {
+                let rank = if name == query {
+                    0
+                } else if name.starts_with(&query) {
+                    1
+                } else {
+                    2
+                };
+                results.push((rank, label.to_owned(), category, target));
+            }
+        };
+        for (label, route) in [
+            ("Home", "Home"),
+            ("Chats", "Chats"),
+            ("Activity", "Activity"),
+            ("Artifacts Library", "Artifacts"),
+            ("Automations", "Automations"),
+            ("Workspaces", "Workspaces"),
+            ("New workspace", "New workspace"),
+            ("Agents", "Agents"),
+            ("Skills", "Skills"),
+            ("Tools", "Tools"),
+            ("Connections", "Connections"),
+            ("Browser Sessions", "Browser Sessions"),
+            ("Data", "Data"),
+            ("Security", "Security"),
+            ("Appearance and themes", "Settings"),
+            ("Customize Home", "Customize Home"),
+            ("Models", "Models"),
+            ("Settings", "Settings"),
+        ] {
+            add(label, "Page", SearchTarget::Page(route));
+        }
+        for (id, name) in self.workspaces.names() {
+            add(name, "Workspace", SearchTarget::Workspace(id.to_owned()));
+        }
+        if let Some(dashboard) = self.workspaces.active_dashboard() {
+            for (tab, tasks) in activity::ActivityTab::TASKS.into_iter().zip([
+                &dashboard.running,
+                &dashboard.attention,
+                &dashboard.scheduled,
+                &dashboard.completed,
+            ]) {
+                for task in tasks {
+                    if let Some(id) = &task.task_id {
+                        add(&task.title, "Task", SearchTarget::Task(tab, id.clone()));
+                    }
+                }
+            }
+        }
+        for file in &self.workspaces.artifacts {
+            add(
+                &file.name,
+                "Artifact",
+                SearchTarget::Artifact(file.id.clone()),
+            );
+        }
+        if let Some(workspace) = self.workspaces.active_id() {
+            for (project, chat, title) in self.chats.labels(workspace) {
+                add(title, "Chat", SearchTarget::Chat(project, chat));
+            }
+        }
+        results.sort_by_key(|(rank, _, _, _)| *rank);
+        let submit = std::mem::take(&mut self.search_submit);
+        let unique = results.len() == 1
+            || (results.first().is_some_and(|result| result.0 == 0)
+                && results.get(1).is_none_or(|result| result.0 > 0));
+        ui_parts::page_heading(
+            ui,
+            "Search",
+            "Open a matching page or a record in the current workspace.",
+        );
+        if results.is_empty() {
+            ui_parts::supporting_text(ui, "No matching results.");
+            return;
+        }
+        let mut selected = None;
+        egui::ScrollArea::vertical()
+            .id_salt("workspace search results")
+            .show(ui, |ui| {
+                for (index, (_, label, category, target)) in
+                    results.into_iter().take(40).enumerate()
+                {
+                    let row = ui.add(ui_parts::action(&format!("{label}  ·  {category}")));
+                    ui_parts::focus_ring(ui, &row, 8);
+                    if row.clicked() || (submit && unique && index == 0) {
+                        selected = Some(target);
+                        break;
+                    }
+                }
+            });
+        if let Some(target) = selected {
+            match target {
+                SearchTarget::Page("Models") => {
+                    self.settings_page = SettingsPage::Models;
+                    self.navigate("Settings");
+                }
+                SearchTarget::Page(route) => {
+                    if route == "Settings" {
+                        self.settings_page = SettingsPage::General;
+                    }
+                    self.navigate(route);
+                }
+                SearchTarget::Workspace(id) => {
+                    self.workspace_details = Some(id);
+                    self.navigate("Workspaces");
+                }
+                SearchTarget::Task(tab, task) => {
+                    self.navigate("Activity");
+                    self.activity.open_tasks(tab, Some(task));
+                }
+                SearchTarget::Artifact(id) => {
+                    self.workspaces.preview_artifact(id);
+                    self.navigate("Artifacts");
+                }
+                SearchTarget::Chat(project, chat) => {
+                    if let Some(workspace) = self.workspaces.active_id() {
+                        self.chats.open(workspace, project, chat);
+                        self.current = "Chats";
+                        self.search_query.clear();
+                    }
+                }
+            }
+        }
+    }
+
     fn new(cc: &eframe::CreationContext<'_>) -> Self {
         configure_ui(&cc.egui_ctx);
         let preference = cc.storage.and_then(|storage| storage.get_string("theme"));
@@ -214,11 +388,26 @@ impl Shell {
         };
         theme.apply(&cc.egui_ctx);
         Self {
+            chats: chat_page::Chats::load(
+                cc.storage
+                    .and_then(|storage| storage.get_string("workspace_projects")),
+            ),
+            models: chat_page::Models::load(
+                cc.storage
+                    .and_then(|storage| storage.get_string("model_picker")),
+            ),
+            workspace_details: None,
+            search_query: String::new(),
+            search_submit: false,
+            capability_group_open: false,
+            home_layout: home::HomeLayout::load(
+                cc.storage
+                    .and_then(|storage| storage.get_string("home_layout")),
+            ),
             manage_group: 0,
             manage_query: String::new(),
             focus_manage_query: false,
-            assistant_open: false,
-            assistant_anchor: None,
+
             sidebar_open: cc
                 .storage
                 .and_then(|storage| storage.get_string("sidebar_open"))
@@ -243,9 +432,10 @@ impl Shell {
                 .storage
                 .and_then(|storage| storage.get_string("profile_name"))
                 .unwrap_or_default(),
-            workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::start(
-                cc.egui_ctx.clone(),
-            )),
+            workspaces: workspaces::Workspaces::new(workspace_store::StoreClient::start({
+                let ctx = cc.egui_ctx.clone();
+                move || ctx.request_repaint()
+            })),
             activity: activity::Activity::default(),
             settings_page: SettingsPage::General,
             tool_dependencies: false,
@@ -429,7 +619,7 @@ impl Shell {
                 }
                 ui_parts::focus_ring(ui, &brand, 8);
                 if brand.clicked() {
-                    self.current = "Home";
+                    self.navigate("Home");
                 }
                 let logo = rect.left_center() + vec2(22.0, 0.0);
                 icons::paint(ui.painter(), Icon::Mark, logo, 29.0, p.accent_ink);
@@ -451,20 +641,48 @@ impl Shell {
                 ui.add_space(8.0);
                 for (label, route) in [
                     ("Home", "Home"),
+                    ("Chats", "Chats"),
                     ("Activity", "Activity"),
                     ("Library", "Artifacts"),
                     ("Automations", "Automations"),
-                    ("Manage", "Manage"),
                 ] {
-                    let selected = self.current == route
-                        || (route == "Manage"
-                            && !matches!(
-                                self.current,
-                                "Home" | "Activity" | "Artifacts" | "Automations"
-                            ));
+                    let selected = self.current == route;
                     if nav(ui, label, selected, label_opacity, row).clicked() {
-                        self.current = route;
+                        self.navigate(route);
                     }
+                }
+                ui.separator();
+                let group = nav(
+                    ui,
+                    "Agents, Skills & Tools",
+                    self.capability_group_open,
+                    label_opacity,
+                    row,
+                );
+                if group.clicked() {
+                    self.capability_group_open = !self.capability_group_open;
+                }
+                if self.capability_group_open {
+                    for route in ["Agents", "Skills", "Tools"] {
+                        if nav(ui, route, self.current == route, label_opacity, 35.0).clicked() {
+                            self.navigate(route);
+                        }
+                    }
+                }
+                if nav(ui, "Manage", self.current == "Manage", label_opacity, row).clicked() {
+                    self.navigate("Manage");
+                }
+                if nav(
+                    ui,
+                    "Settings",
+                    self.current == "Settings",
+                    label_opacity,
+                    row,
+                )
+                .clicked()
+                {
+                    self.settings_page = SettingsPage::General;
+                    self.navigate("Settings");
                 }
             });
     }
@@ -539,9 +757,7 @@ impl Shell {
                 for (label, description) in entries {
                     ui.separator();
                     let response = device_link(ui, label, description);
-                    if label == "Workspaces" {
-                        self.workspaces.popup(&response);
-                    } else if response.clicked() {
+                    if response.clicked() {
                         if label == "App assistant" || label == "Settings" {
                             self.settings_page = if label == "App assistant" {
                                 SettingsPage::Assistant
@@ -560,29 +776,6 @@ impl Shell {
                 }
             });
         });
-    }
-
-    fn show_assistant(&mut self, ctx: &egui::Context, window: Option<&eframe::Frame>) {
-        if !self.assistant_open {
-            return;
-        }
-        let (scope, home) = self.workspaces.active_home().map_or(
-            ("No workspace selected", &mut self.home),
-            |(name, home, _)| (name, home),
-        );
-        let width = (ctx.content_rect().width() * 0.58).clamp(320.0, 640.0);
-        let height = (ctx.content_rect().height() - 180.0).clamp(150.0, 420.0);
-        let modal = egui::Modal::new(egui::Id::new("workspace assistant")).show(ctx, |ui| {
-            ui.set_width(width);
-            home.assistant(ui, height, window, scope)
-        });
-        if modal.inner || modal.should_close() {
-            self.assistant_open = false;
-            home.close_assistant();
-            if let Some(anchor) = self.assistant_anchor.take() {
-                ctx.memory_mut(|memory| memory.request_focus(anchor));
-            }
-        }
     }
 
     fn header(&mut self, ctx: &egui::Context) {
@@ -625,7 +818,7 @@ impl Shell {
                     );
                     ui_parts::focus_ring(ui, &profile, 9);
                     if profile.clicked() {
-                        self.current = "Profile";
+                        self.navigate("Profile");
                     }
                     ui.add_space(6.0);
 
@@ -644,9 +837,10 @@ impl Shell {
                     let workspace = ui
                         .interact(rect, egui::Id::new("workspace picker"), Sense::click())
                         .on_hover_text(tooltip.clone());
-                    self.workspaces.popup(&workspace);
-                    let open =
-                        egui::Popup::is_id_open(ctx, egui::Popup::default_response_id(&workspace));
+                    if workspace.clicked() {
+                        self.navigate("Workspaces");
+                    }
+                    let open = self.current == "Workspaces";
                     ui.painter().rect(
                         rect,
                         7,
@@ -804,37 +998,53 @@ impl Shell {
                             self.toggle_sidebar(ctx);
                         }
                         let wide = ui.available_width() >= 205.0;
-                        let assistant = ui
+                        let new_workspace = ui
                             .add(ui_parts::icon_action(
                                 ui,
-                                if wide { "Assistant" } else { "" },
-                                Icon::Chat,
+                                if wide { "New workspace" } else { "" },
+                                Icon::Plus,
                                 false,
                             ))
-                            .on_hover_text("Open workspace Assistant");
-                        assistant.widget_info(|| {
-                            egui::WidgetInfo::labeled(egui::WidgetType::Button, true, "Assistant")
+                            .on_hover_text("New workspace");
+                        new_workspace.widget_info(|| {
+                            egui::WidgetInfo::labeled(
+                                egui::WidgetType::Button,
+                                true,
+                                "New workspace",
+                            )
                         });
-                        ui_parts::focus_ring(ui, &assistant, 8);
-                        if assistant.clicked() {
-                            self.assistant_open = true;
-                            self.assistant_anchor = Some(assistant.id);
+                        ui_parts::focus_ring(ui, &new_workspace, 8);
+                        if new_workspace.clicked() {
+                            self.navigate("New workspace");
                         }
-                        if ui.available_width() > 0.0 {
-                            if self.current == "Home" {
-                                let home = self
-                                    .workspaces
-                                    .active_home()
-                                    .map_or(&mut self.home, |(_, home, _)| home);
-                                home.search_input(ui, 298.0_f32.min(ui.available_width()));
-                            } else if ui.available_width() > 28.0 {
-                                ui.add(icons::image(ctx, Icon::page(self.current), 17.0, p.muted));
-                                ui.add(
-                                    egui::Label::new(
-                                        RichText::new(self.current).size(13.0).color(p.muted),
-                                    )
-                                    .truncate(),
-                                );
+                        if ui.available_width() > 20.0 {
+                            let width = 298.0_f32.min(ui.available_width());
+                            let hint = if width < 150.0 {
+                                "Search"
+                            } else {
+                                "Search workspace"
+                            };
+                            let search = ui.add_sized(
+                                [width, 34.0],
+                                egui::TextEdit::singleline(&mut self.search_query)
+                                    .hint_text(hint)
+                                    .char_limit(180),
+                            );
+                            ui_parts::name_editor(&search, "Search workspace", &self.search_query);
+                            ui_parts::focus_ring(ui, &search, 7);
+                            if ctx.memory(|memory| memory.top_modal_layer().is_none())
+                                && ui.input_mut(|input| {
+                                    input.consume_key(egui::Modifiers::CTRL, egui::Key::K)
+                                })
+                            {
+                                search.request_focus();
+                            }
+                            self.search_submit |= search.lost_focus()
+                                && ui.input(|input| input.key_pressed(egui::Key::Enter));
+                            if search.has_focus()
+                                && ui.input(|input| input.key_pressed(egui::Key::Escape))
+                            {
+                                self.search_query.clear();
                             }
                         }
                     });
@@ -901,6 +1111,8 @@ impl Shell {
         ui.horizontal_wrapped(|ui| {
             for (page, title) in [
                 (SettingsPage::General, "General"),
+                (SettingsPage::Home, "Home"),
+                (SettingsPage::Models, "Models"),
                 (SettingsPage::Connections, "Connections"),
                 (SettingsPage::Assistant, "App assistant"),
             ] {
@@ -910,6 +1122,25 @@ impl Shell {
         ui.separator();
         ui.add_space(ui_parts::SECTION_GAP - 5.0);
         ui_parts::reveal(ui, "settings section", self.settings_page);
+        if self.settings_page == SettingsPage::Home {
+            egui::ScrollArea::vertical()
+                .id_salt("settings home")
+                .show(ui, |ui| {
+                    self.home_layout.show(ui);
+                    if ui.add(ui_parts::action("Back to Home")).clicked() {
+                        self.navigate("Home");
+                    }
+                });
+            return;
+        }
+        if self.settings_page == SettingsPage::Models {
+            egui::ScrollArea::vertical()
+                .id_salt("settings models")
+                .show(ui, |ui| {
+                    self.models.show_settings(ui);
+                });
+            return;
+        }
         if self.settings_page == SettingsPage::Assistant {
             ui_parts::panel(ui, |ui| {
                 ui_parts::icon_heading(ui, Icon::Agents, "Wayfinder assistant");
@@ -921,13 +1152,13 @@ impl Shell {
                 ui.label("Model and provider");
                 ui_parts::supporting_text(
                     ui,
-                    "Choose a provider and open Model settings in the Home composer.",
+                    "Choose a default in Models or select a model for an individual chat.",
                 );
                 ui.add_space(9.0);
-                let home = ui.add(ui_parts::icon_action(ui, "Open Home", Icon::Arrow, false));
+                let home = ui.add(ui_parts::icon_action(ui, "Open Chats", Icon::Arrow, false));
                 ui_parts::focus_ring(ui, &home, 8);
                 if home.clicked() {
-                    self.current = "Home";
+                    self.navigate("Chats");
                 }
             });
             return;
@@ -971,8 +1202,8 @@ impl Shell {
                                 choose.clicked().then_some(choose)
                             },
                         );
-                        if let Some(anchor) = workspace {
-                            self.workspaces.popup(&anchor);
+                        if workspace.is_some_and(|anchor| anchor.clicked()) {
+                            self.navigate("Workspaces");
                         }
                     }
                     ui.add_space(12.0);
@@ -1119,15 +1350,14 @@ impl Shell {
         }
         if self.workspaces.poll(ctx) {
             ui_parts::clear_dialog_motion(ctx);
-            self.current = "Home";
+            self.navigate("Home");
         }
-        if !self.assistant_open
-            && ctx.memory(|memory| memory.top_modal_layer().is_none())
+        if ctx.memory(|memory| memory.top_modal_layer().is_none())
             && ctx.input_mut(|input| {
                 input.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, egui::Key::K)
             })
         {
-            self.current = "Manage";
+            self.navigate("Manage");
             self.manage_query.clear();
             self.focus_manage_query = true;
         }
@@ -1158,35 +1388,53 @@ impl Shell {
                 ui_parts::reveal(ui, "shell page", (route, workspace));
                 self.resources
                     .open(resource_library::Kind::for_page(self.current));
+                if !self.search_query.trim().is_empty() {
+                    self.search_page(ui);
+                    return;
+                }
                 if self.current == "Home" {
+                    let projects = self
+                        .workspaces
+                        .active_id()
+                        .map_or_else(Vec::new, |id| self.chats.overview(id));
                     let editor_scope =
                         egui::Id::new(("home workspace", self.workspaces.active_id()));
                     let action =
                         if let Some((name, home, dashboard)) = self.workspaces.active_home() {
                             ui.push_id(editor_scope, |ui| {
-                                home.show(ui, dashboard, window, &self.profile_name, Some(name))
+                                home.dashboard_page(
+                                    ui,
+                                    dashboard,
+                                    &self.profile_name,
+                                    Some(name),
+                                    &projects,
+                                    &self.home_layout,
+                                )
                             })
                             .inner
                         } else {
-                            self.home
-                                .show(ui, &self.dashboard, window, &self.profile_name, None)
+                            self.home.dashboard_page(
+                                ui,
+                                &self.dashboard,
+                                &self.profile_name,
+                                None,
+                                &[],
+                                &self.home_layout,
+                            )
                         };
                     match action {
                         Some(home::HomeAction::Workspaces(anchor)) => {
-                            self.workspaces.popup(&anchor)
-                        }
-                        Some(home::HomeAction::Activity { workspace_only }) => {
-                            self.activity.open_scope(workspace_only);
-                            self.current = "Activity";
-                            ctx.request_repaint();
+                            if anchor.clicked() {
+                                self.navigate("Workspaces");
+                            }
                         }
                         Some(home::HomeAction::Navigate(route)) => {
-                            self.current = route;
+                            self.navigate(route);
                             ctx.request_repaint();
                         }
-                        Some(home::HomeAction::Assistant(anchor)) => {
-                            self.assistant_open = true;
-                            self.assistant_anchor = Some(anchor);
+                        Some(home::HomeAction::TaskActivity(tab, task)) => {
+                            self.navigate("Activity");
+                            self.activity.open_tasks(tab, task);
                             ctx.request_repaint();
                         }
                         None => {}
@@ -1194,6 +1442,7 @@ impl Shell {
                     return;
                 }
                 let width_limit = match self.current {
+                    "Chats" => 1380.0,
                     "Tools" => 1360.0,
                     "Activity" | "Manage" | "Artifacts" | "Automations" => 960.0,
                     "Profile" => 560.0,
@@ -1203,6 +1452,33 @@ impl Shell {
                 ui.allocate_ui_with_layout(size, Layout::top_down(Align::Min), |ui| {
                     ui.set_width(size.x);
                     match self.current {
+                        "Chats" => {
+                            if let (Some(workspace), Some(name)) =
+                                (self.workspaces.active_id(), self.workspaces.active_name())
+                            {
+                                self.chats
+                                    .show(ui, workspace, name, window, &mut self.models);
+                            } else {
+                                ui_parts::page_heading(
+                                    ui,
+                                    "Chats",
+                                    "Choose a workspace to start a conversation.",
+                                );
+                                if ui.add(ui_parts::action("Open Workspaces")).clicked() {
+                                    self.navigate("Workspaces");
+                                }
+                            }
+                        }
+                        "Workspaces" => {
+                            if self.workspaces.show_page(ui, &mut self.workspace_details) {
+                                self.navigate("New workspace");
+                            }
+                        }
+                        "New workspace" => {
+                            if self.workspaces.show_new_page(ui) {
+                                self.navigate("Workspaces");
+                            }
+                        }
                         "Manage" => self.manage(ui),
                         "Memory" => {
                             ui_parts::page_intro(
@@ -1225,15 +1501,18 @@ impl Shell {
                                 ));
                                 ui_parts::focus_ring(ui, &assistant, 8);
                                 if assistant.clicked() {
-                                    self.assistant_open = true;
-                                    self.assistant_anchor = Some(assistant.id);
+                                    self.navigate("Chats");
                                 }
                             });
                         }
                         "Settings" => self.settings(ui),
                         "Activity" => {
-                            if let Some(anchor) = self.activity.show(ui, &self.workspaces) {
-                                self.workspaces.popup(&anchor);
+                            if self
+                                .activity
+                                .show(ui, &self.workspaces)
+                                .is_some_and(|anchor| anchor.clicked())
+                            {
+                                self.navigate("Workspaces");
                             }
                         }
                         "Profile" => {
@@ -1284,7 +1563,6 @@ impl Shell {
             });
         self.workspaces.create_dialog(ctx);
         ui_parts::finish_dialog_motion(ctx);
-        self.show_assistant(ctx, window);
         if self.theme != before && self.theme_transition.is_none() {
             self.theme.apply(ctx);
         }
@@ -1313,6 +1591,9 @@ impl eframe::App for Shell {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        storage.set_string("model_picker", self.models.save());
+        storage.set_string("workspace_projects", self.chats.save());
+        storage.set_string("home_layout", self.home_layout.save());
         storage.set_string("sidebar_open", self.sidebar_open.to_string());
         storage.set_string("sidebar_width", self.sidebar_width.round().to_string());
         self.save_themes(storage);
@@ -1462,11 +1743,17 @@ mod tests {
         Theme::Amethyst.apply(ctx);
         ctx.style_mut(|style| style.animation_time = 0.0);
         Shell {
+            chats: chat_page::Chats::default(),
+            models: chat_page::Models::default(),
+            workspace_details: None,
+            search_query: String::new(),
+            search_submit: false,
+            capability_group_open: false,
+            home_layout: home::HomeLayout::default(),
             manage_group: 0,
             manage_query: String::new(),
             focus_manage_query: false,
-            assistant_open: false,
-            assistant_anchor: None,
+
             sidebar_open: true,
             sidebar_width: SIDEBAR_DEFAULT,
             sidebar_drawn: SIDEBAR_DEFAULT,
@@ -1714,24 +2001,16 @@ mod tests {
             }
             frame(shell, vec![])
         };
-        let card = click(&mut shell, label_center(&initial, "Running Tasks"));
-        let dashboard = click(&mut shell, label_center(&card, "Dashboard"));
-        let _ = label_center(&dashboard, "Robot");
-
+        let activity = click(&mut shell, label_center(&initial, "Running Tasks"));
+        assert_eq!(shell.current, "Activity");
+        assert!(contains_label(&activity, "History"));
+        let _ = click(&mut shell, label_center(&activity, "Home"));
         let center = |id| {
             ctx.read_response(egui::Id::new(id))
                 .expect("control rendered")
                 .rect
                 .center()
         };
-        let widget = click(&mut shell, label_center(&dashboard, "Widget"));
-        assert!(contains_label(&widget, "Memory"));
-        let dashboard = click(&mut shell, label_center(&widget, "Dashboard"));
-        let assistant = click(&mut shell, label_center(&dashboard, "Robot"));
-        assert!(contains_label(&assistant, "Wayfinder Assistant"));
-        let dashboard = click(&mut shell, label_center(&assistant, "Close"));
-        assert!(!shell.assistant_open);
-        let _ = label_center(&dashboard, "Manage");
         let collapsed = click(&mut shell, center("sidebar toggle"));
         assert!(!shell.sidebar_open);
         assert!(!contains_label(&collapsed, "Library"));
@@ -1814,42 +2093,28 @@ mod tests {
         }
 
         let home = frame(&mut shell, vec![]);
-        let menu = click(&mut shell, label_center(&home, "Choose workspace"));
-        assert!(contains_label(&menu, "No workspace available"));
-        assert!(!contains_label(&menu, "Connections"));
-        let dialog = click(&mut shell, label_center(&menu, "Create workspace"));
-        assert!(contains_label(&dialog, "New workspace"));
-        let typed = frame(&mut shell, vec![egui::Event::Text("Research".into())]);
-        click(&mut shell, label_center(&typed, "Create workspace"));
+        let workspace_page = click(&mut shell, label_center(&home, "Choose workspace"));
+        assert_eq!(shell.current, "Workspaces");
+        assert!(contains_label(
+            &workspace_page,
+            "Create a workspace to get started."
+        ));
+        click(&mut shell, label_center(&workspace_page, "New workspace"));
+        assert_eq!(shell.current, "New workspace");
+        let input = frame(&mut shell, vec![egui::Event::Text("Research".into())]);
+        click(&mut shell, label_center(&input, "Create workspace"));
         assert_eq!(shell.workspaces.active_name(), Some("Research"));
-        let menu = click(&mut shell, pos2(1116.0, 29.0));
-        click(&mut shell, label_center(&menu, "Create workspace"));
-        let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
-        click(&mut shell, label_center(&typed, "Create workspace"));
-        assert_eq!(shell.workspaces.active_name(), Some("Design"));
-        let menu = click(&mut shell, pos2(1116.0, 29.0));
-        click(&mut shell, label_center(&menu, "Research"));
-        assert_eq!(shell.workspaces.active_name(), Some("Research"));
-
-        let dashboard = frame(&mut shell, vec![]);
-        click(&mut shell, label_center(&dashboard, "Message Wayfinder…"));
-        let dashboard = frame(
-            &mut shell,
-            vec![egui::Event::Text("Keep this local draft".into())],
-        );
-        click(&mut shell, label_center(&dashboard, "Model settings"));
-        let settings = frame(&mut shell, vec![]);
-        assert!(contains_label(&settings, "Ollama"));
-        assert!(contains_label(&settings, "Meeting transcript"));
-        assert!(contains_label(&settings, "Keep this local draft"));
-        click(&mut shell, label_center(&settings, "Dashboard"));
-        let dashboard = frame(&mut shell, vec![]);
-        assert!(contains_label(&dashboard, "Keep this local draft"));
-        let history = click(&mut shell, label_center(&dashboard, "Recent Activity"));
-        assert!(contains_label(&history, "Open Activity"));
-        assert!(contains_label(&history, "Keep this local draft"));
-        let global = click(&mut shell, label_center(&history, "Open Activity"));
-        assert_eq!(shell.current, "Activity");
+        shell.navigate("Chats");
+        let chat = frame(&mut shell, vec![]);
+        assert!(contains_label(&chat, "New chat"));
+        assert!(contains_label(&chat, "Select model"));
+        shell.search_query = "Settings".into();
+        shell.search_submit = true;
+        let _ = frame(&mut shell, vec![]);
+        assert_eq!(shell.current, "Settings");
+        shell.navigate("Activity");
+        shell.activity.open_scope(false);
+        let global = frame(&mut shell, vec![]);
         assert!(contains_label(&global, "All workspaces"));
         assert!(contains_label(&global, "Workspace created"));
         let scoped = click(&mut shell, label_center(&global, "Current workspace"));
@@ -1875,25 +2140,19 @@ mod tests {
             "the Activity table must fit inside the full shell at minimum width",
         );
 
-        let menu = click(&mut shell, pos2(1116.0, 29.0));
-        let delete_buttons = (0..2)
-            .map(|index: usize| {
-                ctx.read_response(egui::Id::new("workspace picker").with(("delete", index)))
-                    .expect("interactive delete icon was rendered")
-                    .rect
-                    .center()
-            })
-            .collect::<Vec<_>>();
-        let target = delete_buttons
-            .into_iter()
-            .min_by(|left, right| {
-                let design_y = label_center(&menu, "Design").y;
-                (left.y - design_y)
-                    .abs()
-                    .total_cmp(&(right.y - design_y).abs())
-            })
-            .unwrap();
-        let dialog = click(&mut shell, target);
+        shell.navigate("New workspace");
+        let _ = frame(&mut shell, vec![]);
+        let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
+        click(&mut shell, label_center(&typed, "Create workspace"));
+        shell.navigate("Workspaces");
+        let list = frame(&mut shell, vec![]);
+        let selected = click(&mut shell, label_center(&list, "Research"));
+        click(&mut shell, label_center(&selected, "Activate workspace"));
+        assert_eq!(shell.workspaces.active_name(), Some("Research"));
+        shell.navigate("Workspaces");
+        let list = frame(&mut shell, vec![]);
+        let selected = click(&mut shell, label_center(&list, "Design"));
+        let dialog = click(&mut shell, label_center(&selected, "Delete workspace"));
         assert!(contains_label(&dialog, "Delete workspace"));
         let _ = frame(&mut shell, vec![]);
         let typed = frame(&mut shell, vec![egui::Event::Text("Design".into())]);
@@ -1937,11 +2196,9 @@ mod tests {
         let light = click(&mut shell, theme_position(Theme::Moonlight));
         assert_eq!(shell.theme, Theme::Moonlight);
         assert!(!ctx.style().visuals.dark_mode);
-        assert!(contains_label(&light, "Keep this local draft"));
-        let board = click(&mut shell, label_center(&light, "Dashboard"));
-        assert!(contains_label(&board, "Keep this local draft"));
-        let card = click(&mut shell, label_center(&board, "Running Tasks"));
-        let _ = label_center(&card, "Dashboard");
+        assert!(!contains_label(&light, "Message Wayfinder…"));
+        let cards = click(&mut shell, label_center(&light, "Running Tasks"));
+        assert!(contains_label(&cards, "History"));
         click(&mut shell, theme_position(Theme::Amethyst));
         assert_eq!(shell.theme, Theme::Amethyst);
         assert!(ctx.style().visuals.dark_mode);
@@ -1976,7 +2233,7 @@ mod tests {
         let _ = compact_home(&mut shell, vec![]);
         let home = compact_home(&mut shell, vec![]);
         assert!(home.shapes.iter().any(|shape| matches!(&shape.shape,
-            Shape::Text(text) if matches!(text.galley.text(), "Search this session" | "Search session" | "Search")
+            Shape::Text(text) if matches!(text.galley.text(), "Search workspace" | "Search")
                 && shape.clip_rect.contains_rect(text.visual_bounding_rect()))));
         let _ = compact_home(
             &mut shell,
@@ -1989,7 +2246,8 @@ mod tests {
             }],
         );
         let searching = compact_home(&mut shell, vec![egui::Event::Text("research".into())]);
-        assert!(contains_label(&searching, "Session search"));
+        assert!(contains_label(&searching, "Search"));
+        assert!(contains_label(&searching, "Research  ·  Workspace"));
     }
 
     fn label_center(frame: &egui::FullOutput, label: &str) -> Pos2 {

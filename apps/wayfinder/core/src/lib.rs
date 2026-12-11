@@ -1,0 +1,351 @@
+#[path = "../../desktop/src/meeting_artifacts.rs"]
+pub mod meeting_artifacts;
+#[path = "../../desktop/src/workspace_store.rs"]
+pub mod workspace_store;
+#[path = "../../desktop/src/provider_worker.rs"]
+mod provider_worker;
+#[path = "../../desktop/src/memory_gateway.rs"]
+pub mod memory_gateway;
+#[path = "../../theme_presets.rs"]
+mod theme_presets;
+mod shortcuts;
+pub use shortcuts::{ShortcutEdit, ShortcutState};
+
+use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, MutexGuard, atomic::{AtomicBool, Ordering}}, time::{SystemTime, UNIX_EPOCH}};
+use rusqlite::{OptionalExtension, params};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use workspace_store::{Request, Store, report};
+
+type Result<T> = std::result::Result<T, String>;
+const WORKSPACE_PREFERENCES: &[&str] = &["searchShortcuts", "activityViews"];
+const PROVIDERS: &[(&str, &str, &str)] = &[
+    ("ollama", "Ollama", "This computer · 127.0.0.1:11434"), ("nvidia", "NVIDIA", "integrate.api.nvidia.com"),
+    ("openai", "OpenAI", "api.openai.com"), ("anthropic", "Anthropic", "api.anthropic.com"),
+    ("google", "Google Gemini", "generativelanguage.googleapis.com"), ("llama", "Meta Llama (NVIDIA)", "integrate.api.nvidia.com"),
+    ("zai", "Z.ai", "api.z.ai"), ("custom", "OpenAI-compatible", "Custom HTTPS endpoint"),
+];
+
+pub struct Core {
+    root: PathBuf,
+    store: Mutex<Store>,
+    jobs: Mutex<HashMap<String, Arc<AtomicBool>>>,
+}
+
+#[derive(Deserialize)]
+pub struct ChatRequest {
+    pub workspace: String,
+    pub chat: String,
+    pub provider: String,
+    pub model: String,
+    #[serde(default)] pub endpoint: String,
+    #[serde(default)] pub allow_remote: bool,
+    #[serde(default)] pub plan: bool,
+    #[serde(default)] pub variant: String,
+    pub text: String,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ProviderOperation { Status, SaveKey, RemoveKey, GoogleStatus, GmailConnect, GmailCheck }
+
+#[derive(Deserialize)]
+pub struct ProviderRequest {
+    pub workspace: String,
+    pub operation: ProviderOperation,
+    #[serde(default)] pub provider: String,
+    #[serde(default)] pub endpoint: String,
+    #[serde(default)] pub account: String,
+    #[serde(default)] pub key: String,
+}
+
+fn database_error(error: rusqlite::Error) -> String { report(Box::new(error)) }
+fn now() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_millis() as i64) }
+fn name(value: &str, limit: usize) -> Result<&str> {
+    let value = value.trim();
+    if value.is_empty() || value.chars().count() > limit || value.chars().any(char::is_control) {
+        return Err(format!("Enter a name between 1 and {limit} characters."));
+    }
+    Ok(value)
+}
+
+impl Core {
+    pub fn open(root: &Path) -> Result<Self> {
+        let store = Store::open(root).map_err(report)?;
+        store.db.execute_batch("BEGIN IMMEDIATE;
+            CREATE TABLE IF NOT EXISTS desktop_project (
+                workspace TEXT NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+                id TEXT NOT NULL, name TEXT NOT NULL, name_key TEXT NOT NULL,
+                PRIMARY KEY(workspace,id), UNIQUE(workspace,name_key)
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS desktop_chat (
+                workspace TEXT NOT NULL, id TEXT NOT NULL, project TEXT,
+                model_json TEXT, pinned INTEGER NOT NULL DEFAULT 0, archived INTEGER NOT NULL DEFAULT 0,
+                updated INTEGER NOT NULL, PRIMARY KEY(workspace,id),
+                FOREIGN KEY (workspace,id) REFERENCES conversation(workspace_id,id),
+                FOREIGN KEY (workspace,project) REFERENCES desktop_project(workspace,id)
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS desktop_message_route (
+                workspace TEXT NOT NULL, id TEXT NOT NULL, sequence INTEGER NOT NULL, route TEXT NOT NULL,
+                PRIMARY KEY(workspace,id,sequence),
+                FOREIGN KEY(workspace,id,sequence) REFERENCES chat_message(workspace_id,conversation_id,sequence)
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS desktop_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
+            CREATE TABLE IF NOT EXISTS desktop_connection (
+                workspace TEXT NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+                service TEXT NOT NULL, account TEXT NOT NULL, verified INTEGER NOT NULL,
+                PRIMARY KEY(workspace,service,account)
+            ) STRICT;
+            COMMIT;").map_err(database_error)?;
+        Ok(Self { root: root.into(), store: Mutex::new(store), jobs: Mutex::new(HashMap::new()) })
+    }
+
+    fn store(&self) -> Result<MutexGuard<'_, Store>> { self.store.lock().map_err(|_| "Workspace storage is unavailable.".into()) }
+
+    pub fn snapshot(&self) -> Result<Value> {
+        let store = self.store()?;
+        let snapshot = store.snapshot().map_err(report)?;
+        let active = snapshot.workspaces.iter().find(|item| item.selected).map(|item| item.id.as_str());
+        let mut projects = Vec::new();
+        let mut chats = Vec::new();
+        let mut connections = Vec::new();
+        if let Some(workspace) = active {
+            projects = rows(&store.db,"SELECT json_object('id',id,'name',name) FROM desktop_project WHERE workspace=? ORDER BY name_key",workspace)?;
+            chats = rows(&store.db,"SELECT json_object('id',d.id,'project',d.project,'title',c.title,'model',json(d.model_json),'pinned',d.pinned,'archived',d.archived,'at',d.updated) FROM desktop_chat d JOIN conversation c ON c.workspace_id=d.workspace AND c.id=d.id WHERE d.workspace=? ORDER BY d.pinned DESC,d.updated DESC,d.id",workspace)?;
+            connections = rows(&store.db,"SELECT json_object('service',service,'account',account,'verified',verified) FROM desktop_connection WHERE workspace=? ORDER BY service,account",workspace)?;
+        }
+        let mut preferences = serde_json::Map::new();
+        let mut statement = store.db.prepare("SELECT key,value FROM desktop_preferences").map_err(database_error)?;
+        for row in statement.query_map([], |row| Ok((row.get::<_,String>(0)?,row.get::<_,String>(1)?))).map_err(database_error)? {
+            let (key, value) = row.map_err(database_error)?;
+            let visible_key = match key.split_once(':') {
+                Some((kind, workspace)) if Some(workspace) == active && WORKSPACE_PREFERENCES.contains(&kind) => kind,
+                Some(_) => continue,
+                None => &key,
+            };
+            if let Ok(value) = serde_json::from_str(&value) { preferences.insert(visible_key.to_owned(),value); }
+        }
+        let events = |list: &[workspace_store::ActivityEvent]| list.iter().map(|row| json!({"id":row.id,"workspace":row.workspace,"kind":row.kind,"summary":row.summary,"when":row.when,"task":row.task_id})).collect::<Vec<_>>();
+        Ok(json!({"active":active,"workspaces":snapshot.workspaces.iter().map(|item|json!({"id":item.id,"name":item.name})).collect::<Vec<_>>(),"projects":projects,"chats":chats,"connections":connections,"preferences":preferences,
+         "tasks":snapshot.tasks.iter().map(|row| {
+            let project = row.conversation.as_deref().and_then(|id| chats.iter().find(|c| c["id"].as_str()==Some(id))).and_then(|c| c["project"].as_str());
+            json!({"id":row.id,"title":row.title,"state":row.state,"stage":row.stage,"recorded":row.recorded,"project":project,"conversation":row.conversation})
+         }).collect::<Vec<_>>(),
+         "events":events(&snapshot.workspace_activity),"globalEvents":events(&snapshot.global_activity),"artifacts":snapshot.artifacts.iter().map(|row|json!({"id":row.id,"name":row.name})).collect::<Vec<_>>(),
+         "providers": PROVIDERS.iter().map(|(id,label,destination)|json!({"id":id,"name":label,"destination":destination})).collect::<Vec<_>>(),
+         "themePresets":theme_presets::PRESETS.iter().map(|preset|json!({
+             "id":preset.id,"name":preset.name,"light":preset.light,
+             "canvas":format!("#{:06x}",preset.canvas),"surface":format!("#{:06x}",preset.surface),"accent":format!("#{:06x}",preset.accent)
+         })).collect::<Vec<_>>() }))
+    }
+
+    pub fn create_workspace(&self, value: String) -> Result<()> { self.store()?.apply(Request::Create(value)).map(drop).map_err(report) }
+    pub fn activate_workspace(&self, id: String) -> Result<()> { self.store()?.apply(Request::Select(id)).map(drop).map_err(report) }
+    pub fn preferences(&self, key: &str, value: Value) -> Result<()> {
+        let encoded = value.to_string();
+        if encoded.len() > 16000 {
+            return Err("Invalid preference.".into());
+        }
+        let store = self.store()?;
+        if let Some((kind, workspace)) = key.split_once(':') {
+            if !WORKSPACE_PREFERENCES.contains(&kind) || !value.as_array().is_some_and(|items| items.len() <= 48) {
+                return Err("Invalid workspace preference.".into());
+            }
+            selected_workspace(&store, workspace)?;
+        } else if key == "appearance" {
+            let valid_id = |key: &str, light: bool| {
+                let builtins = if light { ["base-light", "moonlight"] } else { ["base-dark", "amethyst"] };
+                value[key].as_str().is_some_and(|id| builtins.contains(&id) || theme_presets::PRESETS.iter().any(|preset|preset.id==id && preset.light==light))
+            };
+            if !matches!(value["mode"].as_str(),Some("system"|"light"|"dark")) || !valid_id("light",true) || !valid_id("dark",false) {
+                return Err("Invalid appearance preference.".into());
+            }
+        } else if key == "layout" {
+            if !value["sidebar"].is_boolean()
+                || !matches!(value["inspector"].as_str(), Some("side" | "below"))
+                || !matches!(value["quickChat"].as_str(), Some("compact" | "expanded"))
+            {
+                return Err("Invalid layout preference.".into());
+            }
+        } else if !["theme", "home", "defaultModel", "favorites", "recent", "hidden", "profile", "sidebar"].contains(&key) {
+            return Err("Invalid preference.".into());
+        }
+        store.db.execute("INSERT INTO desktop_preferences VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![key,encoded]).map(drop).map_err(database_error)
+    }
+    pub fn task_history(&self, workspace: &str, task: &str) -> Result<Vec<Value>> {
+        let store = self.store()?;
+        selected_workspace(&store, workspace)?;
+        let mut statement = store.db.prepare(
+            "SELECT id, kind, redacted_summary, coalesce(strftime('%Y-%m-%d %H:%M:%S', recorded_at_ms / 1000, 'unixepoch', 'localtime'), 'Time unavailable')
+             FROM activity_event WHERE workspace_id = ? AND task_id = ?
+             ORDER BY recorded_at_ms DESC, id DESC LIMIT 100",
+        ).map_err(database_error)?;
+        statement.query_map(params![workspace, task], |row| Ok(json!({
+            "id": row.get::<_, String>(0)?, "kind": row.get::<_, String>(1)?,
+            "summary": row.get::<_, String>(2)?, "when": row.get::<_, String>(3)?
+        }))).map_err(database_error)?.collect::<rusqlite::Result<_>>().map_err(database_error)
+    }
+    pub fn create_project(&self, workspace: &str, value: &str) -> Result<String> {
+        let store = self.store()?;
+        active_workspace(&store, workspace)?;
+        let title = name(value, 48)?;
+        store.db.query_row("INSERT INTO desktop_project VALUES (?,lower(hex(randomblob(16))),?,?) RETURNING id",params![workspace,title,title.to_lowercase()],|row|row.get(0)).map_err(database_error)
+    }
+    pub fn create_chat(&self, workspace: &str, project: Option<&str>) -> Result<String> {
+        let mut store = self.store()?;
+        active_workspace(&store, workspace)?;
+        let tx = store.db.transaction().map_err(database_error)?;
+        let at = now();
+        let id:String = tx.query_row("INSERT INTO conversation VALUES (?,lower(hex(randomblob(16))),'New chat',?) RETURNING id",params![workspace,at],|r|r.get(0)).map_err(database_error)?;
+        tx.execute("INSERT INTO desktop_chat(workspace,id,project,updated) VALUES (?,?,?,?)",params![workspace,id,project,at]).map_err(database_error)?;
+        tx.commit().map_err(database_error)?;
+        Ok(id)
+    }
+    pub fn messages(&self, workspace: &str, id: &str) -> Result<Vec<Value>> {
+        let store = self.store()?;
+        active_workspace(&store,workspace)?;
+        let mut query = store.db.prepare("SELECT role,body,created_at_ms FROM (SELECT sequence,role,body,created_at_ms FROM chat_message WHERE workspace_id=? AND conversation_id=? ORDER BY sequence DESC LIMIT 100) ORDER BY sequence").map_err(database_error)?;
+        query.query_map(params![workspace,id],|r| Ok(json!({"role":r.get::<_,String>(0)?,"text":r.get::<_,String>(1)?,"at":r.get::<_,i64>(2)?}))).map_err(database_error)?.collect::<rusqlite::Result<_>>().map_err(database_error)
+    }
+    pub fn update_chat(&self, workspace:&str, id:&str, key:&str, value: Value) -> Result<()> {
+        let store = self.store()?;
+        active_workspace(&store,workspace)?;
+        match key {
+            "title" => store.db.execute("UPDATE conversation SET title=? WHERE workspace_id=? AND id=?",params![name(value.as_str().unwrap_or_default(),80)?,workspace,id]),
+            "pinned" => store.db.execute("UPDATE desktop_chat SET pinned=? WHERE workspace=? AND id=?",params![value.as_bool().unwrap_or(false),workspace,id]),
+            "archived" => store.db.execute("UPDATE desktop_chat SET archived=? WHERE workspace=? AND id=?",params![value.as_bool().unwrap_or(false),workspace,id]),
+            "model" if value.to_string().len() <= 2000 => store.db.execute("UPDATE desktop_chat SET model_json=? WHERE workspace=? AND id=?",params![value.to_string(),workspace,id]),
+            _ => return Err("Unsupported chat change.".into()),
+        }.map(drop).map_err(database_error)
+    }
+    pub fn send(&self, args: ChatRequest) -> Result<()> {
+        let text = args.text.trim();
+        if text.is_empty() || text.len() > 23_900 { return Err("Enter a message of up to 23,900 bytes.".into()); }
+        let memory = memory_gateway::handles(text);
+        if !memory && (!PROVIDERS.iter().any(|(id,_,_)| *id == args.provider) || args.model.trim().is_empty() || args.model.len()>180) { return Err("Select an available model first.".into()); }
+        if !memory && args.provider != "ollama" && !args.allow_remote { return Err("Allow this chat to send data to the selected provider first.".into()); }
+        let cancellation = Arc::new(AtomicBool::new(false));
+        let job = format!("{}:{}",args.workspace,args.chat);
+        {
+            let mut jobs = self.jobs.lock().map_err(|_| "Chat state is unavailable.")?;
+            if jobs.contains_key(&job) { return Err("This chat already has a request in progress.".into()); }
+            jobs.insert(job.clone(),cancellation.clone());
+        }
+        let result = self.send_job(&args, text, memory, &cancellation);
+        if let Ok(mut jobs) = self.jobs.lock() { jobs.remove(&job); }
+        result
+    }
+    fn send_job(&self,args:&ChatRequest,text:&str,memory:bool,cancel:&AtomicBool) -> Result<()> {
+        let route = json!([args.provider,args.model,args.endpoint,args.variant]).to_string();
+        let (sequence, mut messages) = {
+            let mut store = self.store()?;
+            active_workspace(&store,&args.workspace)?;
+            let exists = store.db.query_row("SELECT archived FROM desktop_chat WHERE workspace=? AND id=?",params![args.workspace,args.chat],|r|r.get::<_,bool>(0)).optional().map_err(database_error)?;
+            if exists != Some(false) { return Err("Open a chat in the active workspace first.".into()); }
+            let tx = store.db.transaction().map_err(database_error)?;
+            let mut history = tx.prepare("SELECT m.role,m.body FROM chat_message m JOIN desktop_message_route r ON r.workspace=m.workspace_id AND r.id=m.conversation_id AND r.sequence=m.sequence WHERE r.workspace=? AND r.id=? AND r.route=? ORDER BY m.sequence DESC LIMIT 12").map_err(database_error)?;
+            let mut bytes = text.len();
+            let mut messages = Vec::new();
+            let saved = history.query_map(params![args.workspace,args.chat,route],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))
+                .map_err(database_error)?.collect::<rusqlite::Result<Vec<_>>>().map_err(database_error)?;
+            for pair in saved.chunks_exact(2) {
+                let [(answer_role,answer),(prompt_role,prompt)] = pair else { break };
+                bytes += answer.len() + prompt.len();
+                if answer_role != "assistant" || prompt_role != "user" || answer.len()>24000 || bytes > 63900 { break; }
+                messages.push(json!({"role":"assistant","content":answer}));
+                messages.push(json!({"role":"user","content":prompt}));
+            }
+            drop(history);
+            messages.reverse();
+            let seq:i64=tx.query_row("SELECT coalesce(max(sequence),0)+1 FROM chat_message WHERE workspace_id=? AND conversation_id=?",params![args.workspace,args.chat],|r|r.get(0)).map_err(database_error)?;
+            let title:String=text.lines().next().unwrap_or(text).chars().take(66).collect();
+            tx.execute("INSERT INTO chat_message VALUES (?,?,?,'user',?,?)",params![args.workspace,args.chat,seq,text,now()]).map_err(database_error)?;
+            if seq == 1 { tx.execute("UPDATE conversation SET title=? WHERE workspace_id=? AND id=?",params![title,args.workspace,args.chat]).map_err(database_error)?; }
+            tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
+            tx.commit().map_err(database_error)?;
+            (seq,messages)
+        };
+        let response = if memory {
+            memory_gateway::run_at(&self.root,&args.workspace,text).map_err(|_| "Workspace memory is unavailable.".to_owned())
+        } else {
+            let prompt = if args.plan { format!("Outline a plan and wait for review.\n\n{text}") } else { text.to_owned() };
+            messages.push(json!({"role":"user","content":prompt}));
+            provider_worker::run_adapter(json!({"version":1,"operation":"chat","workspace_id":args.workspace,"provider":args.provider,"model":args.model,"endpoint":args.endpoint,"allow_remote":args.allow_remote,"mode":"chat","language":"English","variant":args.variant,"messages":messages}),cancel)
+                .and_then(|reply|reply["text"].as_str().map(str::to_owned).ok_or("The provider returned no response.".into()))
+        }?;
+        if cancel.load(Ordering::Relaxed) { return Err("Request stopped.".into()); }
+        let mut store = self.store()?;
+        let tx = store.db.transaction().map_err(database_error)?;
+        tx.execute("INSERT INTO chat_message VALUES (?,?,?,'assistant',?,?)",params![args.workspace,args.chat,sequence+1,response,now()]).map_err(database_error)?;
+        if !memory { for seq in [sequence,sequence+1] {
+            tx.execute("INSERT INTO desktop_message_route VALUES (?,?,?,?)",params![args.workspace,args.chat,seq,route]).map_err(database_error)?;
+        }}
+        tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
+        tx.commit().map_err(database_error)
+    }
+    pub fn stop(&self, workspace:&str,id:&str) -> Result<()> {
+        active_workspace(&*self.store()?,workspace)?;
+        if let Some(job)=self.jobs.lock().map_err(|_| "Chat state is unavailable.")?.get(&format!("{workspace}:{id}")) { job.store(true,Ordering::Relaxed); }
+        Ok(())
+    }
+    pub fn provider(&self,args: ProviderRequest) -> Result<Value> {
+        active_workspace(&*self.store()?, &args.workspace)?;
+        let operation = match args.operation {
+            ProviderOperation::Status => "status", ProviderOperation::SaveKey => "save_key", ProviderOperation::RemoveKey => "remove_key",
+            ProviderOperation::GoogleStatus => "google_status",ProviderOperation::GmailConnect=>"gmail_connect",ProviderOperation::GmailCheck=>"gmail_check",
+        };
+        if args.key.len()>4096 || args.account.len()>254 || args.endpoint.len()>512 { return Err("The provider setup values are too long.".into()); }
+        let reply = provider_worker::run_adapter(json!({"version":1,"operation":operation,"workspace_id":args.workspace,"provider":args.provider,"endpoint":args.endpoint,"account":args.account,"key":args.key}),&AtomicBool::new(false))?;
+        if reply["gmail_connected"].as_bool()==Some(true) {
+            self.store()?.db.execute("INSERT INTO desktop_connection VALUES (?,'Gmail',?,?) ON CONFLICT(workspace,service,account) DO UPDATE SET verified=excluded.verified",params![args.workspace,args.account.trim(),now()]).map_err(database_error)?;
+        }
+        Ok(json!({"configured":reply["configured"],"google_configured":reply["google_configured"],"gmail_connected":reply["gmail_connected"]}))
+    }
+    pub fn artifact(&self, workspace: String, id: String) -> Result<Value> {
+        let preview=self.store()?.apply(Request::PreviewMeetingArtifact{workspace,id}).map_err(report)?.artifact_preview.ok_or("Artifact unavailable.")?;
+        Ok(json!({"name":preview.artifact.name,"text":preview.text,"shortened":preview.shortened}))
+    }
+    pub fn import_artifact(&self, workspace: String, source: PathBuf) -> Result<()> {
+        self.store()?.apply(Request::ImportMeetingArtifact { workspace, source }).map(drop).map_err(report)
+    }
+    pub fn resources(&self, kind:&str) -> Result<Vec<Value>> {
+        if kind == "tools" {
+            let catalog: Value = serde_json::from_str(include_str!("../../Googleagent/tool_library.json")).map_err(|_| "Unable to read tool catalog.")?;
+            return Ok(catalog["groups"].as_array().cloned().unwrap_or_default());
+        }
+        if !["skills","agents","automations"].contains(&kind) { return Err("Unknown resource type.".into()); }
+        let root=self.root.join("library").join(kind);
+        std::fs::create_dir_all(&root).map_err(|_| "Could not open this resource library.")?;
+        let mut output=Vec::new();
+        for path in std::fs::read_dir(root).into_iter().flatten().flatten().take(300).map(|entry|entry.path()) {
+            let Ok(metadata)=path.symlink_metadata() else {continue};
+            if metadata.is_symlink() {continue}
+            let descriptor=if metadata.is_dir(){path.join("resource.json")}else{path.clone()};
+            if descriptor.extension().is_none_or(|ext|ext!="json") || descriptor.symlink_metadata().is_err_and(|_|true) {continue}
+            if descriptor.symlink_metadata().is_ok_and(|meta|meta.is_file()&&!meta.is_symlink()&&meta.len()<=16384)
+                && let Ok(raw)=std::fs::read_to_string(descriptor)
+                && let Ok(value)=serde_json::from_str::<Value>(&raw)
+                && value["kind"].as_str()==Some(kind)
+                && let Some(label)=value["name"].as_str() {
+                output.push(json!({"name":label,"description":value["description"]}));
+            }
+        }
+        Ok(output)
+    }
+}
+
+fn active_workspace(store:&Store, id:&str) -> Result<()> { meeting_artifacts::active_workspace(&store.db,id).map_err(report) }
+
+fn selected_workspace(store:&Store, workspace:&str) -> Result<()> {
+    let selected = store.db.query_row("SELECT workspace_id FROM home_selection WHERE singleton=1", [],
+        |row| row.get::<_, Option<String>>(0)).map_err(database_error)?;
+    if selected.as_deref() != Some(workspace) {
+        return Err("This workspace is no longer selected.".into());
+    }
+    active_workspace(store, workspace)
+}
+fn rows(db:&rusqlite::Connection, sql:&str, workspace:&str) -> Result<Vec<Value>> {
+    let mut query=db.prepare(sql).map_err(database_error)?;
+    let result=query.query_map([workspace],|r|r.get::<_,String>(0)).map_err(database_error)?.collect::<rusqlite::Result<Vec<_>>>().map_err(database_error)?;
+    result.into_iter().map(|row|serde_json::from_str(&row).map_err(|_|"Workspace record is unavailable.".into())).collect()
+}

@@ -40,7 +40,6 @@ pub enum Icon {
     Folder = 31,
     Plus = 32,
     Trash = 33,
-    Grid = 34,
     Chat = 35,
 }
 
@@ -50,7 +49,10 @@ impl Icon {
             "Activity" => Self::Activity,
             "Artifacts" | "Library" => Self::Artifacts,
             "Automations" => Self::Automations,
-            "Resources" => Self::Resources,
+            "Resources" | "Agents, Skills & Tools" => Self::Resources,
+            "Chats" => Self::Chat,
+            "Workspaces" => Self::Layers,
+            "New workspace" => Self::Plus,
             "Agents" => Self::Agents,
             "Skills" => Self::Skills,
             "Tools" => Self::Tools,
@@ -85,18 +87,6 @@ pub fn install(ctx: &Context) {
         egui::TextureOptions::LINEAR,
     );
     ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder icons"), texture));
-    let companion = ctx.load_texture(
-        "Wayfinder companion",
-        ColorImage::from_rgba_unmultiplied([80, 80], include_bytes!("../assets/companion.rgba")),
-        egui::TextureOptions::LINEAR,
-    );
-    ctx.data_mut(|data| data.insert_temp(Id::new("Wayfinder companion"), companion));
-}
-
-pub fn companion(ctx: &Context) -> egui::TextureId {
-    ctx.data(|data| data.get_temp::<TextureHandle>(Id::new("Wayfinder companion")))
-        .expect("configure_ui installs Wayfinder companion")
-        .id()
 }
 fn texture(ctx: &Context) -> egui::TextureId {
     ctx.data(|data| data.get_temp::<TextureHandle>(Id::new("Wayfinder icons")))

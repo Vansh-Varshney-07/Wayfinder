@@ -23,7 +23,7 @@ pub fn context(workspace: &str, query: &str) -> Result<String, String> {
     run(workspace, &format!("/recall {query}"))
 }
 
-fn run_at(
+pub(crate) fn run_at(
     root: &Path,
     workspace: &str,
     prompt: &str,
