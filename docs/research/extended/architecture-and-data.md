@@ -4,7 +4,7 @@ WF-14 · Independent research verified 2026-12-06 · Checkout `a8dc6f38f982dc555
 
 ## Wayfinder baseline
 
-ARCHITECTURE.md assigns authority to the Rust core and a separate Memory Gateway. Iron Web's storage.rs enables foreign keys, sets a five-second busy timeout and migrates in an immediate transaction up to user_version 3. It rejects a database with a later schema. The application database is still a design. SQLCipher is a candidate.
+docs/architecture/ARCHITECTURE.md assigns authority to the Rust core and a separate Memory Gateway. Iron Web's storage.rs enables foreign keys, sets a five-second busy timeout and migrates in an immediate transaction up to user_version 3. It rejects a database with a later schema. The application database is still a design. SQLCipher is a candidate.
 
 <a id="f14-01"></a>
 
@@ -12,7 +12,7 @@ ARCHITECTURE.md assigns authority to the Rust core and a separate Memory Gateway
 
 Evidence class — platform convention.
 
-Iron Web locks rusqlite 0.32.1 with bundled libsqlite3-sys 0.30.1. That tag's bundled header is SQLite 3.46.0. SQLite documents a WAL-reset bug in releases through 3.51.2, fixed in 3.51.3 and backported to 3.44.6 and 3.50.7. No journal_mode setting was found in tracked Iron Web code. Existing database journal mode can persist. database.md proposes WAL for the separate app database. [SRC-SQLHDR](https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/libsqlite3-sys/sqlite3/sqlite3.h) [SRC-WAL](https://sqlite.org/wal.html) [SRC-RSQL](https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/README.md)
+Iron Web locks rusqlite 0.32.1 with bundled libsqlite3-sys 0.30.1. That tag's bundled header is SQLite 3.46.0. SQLite documents a WAL-reset bug in releases through 3.51.2, fixed in 3.51.3 and backported to 3.44.6 and 3.50.7. No journal_mode setting was found in tracked Iron Web code. Existing database journal mode can persist. docs/architecture/database.md proposes WAL for the separate app database. [SRC-SQLHDR](https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/libsqlite3-sys/sqlite3/sqlite3.h) [SRC-WAL](https://sqlite.org/wal.html) [SRC-RSQL](https://raw.githubusercontent.com/rusqlite/rusqlite/v0.32.1/README.md)
 
 **Verification case.** At qualification record sqlite_version(), journal_mode, connection topology and applicable vendor fixes from a disposable copy. Review the upstream advisory before approving a dependency change. Source inspection identifies a conditional exposure, not an observed corrupt database.
 

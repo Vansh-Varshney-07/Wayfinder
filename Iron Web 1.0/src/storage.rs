@@ -75,12 +75,21 @@ pub fn open(path: &Path) -> Result<Connection> {
 pub type EmbeddedPassage = (std::ops::Range<usize>, Vec<f32>);
 
 pub fn save_note(db: &mut Connection, workspace: &str, text: &str) -> Result<i64> {
+    save_note_with_event(db, workspace, text, None)
+}
+
+pub fn save_note_with_event(db: &mut Connection, workspace: &str, text: &str, event: Option<&str>) -> Result<i64> {
     ensure!(!text.trim().is_empty(), "empty note");
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    if let Some(event) = event {
+        if let Some(id) = event_source(&tx, workspace, event, "episode", text)? {
+            return Ok(id);
+        }
+    }
     tx.execute(
-        "INSERT INTO memory(workspace,kind,source_text,recorded_at)
-         VALUES(?1,'episode',?2,unixepoch())",
-        params![workspace, text],
+        "INSERT INTO memory(workspace,kind,source_text,recorded_at,event_id)
+         VALUES(?1,'episode',?2,unixepoch(),?3)",
+        params![workspace, text, event],
     )?;
     let id = tx.last_insert_rowid();
     tx.execute(

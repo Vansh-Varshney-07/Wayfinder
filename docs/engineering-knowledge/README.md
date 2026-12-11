@@ -19,7 +19,7 @@ Use this catalogue to identify engineering behavior and evidence for a change. T
 
 ## UI/UX lookup
 
-For visible changes, user-facing output, or backend changes affecting the user's task, include [UI/UX requirements](requirements/ui-ux.json) beside the existing desktop, accessibility, Human–AI and domain requirements. Match `triggers` to the actual scope before reading applicable records. Check authority, prior approval, platform and `exceptions` before deciding what is required. UI/UX severity describes likely user impact in context. Priority describes scheduling and approval records the product or process authority. Use the [design context](../../design.md#design-context-for-implementation), [component inventory](../design/COMPONENT-INVENTORY.md) and [UI/UX synthesis](../research/synthesis/ui-ux-synthesis.md) to resolve questions about behavior and evidence.
+For visible changes, user-facing output, or backend changes affecting the user's task, include [UI/UX requirements](requirements/ui-ux.json) beside the existing desktop, accessibility, Human–AI and domain requirements. Match `triggers` to the actual scope before reading applicable records. Check authority, prior approval, platform and `exceptions` before deciding what is required. UI/UX severity describes likely user impact in context. Priority describes scheduling and approval records the product or process authority. Use the [design context](../design/design.md#design-context-for-implementation), [component inventory](../design/COMPONENT-INVENTORY.md) and [UI/UX synthesis](../research/synthesis/ui-ux-synthesis.md) to resolve questions about behavior and evidence.
 
 ## Maintain
 

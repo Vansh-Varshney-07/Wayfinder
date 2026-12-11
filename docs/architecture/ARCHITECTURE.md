@@ -7,8 +7,8 @@ Wayfinder is a local-first, single-user Windows desktop assistant. This plan def
 ## Sources
 
 - Product goals, first-release journeys, inherited architecture constraints, and the technical design register. The referenced Wayfinder PRD v1.0 is absent from this workspace.
-- Approved page behavior, cross-page rules, and later product decisions. [Wayfinder Product Design](design.md)
-- The Windows preview documents the previous application. Iron Web has its own architecture and predates the Wayfinder app. Desktop preview (historical reference, absent from this workspace) · [Iron Web 1.0](Iron%20Web%201.0/README.md)
+- Approved page behavior, cross-page rules, and later product decisions. [Wayfinder Product Design](../design/design.md)
+- The Windows preview documents the previous application. Iron Web has its own architecture and predates the Wayfinder app. Desktop preview (historical reference, absent from this workspace) · [Iron Web 1.0](../../Iron%20Web%201.0/README.md)
 
 ## V1 architecture plan
 
@@ -16,7 +16,7 @@ Wayfinder is a local-first, single-user Windows desktop assistant. This plan def
 
 Build a fresh Tauri 2, React, and TypeScript desktop app with a trusted Rust core and a supervised Python runtime for Hermes and qualifying parsing or analysis jobs. Integrate the existing Iron Web 1.0 Rust library into the core process behind the Memory Gateway and keep it independently testable. Start V1 with separate app data and a fresh Iron Web store. The Electron preview serves as historical reference.
 
-The release must complete J1 authorized file and document work, J2 source-backed research through artifact export, and J3 browser-assisted work with visible user handoff and verifiable outcomes. Qualify support per file format and operation, site workflow, provider, and Windows environment. The product design governs scope and exclusions. Design normal use for local-first operation with standard Windows user privileges. Approved remote services remain subject to workspace policy and authorization. New workspaces use the explicitly configured app processing policy, with Local Models Only as the initial default when none is set. [V1 journey acceptance](design.md#first-release) · PRD constraints
+The release must complete J1 authorized file and document work, J2 source-backed research through artifact export, and J3 browser-assisted work with visible user handoff and verifiable outcomes. Qualify support per file format and operation, site workflow, provider, and Windows environment. The product design governs scope and exclusions. Design normal use for local-first operation with standard Windows user privileges. Approved remote services remain subject to workspace policy and authorization. New workspaces use the explicitly configured app processing policy, with Local Models Only as the initial default when none is set. [V1 journey acceptance](../design/design.md#first-release) · PRD constraints
 
 ### Components and communication
 
@@ -89,7 +89,7 @@ One Rust core owns each per-user Wayfinder app-data root. Acquire exclusive owne
 | Browser profiles and credentials | Keep browser profile data in its session boundary and provider secrets in protected credential storage subject to B06 qualification. Keep ordinary logs and portable backups free of credentials, live sign-ins, and grants. |
 | Iron Web durable stores | One Iron Web 1.0 engine owns a shared SQLite database and one SQLite database per workspace. Each holds its own sources, claims, knowledge graph, search indexes, and context receipts. The Memory Gateway enforces current source eligibility and coordinates resumable cleanup. |
 
-Disabling memory for a workspace stops both use and updates of remembered context for its tasks, including shared memory. Moving information to shared memory requires explicit user action or approval. Portable backups omit remembered context. Stage consistent selected app data under the brief write hold in D07 and verify it before publishing. Select storage per workload and keep one authority for each record family. Qualify specialized stores against the current baseline before adoption. The Database workstream owns the detailed schema, migrations, and restore contracts. [Database design](database.md) · [Data design](design.md#page-11-data)
+Disabling memory for a workspace stops both use and updates of remembered context for its tasks, including shared memory. Moving information to shared memory requires explicit user action or approval. Portable backups omit remembered context. Stage consistent selected app data under the brief write hold in D07 and verify it before publishing. Select storage per workload and keep one authority for each record family. Qualify specialized stores against the current baseline before adoption. The Database workstream owns the detailed schema, migrations, and restore contracts. [Database design](database.md) · [Data design](../design/design.md#page-11-data)
 
 ### Execution, access, and recovery
 
@@ -124,7 +124,7 @@ These are planned increments. The implementation plan will break them into tasks
 | Scheduler and Windows lifecycle | Verify expiry, recurrence and daylight saving, event authentication and replay, resume after sleep, Security holds across restart, explicit Quit, quiet behavior, and no duplicate dispatch. |
 | Installer and updates | Verify package authenticity, clean setup, worker runtime delivery, interrupted update, compatible rollback, and preservation of newer data where possible. Set Windows, hardware, and performance targets from measured builds. |
 
-The release requires all three launch journeys and mandatory safeguards. Disable or omit isolated failing optional capabilities, verify that alternate entry points cannot enable them, and rerun affected checks. Keep the exact schema, API contracts, implementation tasks, and test fixtures in their respective project documents. Complete those documents before creating per-feature Spec Kit packages. PRD release gates · [Documentation roadmap](documentation-roadmap.md)
+The release requires all three launch journeys and mandatory safeguards. Disable or omit isolated failing optional capabilities, verify that alternate entry points cannot enable them, and rerun affected checks. Keep the exact schema, API contracts, implementation tasks, and test fixtures in their respective project documents. Complete those documents before creating per-feature Spec Kit packages. PRD release gates · [Documentation roadmap](../engineering/documentation-roadmap.md)
 
 ## Parts
 
@@ -155,7 +155,7 @@ The PRD records Tauri 2, React and TypeScript, a trusted Rust core, and a Python
 
 ### A02 — Where should Iron Web 1.0 run?
 
-Both options put memory access behind Wayfinder's Memory Gateway, which controls what the app can read and write for each workspace and task. [Design · Memory and Iron Web](design.md#memory-and-iron-web)
+Both options put memory access behind Wayfinder's Memory Gateway, which controls what the app can read and write for each workspace and task. [Design · Memory and Iron Web](../design/design.md#memory-and-iron-web)
 
 | Option | Approach | Trade-off |
 | --- | --- | --- |
@@ -223,7 +223,7 @@ Both options put memory access behind Wayfinder's Memory Gateway, which controls
 
 ### A08 — Which worker isolation route should we prototype first?
 
-The product design names OpenShell and NemoClaw as part of the intended isolation direction. A prototype should show that the selected packaged runtime can execute an authorized job within its scope, block access beyond that scope, and stop all associated work at cancellation or Quit. [Design · Worker runtime](design.md#workerruntime-architecture-discussed-later)
+The product design names OpenShell and NemoClaw as part of the intended isolation direction. A prototype should show that the selected packaged runtime can execute an authorized job within its scope, block access beyond that scope, and stop all associated work at cancellation or Quit. [Design · Worker runtime](../design/design.md#workerruntime-architecture-discussed-later)
 
 | Option | Approach | Trade-off |
 | --- | --- | --- |
@@ -294,7 +294,7 @@ Both options put the fresh app in `apps/wayfinder/` and keep Iron Web independen
 
 ## Part 2 — Workspaces, permissions, and approvals
 
-The trusted Rust core checks permission at the final protected-action boundary. The design defaults to task-only access, allows narrowly reviewed saved grants where supported, and requires fresh approval when consequential details change. The first round defines how the core represents scopes and binds approval to a specific action. [Workspaces design](design.md#page-2-workspaces) · [Security design](design.md#page-12-security)
+The trusted Rust core checks permission at the final protected-action boundary. The design defaults to task-only access, allows narrowly reviewed saved grants where supported, and requires fresh approval when consequential details change. The first round defines how the core represents scopes and binds approval to a specific action. [Workspaces design](../design/design.md#page-2-workspaces) · [Security design](../design/design.md#page-12-security)
 
 ### B01 — How should Rust represent the scope of a grant?
 
@@ -383,7 +383,7 @@ Both options require Rust to check current permissions and the exact reviewed ac
 
 ## Part 3 — Tasks, orchestration, and recovery
 
-Known workflows and agent-led tasks share one trusted execution engine. Rust validates each step against the task scope, current grants, and any required exact-action approval before dispatch. The first round covers plan detail, durable state, and where to resume. [Direct and orchestrated execution](design.md#direct-versus-orchestrated-execution) · [Activity design](design.md#page-3-activity)
+Known workflows and agent-led tasks share one trusted execution engine. Rust validates each step against the task scope, current grants, and any required exact-action approval before dispatch. The first round covers plan detail, durable state, and where to resume. [Direct and orchestrated execution](../design/design.md#direct-versus-orchestrated-execution) · [Activity design](../design/design.md#page-3-activity)
 
 ### C01 — How complete must an agent-led plan be before work starts?
 
@@ -474,7 +474,7 @@ Both options load durable pause and background policy first. Temporary tasks sti
 
 ## Part 4 — Data, search, and Iron Web
 
-Wayfinder owns application state. Iron Web 1.0 owns its separate memory store and runs inside the Wayfinder core behind the Memory Gateway. [Iron Web 1.0](Iron%20Web%201.0/README.md) · [Memory design](design.md#memory-and-iron-web) · [Data design](design.md#page-11-data)
+Wayfinder owns application state. Iron Web 1.0 owns its separate memory store and runs inside the Wayfinder core behind the Memory Gateway. [Iron Web 1.0](../../Iron%20Web%201.0/README.md) · [Memory design](../design/design.md#memory-and-iron-web) · [Data design](../design/design.md#page-11-data)
 
 ### D01 — What should the Iron Web 1.0 integration prove?
 
@@ -538,7 +538,7 @@ Both options use Windows-protected key storage. Provider credentials follow B06.
 
 ### D07 — How should a portable backup capture data while Wayfinder is in use?
 
-Both options follow the Data page's scope review and verify the completed backup before publishing it. The backup includes only the selected, eligible records and files. [Data design](design.md#page-11-data)
+Both options follow the Data page's scope review and verify the completed backup before publishing it. The backup includes only the selected, eligible records and files. [Data design](../design/design.md#page-11-data)
 
 | Option | Approach | Advantage | Disadvantage |
 | --- | --- | --- | --- |
@@ -551,7 +551,7 @@ Both options follow the Data page's scope review and verify the completed backup
 
 ## Part 5 — Agents, skills, tools, and models
 
-The approved design supports automatic agent and model selection, manual agent override, compatible fallbacks, and scoped tool discovery. Rust owns final authorization and records the versions and effective choices used at runtime. Part 5 defines the architecture. The MCP and Integrations documents will hold their detailed contracts. [Agents design](design.md#page-6-agents) · [Tools design](design.md#page-8-tools) · [Security design](design.md#page-12-security)
+The approved design supports automatic agent and model selection, manual agent override, compatible fallbacks, and scoped tool discovery. Rust owns final authorization and records the versions and effective choices used at runtime. Part 5 defines the architecture. The MCP and Integrations documents will hold their detailed contracts. [Agents design](../design/design.md#page-6-agents) · [Tools design](../design/design.md#page-8-tools) · [Security design](../design/design.md#page-12-security)
 
 ### E01 — How should Wayfinder choose an agent automatically?
 
@@ -566,7 +566,7 @@ The approved design supports automatic agent and model selection, manual agent o
 
 ### E02 — How should Wayfinder store a reviewed tool contract?
 
-Built-in and MCP actions both require final authorization. MCP discovery can report available actions and schemas. Tools Q41 requires review for every change to an enabled MCP action, including wording-only changes. [Tools Q41](design.md#tools-decisions-q36-to-q43)
+Built-in and MCP actions both require final authorization. MCP discovery can report available actions and schemas. Tools Q41 requires review for every change to an enabled MCP action, including wording-only changes. [Tools Q41](../design/design.md#tools-decisions-q36-to-q43)
 
 | Option | Approach | Advantage | Disadvantage |
 | --- | --- | --- | --- |
@@ -592,7 +592,7 @@ Both options enforce workspace processing policy, agent restrictions, current au
 
 ### E04 — How should a run preserve the agent and skill versions it used?
 
-Both options record the exact versions used. Explicitly pinned versions follow the approved queue and reconfiguration rules. Effective access is rechecked when a run resumes or takes an action. [Skills design](design.md#page-7-skills)
+Both options record the exact versions used. Explicitly pinned versions follow the approved queue and reconfiguration rules. Effective access is rechecked when a run resumes or takes an action. [Skills design](../design/design.md#page-7-skills)
 
 | Option | Approach | Advantage | Disadvantage |
 | --- | --- | --- | --- |
@@ -605,7 +605,7 @@ Both options record the exact versions used. Explicitly pinned versions follow t
 
 ### E05 — When should a worker receive its shortlist of tools?
 
-Rust filters action definitions to the current job and workspace. The existence of a tool on the shortlist grants no permission to invoke it. [Tools design](design.md#page-8-tools)
+Rust filters action definitions to the current job and workspace. The existence of a tool on the shortlist grants no permission to invoke it. [Tools design](../design/design.md#page-8-tools)
 
 | Option | Approach | Advantage | Disadvantage |
 | --- | --- | --- | --- |
@@ -631,7 +631,7 @@ Both options use on-demand workers and a task-wide budget. Rust validates each c
 
 ## Part 6 — Files, research, and artifacts
 
-J1 covers authorized file and document work. J2 covers source-backed research through artifact generation, revision, and export. Both use the Rust-owned dispatch and recovery path. Support is declared per format and operation. Editing a linked original requires the applicable scope and review, and a managed artifact version is available only after it passes verification. [V1 journey acceptance map](design.md#first-release) · [Artifacts design](design.md#page-4-artifacts)
+J1 covers authorized file and document work. J2 covers source-backed research through artifact generation, revision, and export. Both use the Rust-owned dispatch and recovery path. Support is declared per format and operation. Editing a linked original requires the applicable scope and review, and a managed artifact version is available only after it passes verification. [V1 journey acceptance map](../design/design.md#first-release) · [Artifacts design](../design/design.md#page-4-artifacts)
 
 ### P6-Q1 — How should we select the first supported file formats?
 
@@ -709,7 +709,7 @@ This choice applies to Wayfinder-owned output. Linked originals stay in the user
 
 ## Part 7 — Browser sessions and connections
 
-Browser Sessions owns managed browser profiles. Connections owns provider accounts and their API assignments. Their identities, authorization, and health remain separate. Rust-owned adapters apply the final scope and approval checks. Browser sign-in, MFA, and CAPTCHA use visible user handoff. Each consequential submission requires its own review, and uncertain outcomes follow C06 and C07. [Connections design](design.md#page-9-connections) · [Browser Sessions design](design.md#page-10-browser-sessions)
+Browser Sessions owns managed browser profiles. Connections owns provider accounts and their API assignments. Their identities, authorization, and health remain separate. Rust-owned adapters apply the final scope and approval checks. Browser sign-in, MFA, and CAPTCHA use visible user handoff. Each consequential submission requires its own review, and uncertain outcomes follow C06 and C07. [Connections design](../design/design.md#page-9-connections) · [Browser Sessions design](../design/design.md#page-10-browser-sessions)
 
 ### P7-Q1 — Which browser host should we prototype first?
 
@@ -761,7 +761,7 @@ Saved sessions keep their separate identities and profile data. Temporary sessio
 
 ### P7-Q5 — How should browser control transfer between the agent and the user?
 
-The design allows one task to control a session at a time. A user handoff pauses agent input and capture. Resuming checks the current site, expected account, and relevant approval again. [Browser handoff decisions](design.md#page-10-browser-sessions)
+The design allows one task to control a session at a time. A user handoff pauses agent input and capture. Resuming checks the current site, expected account, and relevant approval again. [Browser handoff decisions](../design/design.md#page-10-browser-sessions)
 
 | Option | Approach | Advantage | Disadvantage |
 | --- | --- | --- | --- |
@@ -787,7 +787,7 @@ Both options tie evidence to the reviewed action and expected site, session, and
 
 ## Part 8 — Background work and Windows lifecycle
 
-Sign-in launch and Background Work both start off. Explicit Quit stops supervised work. Security's emergency pause persists across restart, and enabling Background Work preserves Security holds. The scheduler must run under the startup recovery gate in C07. An interrupted occurrence keeps its original run record, and each automation has a maximum of five pending queue entries. [Automations design](design.md#page-5-automations) · [Security design](design.md#page-12-security) · [Settings design](design.md#page-13-settings)
+Sign-in launch and Background Work both start off. Explicit Quit stops supervised work. Security's emergency pause persists across restart, and enabling Background Work preserves Security holds. The scheduler must run under the startup recovery gate in C07. An interrupted occurrence keeps its original run record, and each automation has a maximum of five pending queue entries. [Automations design](../design/design.md#page-5-automations) · [Security design](../design/design.md#page-12-security) · [Settings design](../design/design.md#page-13-settings)
 
 ### P8-Q1 — Where should the scheduler run?
 
@@ -867,7 +867,7 @@ Activity keeps the actionable item available under either option. Windows notifi
 
 ## Part 9 — Desktop interface and input
 
-React and TypeScript render the desktop interface in Tauri. Typed desktop commands and scoped events connect it to the Rust core under A05. Rust owns workspace, task, and approval state. The product design governs visual and interaction behavior, including keyboard operation, focus return, scalable text, reduced motion, and screen-reader announcements. [Shared visual and interaction design](design.md#shared-visual-and-interaction-design) · PRD user experience
+React and TypeScript render the desktop interface in Tauri. Typed desktop commands and scoped events connect it to the Rust core under A05. Rust owns workspace, task, and approval state. The product design governs visual and interaction behavior, including keyboard operation, focus return, scalable text, reduced motion, and screen-reader announcements. [Shared visual and interaction design](../design/design.md#shared-visual-and-interaction-design) · PRD user experience
 
 ### P9-Q1 — How should the frontend stay in sync with the core?
 
@@ -949,7 +949,7 @@ Both options keep focus stable during task updates and announce meaningful chang
 
 ## Part 10 — Packaging, migration, and release verification
 
-V1 must prove the three launch journeys on supported Windows environments. A05 and A06 govern communication. A08, B06, D06, and Part 7 record prototype choices whose production support still needs evidence. The installer and updater need to preserve recoverable work and leave a supported recovery path after failure. PRD quality gates · PRD release verification · [Settings design](design.md#page-13-settings)
+V1 must prove the three launch journeys on supported Windows environments. A05 and A06 govern communication. A08, B06, D06, and Part 7 record prototype choices whose production support still needs evidence. The installer and updater need to preserve recoverable work and leave a supported recovery path after failure. PRD quality gates · PRD release verification · [Settings design](../design/design.md#page-13-settings)
 
 ### P10-Q1 — How should V1 handle data from the old preview?
 

@@ -49,10 +49,10 @@
       "test_paths": [],
       "decision_authority": "agentic-system",
       "approval_status": "approved",
-      "approval_basis": "ARCHITECTURE.md B01–07 governs action-bound grants and WF-NFR-01 tests denial.",
+      "approval_basis": "docs/architecture/ARCHITECTURE.md B01–07 governs action-bound grants and WF-NFR-01 tests denial.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"
@@ -105,7 +105,7 @@
       "approval_status": "proposed",
       "approval_basis": "Memory context budgets exist in Iron Web, not in a connected assistant.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -160,7 +160,7 @@
       "approval_status": "proposed",
       "approval_basis": "Approved provider and supported capability matrix remain open.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -212,8 +212,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Approved numerical budgets and recurring paid cost remain founder decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -272,8 +272,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-12 and architecture authorization separate evidence and privilege.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"
@@ -336,8 +336,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -396,8 +396,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-08, WF-NFR-09 and architecture's supervised worker scope.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -455,8 +455,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -512,7 +512,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -566,8 +566,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-runtime-integration"
@@ -626,10 +626,10 @@
       "test_paths": [],
       "decision_authority": "agentic-system",
       "approval_status": "approved",
-      "approval_basis": "ARCHITECTURE.md B01–B07 and WF-NFR-01.",
+      "approval_basis": "docs/architecture/ARCHITECTURE.md B01–B07 and WF-NFR-01.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"
@@ -689,7 +689,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"
@@ -746,8 +746,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-01 and WF-NFR-12 define scoped launch checks.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"
@@ -809,7 +809,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-security-and-privacy"

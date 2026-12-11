@@ -1,22 +1,18 @@
 ---
 name: automatic-change-impact-analysis
 description: >-
-  Inspect a Wayfinder development change and find requirements, dependencies, risks, skills and tests. Use only after the founder accepts the standard offer or explicitly requests this analysis.
+  Inspect a Wayfinder development change and find requirements, dependencies, risks, skills and tests. Use only when explicitly requested.
 ---
 
 # Automatic Change-Impact Analysis
 
 ## Invocation
 
-Offer this once per distinct development change or coherent implementation task before implementation. Use this exact text.
-
-> Do you want me to run Automatic Change-Impact Analysis for this change to identify additional requirements, edge cases, dependencies, risks and testing obligations?
-
-On explicit request invoke it directly. On acceptance perform analysis before implementation. Reoffer only when scope materially expands. On decline follow normal methodology and relevant safety, correctness and verification obligations. On a request to remember a permanent requirement use [knowledge maintenance](../wayfinder-knowledge-maintenance/SKILL.md), preserving approval status and future retrieval. Acceptance authorizes the analysis within the user's scope.
+Invoke directly on explicit request. Perform the analysis within the requested scope before implementation. Use [knowledge maintenance](../wayfinder-knowledge-maintenance/SKILL.md) for requests to retain a permanent requirement.
 
 ## UI/UX impact within the same analysis
 
-When visible interfaces, navigation, controls, window behavior, copy, accessibility, tokens, AI feedback, permission/approval, or effects on memory, workflows, integrations or artifacts change, trace the user's path and backend outcome together. Load [design context](../../../design.md#design-context-for-implementation), [UI/UX catalogue](../../../docs/engineering-knowledge/requirements/ui-ux.json), [state inventory](../../../docs/design/COMPONENT-INVENTORY.md) and [matching skills](../../../docs/engineering/SKILL-REGISTRY.md#uiux-capability-owners). Include direct and indirect effects, current and target runtimes, relevant states, focus and recovery, authority, and rendered/interaction checks in the same report. Baseline UI/UX obligations apply after decline through the normal methodology. Retain an explicitly remembered requirement with its status, evidence, affected states and future trigger through the existing maintenance procedure.
+When visible interfaces, navigation, controls, window behavior, copy, accessibility, tokens, AI feedback, permission/approval, or effects on memory, workflows, integrations or artifacts change, trace the user's path and backend outcome together. Load [design context](../../../docs/design/design.md#design-context-for-implementation), [UI/UX catalogue](../../../docs/engineering-knowledge/requirements/ui-ux.json), [state inventory](../../../docs/design/COMPONENT-INVENTORY.md) and [matching skills](../../../docs/engineering/SKILL-REGISTRY.md#uiux-capability-owners). Include direct and indirect effects, current and target runtimes, relevant states, focus and recovery, authority, and rendered/interaction checks in the same report. Baseline UI/UX obligations apply through the normal methodology. Retain an explicitly remembered requirement with its status, evidence, affected states and future trigger through the existing maintenance procedure.
 
 ## Procedure
 
@@ -35,7 +31,7 @@ When visible interfaces, navigation, controls, window behavior, copy, accessibil
 13. Distinguish routine authorized obligations, optional recommendations, pending founder decisions and risk. Preserve known approvals and hold unauthorized effects.
 14. Return the report below with actual repo-backed results.
 15. Carry supported, applicable and already authorized work and tests into the implementation plan.
-16. After implementation compare actual diff, scope and observed checks against the report. Record new impacts and offer an expanded pass when required.
+16. After implementation compare the diff, scope, and observed checks against the report. Record new impacts and apply the decision rules to material scope changes.
 
 ## Report
 

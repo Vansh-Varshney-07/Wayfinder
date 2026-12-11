@@ -4,7 +4,7 @@ Recorded 2026-12-06. Checkout baseline `f42effe2951f73415ff58b597390bed295f02e69
 
 ## Scope and result
 
-UIUX-01 through UIUX-22 delivered the UI/UX governance extension in the existing repository owners. The [task ledger](../../../TASKS-UIUX.md) includes the original document-only planning checkpoint, dependencies and evidence links. [Design context](../../../design.md#design-context-for-implementation) · [Component inventory](../../design/COMPONENT-INVENTORY.md) · [Research synthesis](../../research/synthesis/ui-ux-synthesis.md) · [UI/UX catalogue](../../engineering-knowledge/requirements/ui-ux.json) · [Skill routing](../SKILL-REGISTRY.md#uiux-capability-owners)
+UIUX-01 through UIUX-22 delivered the UI/UX governance extension in the existing repository owners. The [task ledger](../TASKS-UIUX.md) includes the original document-only planning checkpoint, dependencies and evidence links. [Design context](../../design/design.md#design-context-for-implementation) · [Component inventory](../../design/COMPONENT-INVENTORY.md) · [Research synthesis](../../research/synthesis/ui-ux-synthesis.md) · [UI/UX catalogue](../../engineering-knowledge/requirements/ui-ux.json) · [Skill routing](../SKILL-REGISTRY.md#uiux-capability-owners)
 
 The preserved handbook has 37 original IDs. Seven domain reports produced 22 linked findings and 49 added source entries. The catalogue adds 15 UI/UX requirements and the registry covers 13 UI/UX capabilities. The implementation scope is docs, governance tools, skills and synthetic visual evidence.
 

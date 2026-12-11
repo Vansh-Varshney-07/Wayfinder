@@ -50,7 +50,7 @@
       "approval_status": "standard-conditional",
       "approval_basis": "Applicable MSIX signing and selected channel dictate trust.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -100,10 +100,10 @@
       "test_paths": [],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "ARCHITECTURE.md Part 10 and WF-NFR-13 define app/data recovery expectations.",
+      "approval_basis": "docs/architecture/ARCHITECTURE.md Part 10 and WF-NFR-13 define app/data recovery expectations.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -155,7 +155,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-10 requires measured baseline; values are open.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -209,7 +209,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -268,7 +268,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-07 and WF-NFR-08.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -321,8 +321,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md",
-        "TASKS.md"
+        "docs/product/Wayfinder_PRD_v1.0.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -379,8 +379,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-13 and WF-NFR-15 require support and restore evidence.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -438,7 +438,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -493,8 +493,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -552,7 +552,7 @@
       "approval_status": "approved",
       "approval_basis": "Master §7 and active authorized governance workflow, alongside existing CI.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -608,7 +608,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -669,7 +669,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"
@@ -725,7 +725,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-05 and WF-NFR-06.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-quality-and-release"

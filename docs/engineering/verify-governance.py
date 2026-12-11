@@ -22,12 +22,7 @@ KNOWLEDGE = ROOT / "docs/engineering-knowledge"
 RESEARCH = ROOT / "docs/research"
 HANDBOOK = RESEARCH / "original/deep-research-report.md"
 UIUX_HANDBOOK = RESEARCH / "original/ui-ux-engineering-handbook.md"
-UIUX_LEDGER = ROOT / "TASKS-UIUX.md"
-OFFER = (
-    "Do you want me to run Automatic Change-Impact Analysis for this change "
-    "to identify additional requirements, edge cases, dependencies, risks "
-    "and testing obligations?"
-)
+UIUX_LEDGER = ROOT / "docs/engineering/TASKS-UIUX.md"
 BASELINE = "a8dc6f38f982dc555489c4669b775531525163a3"
 UIUX_BASELINE = "f42effe2951f73415ff58b597390bed295f02e69"
 
@@ -98,7 +93,7 @@ def check_file_refs(path, target):
 
 def check_document_links():
     documents = [
-        ROOT / "TASKS.md",
+        ROOT / "docs/engineering/TASKS.md",
         UIUX_LEDGER,
         ROOT / "AGENTS.md",
         *list((ROOT / ".agents/skills").rglob("*.md")),
@@ -191,7 +186,7 @@ def check_archive():
 
 
 def check_tasks():
-    text = read(ROOT / "TASKS.md")
+    text = read(ROOT / "docs/engineering/TASKS.md")
     expected = {f"WF-{n:02}" for n in range(1, 45)}
     tasks = re.findall(r"^### (WF-\d{2}) — ", text, re.M)
     statuses = re.findall(r"^\| (WF-\d{2}) \| [^|]+ \| ([^|]+) \|", text, re.M)
@@ -247,7 +242,7 @@ def check_catalogue():
         reverse = {entry["id"] for entry in entries.values() if key in entry["finding_ids"]}
         require(reverse and reverse == set(finding["requirement_ids"]), f"Incomplete finding join {key}")
     check_acyclic({key: value["depends_on"] for key, value in entries.items()}, "required dependencies")
-    product = set(re.findall(r"\bWF-NFR-\d{2}\b", read(ROOT / "Wayfinder_PRD_v1.0.md")))
+    product = set(re.findall(r"\bWF-NFR-\d{2}\b", read(ROOT / "docs/product/Wayfinder_PRD_v1.0.md")))
     cited = re.findall(r"^\| (WF-NFR-\d{2}) \| ([^|]+) \|", read(KNOWLEDGE / "product-references.md"), re.M)
     require({item[0] for item in cited} == product, "Missing PRD NFR mapping")
     for _, row in cited:
@@ -312,22 +307,13 @@ def check_application_diff():
 
 def check_root():
     text = read(ROOT / "AGENTS.md")
-    mandatory = (
-        "MANDATORY: Before performing any task, planning, research, implementation, debugging, "
-        "refactoring, file modification or other action related to Wayfinder, read and follow the "
-        "current root AGENTS.md and any applicable scoped agent instructions. Do not proceed with "
-        "repository modifications until the relevant instructions and mandatory supporting documents "
-        "have been loaded."
-    )
-    require(mandatory in text[:600], "Missing prominent mandatory entry point")
-    require(text.count(OFFER) == 1, "Expected one exact analysis offer")
     routes = (
-        "Wayfinder_PRD_v1.0.md", "ARCHITECTURE.md", "design.md", "database.md",
-        "documentation-roadmap.md", "DEVELOPMENT-METHODOLOGY.md", "AI-AND-FOUNDER-DECISIONS.md",
-        "engineering-knowledge/catalogue.json", "automatic-change-impact-analysis/SKILL.md",
-        "SKILL-REGISTRY.md", "research/README.md", "DOCUMENTATION-AUDIT.md",
+        "docs/product/Wayfinder_PRD_v1.0.md",
+        "docs/design/design.md",
+        "docs/architecture/ARCHITECTURE.md",
     )
-    require(all(route in text for route in routes), "Missing required direct route in AGENTS.md")
+    require(all(route in text and (ROOT / route).is_file() for route in routes),
+            "Missing PRD, design, or architecture route in AGENTS.md")
     require(len(text.encode("utf-8")) < 32768, "Root instructions exceed default project limit")
 
 
@@ -338,7 +324,7 @@ def check_tabletops(task):
     spec = spec_from_file_location("tabletops", path)
     tabletop = module_from_spec(spec)
     spec.loader.exec_module(tabletop)
-    return tabletop.run(task, ROOT, check_catalogue(), check_skills(), OFFER)
+    return tabletop.run(task, ROOT, check_catalogue(), check_skills())
 
 
 def check_uiux_scope():
@@ -381,17 +367,14 @@ def check_uiux():
     require(all(row["skill_id"] in skills for row in capabilities.values()), "Unknown UI/UX skill owner")
     root = read(ROOT / "AGENTS.md")
     require(all(route in root for route in (
-        "requirements/ui-ux.json",
+        "UI-UX-GUIDELINES.md",
         "COMPONENT-INVENTORY.md",
-        "#uiux-development-and-verification",
-        "#uiux-capability-owners",
-        "#uiux-decision-authority",
+        "SKILL-REGISTRY.md",
     )), "Missing required UI/UX route")
     impact = ROOT / skills["automatic-change-impact-analysis"]["path"]
     invocation = yaml.safe_load(read(impact.parent / "agents/openai.yaml"))
     require(invocation["policy"]["allow_implicit_invocation"] is False, "UI/UX analysis must respect consent")
     require("wayfinder-ui-ux" in skills["automatic-change-impact-analysis"]["routes"], "Missing impact route")
-    require(read(impact).count(OFFER) == 1, "UI/UX analysis must use the existing offer once")
 
     schema = json_file(KNOWLEDGE / "requirements.schema.json")
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
@@ -400,7 +383,7 @@ def check_uiux():
         fixture = copy.deepcopy(group)
         del fixture["requirements"][0][field]
         require(not validator.is_valid(fixture), f"UI/UX schema accepted missing {field}")
-    design = ROOT / "design.md"
+    design = ROOT / "docs/design/design.md"
     section = read(design).split("## Design context for implementation\n", 1)[1].split("\n## ", 1)[0]
     for target in re.findall(r"\]\((<[^>]+>|[^\s()]+)\)", section):
         check_file_refs(design, target)
@@ -482,7 +465,6 @@ def check_task(number, setup_scope=False):
             path = read_skills()["automatic-change-impact-analysis"]["path"]
             policy = yaml.safe_load(read((ROOT / path).parent / "agents/openai.yaml"))
             require(policy["policy"]["allow_implicit_invocation"] is False, "Analysis consent misconfigured")
-            require(OFFER in read(ROOT / path), "Analysis wording missing")
     elif number == 38:
         check_source_joins()
     elif number == 39:

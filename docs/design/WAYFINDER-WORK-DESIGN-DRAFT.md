@@ -60,7 +60,7 @@ Use the same walkthrough for each proposed change. Observe first clicks and wron
 2. Run J2 research-to-artifact through the same destination, with sources and revision history. Do the same for J3 user takeover and uncertain submission. Add new structure only when a journey demonstrates a missing role.
 3. Extend the task model to scheduled runs. Qualify restart, expired or changed approval, interrupted dispatch, narrow viewport, Windows Narrator and appearance settings before calling the experience ready.
 
-The browser prototype is an offline simulation with in-memory fixture state, one sample file task per workspace, and two concept palettes. The expanded product map below adds the other entry points and sample interactions. Production search, multiple active tasks, account setup, persistence, native dialogs, and platform accessibility need separate implementation and qualification. [PRD journeys](../../Wayfinder_PRD_v1.0.md#4-primary-user-journeys-and-acceptance-scenarios) · [V1 architecture](../../ARCHITECTURE.md#v1-architecture-plan) · [Data model](../../database.md)
+The browser prototype is an offline simulation with in-memory fixture state, one sample file task per workspace, and two concept palettes. The expanded product map below adds the other entry points and sample interactions. Production search, multiple active tasks, account setup, persistence, native dialogs, and platform accessibility need separate implementation and qualification. [PRD journeys](../product/Wayfinder_PRD_v1.0.md#4-primary-user-journeys-and-acceptance-scenarios) · [V1 architecture](../architecture/ARCHITECTURE.md#v1-architecture-plan) · [Data model](../architecture/database.md)
 
 ## Expanded product map
 
@@ -98,7 +98,7 @@ The status column concerns source evidence, not the HTML's simulated actions. A 
 | Library | Revisions and export | V1 plan | Design Page 4 |
 | Library | Collections and trash | V1 plan | Design Page 4 |
 | Automations | Automation library | Desktop discovery + V1 plan | Design Page 5 / resource_library.rs |
-| Automations | Schedules and triggers | V1 plan + later | Design Page 5 / database.md |
+| Automations | Schedules and triggers | V1 plan + later | Design Page 5 / docs/architecture/database.md |
 | Automations | Run history | V1 plan | Design Page 5 |
 | Automations | Background work | V1 plan | Design Page 13 / Architecture Part 8 |
 | Manage | Workspace management | Desktop + V1 plan | Design Page 2 / workspaces.rs |
@@ -109,8 +109,8 @@ The status column concerns source evidence, not the HTML's simulated actions. A 
 | Manage | Browser sessions | V1 plan | Design Page 10 |
 | Manage | Models and providers | Desktop | provider_chat.rs |
 | Manage | Memory and provenance | Desktop commands + V1 plan | README / Iron Web workspace_memory.md |
-| Manage | Storage and retention | Desktop counts + V1 plan | Design Page 11 / database.md |
-| Manage | Backup and restore | V1 plan | Design Page 11 / database.md |
+| Manage | Storage and retention | Desktop counts + V1 plan | Design Page 11 / docs/architecture/database.md |
+| Manage | Backup and restore | V1 plan | Design Page 11 / docs/architecture/database.md |
 | Manage | Permissions and security | V1 plan | Design Page 12 |
 | Manage | Settings and profile | Desktop + V1 plan | Design Page 13 / main.rs |
 
@@ -131,7 +131,7 @@ Record the user outcome, owner, inputs, stored results, scope, permission and re
 
 Track undocumented ideas as open rows with a source or owner when available. Meeting capture, cloud transcription, Google writes, standalone Iron Web behavior and the native checkpoints are separate bodies of evidence. The shell should show their actual readiness and eligibility. The Home redesign below explores the Widget and companion within the existing navigation. Voice input remains paused in the documented direction.
 
-[Product requirements](../../Wayfinder_PRD_v1.0.md#5-functional-requirements-catalogue) · [Thirteen product design areas](../../design.md) · [Technical architecture](../../ARCHITECTURE.md) · [Storage and recovery](../../database.md) · [Current UI inventory](COMPONENT-INVENTORY.md) · [Desktop checkpoint](../../README.md) · [Worker capabilities](../../apps/wayfinder/Googleagent/README.md#tool-inventory-and-connector-contract) · [Workspace memory](../../Iron%20Web%201.0/workspace_memory.md) · [Open engineering work](../../TASKS.md)
+[Product requirements](../product/Wayfinder_PRD_v1.0.md#5-functional-requirements-catalogue) · [Thirteen product design areas](design.md) · [Technical architecture](../architecture/ARCHITECTURE.md) · [Storage and recovery](../architecture/database.md) · [Current UI inventory](COMPONENT-INVENTORY.md) · [Desktop checkpoint](../../README.md) · [Worker capabilities](../../apps/wayfinder/Googleagent/README.md#tool-inventory-and-connector-contract) · [Workspace memory](../../Iron%20Web%201.0/workspace_memory.md) · [Open engineering work](../engineering/TASKS.md)
 
 ### Review these routes
 
@@ -155,7 +155,7 @@ Home uses a workspace heading, a contour-backed composer, a work list and an att
 
 Retain the five-destination navigation. Keep the assistant and Widget as entry points into the same app records. In production, returning from a task or artifact to the Assistant should recover its workspace conversation. A consequential action retains its own task review.
 
-[Design Home decisions H18–H21](../../design.md#dashboard-composition-and-companion-placeholders) · [Human–AI interaction requirements](../engineering-knowledge/requirements/ui-ux.json)
+[Design Home decisions H18–H21](design.md#dashboard-composition-and-companion-placeholders) · [Human–AI interaction requirements](../engineering-knowledge/requirements/ui-ux.json)
 
 
 ## App-wide visual system study

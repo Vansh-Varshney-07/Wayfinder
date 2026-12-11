@@ -1,6 +1,6 @@
 # Wayfinder native desktop audit
 
-Baseline `f42effe2951f73415ff58b597390bed295f02e69`. Reviewed the current eframe/egui 0.33.3 Windows app, its route and component code, the [product design](../../design.md), [PRD](../../Wayfinder_PRD_v1.0.md), [component inventory](COMPONENT-INVENTORY.md), and the applicable [UI/UX knowledge](../engineering-knowledge/requirements/ui-ux.json). The approved V1 target has a separate runtime. App-wide changes here apply to the current desktop.
+Baseline `f42effe2951f73415ff58b597390bed295f02e69`. Reviewed the current eframe/egui 0.33.3 Windows app, its route and component code, the [product design](design.md), [PRD](../product/Wayfinder_PRD_v1.0.md), [component inventory](COMPONENT-INVENTORY.md), and the applicable [UI/UX knowledge](../engineering-knowledge/requirements/ui-ux.json). The approved V1 target has a separate runtime. App-wide changes here apply to the current desktop.
 
 ## December 7 native interface polish
 
@@ -113,7 +113,7 @@ The reported Tools route rendered a static placeholder even though the Google ag
 
 ## Folder discovery and all-page captures
 
-Inspected the native egui desktop using an isolated Windows profile with two demo workspaces, a redacted activity event, an imported text artifact record and synthetic library packages. The [screenshot folder](../../screenshots/) contains all 13 product surfaces, including the Workspaces picker and Connections within Settings. It also contains Profile, Gmail tool details and the App assistant tab. Captures are at 1202×831 and 1536×816 window bounds in Moonlight Silver. The maximized Tools view shows three columns and the distinct local discovery section. Opened Gmail Details and followed its connection link. The Agents page showed the external fixture and Settings showed the built-in assistant.
+Inspected the native egui desktop using an isolated Windows profile with two demo workspaces, a redacted activity event, an imported text artifact record and synthetic library packages. The [screenshot folder](screenshots/) contains all 13 product surfaces, including the Workspaces picker and Connections within Settings. It also contains Profile, Gmail tool details and the App assistant tab. Captures are at 1202×831 and 1536×816 window bounds in Moonlight Silver. The maximized Tools view shows three columns and the distinct local discovery section. Opened Gmail Details and followed its connection link. The Agents page showed the external fixture and Settings showed the built-in assistant.
 
 The impact review applied architecture E02 and E04, ART-001 and ART-005, and UIUX-001, UIUX-005, UIUX-008 and UIUX-013. The native folder scanner handles presentation metadata and skips linked paths, wrong kinds, oversized descriptors and invalid entries. It does not load skill instructions or alter tool registration, workspace permissions, scheduler state, or managed artifact storage. Folder discovery creates its directories lazily; page entry and Refresh folder rescan them. No database migration was needed.
 
@@ -123,7 +123,7 @@ Verified 19 Rust tests with two opt-in tests skipped, 41 Python tests, formattin
 
 Removed the shared folder header, Refresh folder control, path and setup copy from Tools, Agents, Skills and Automations. The entry scan still runs on page entry, and discovered items display their registration status. The Tools list omits its discovery section when there are no discovered tools. Folder guidance lives in the [README](../../README.md#local-resource-folders). The impact review applied UIUX-001, UIUX-005 and UIUX-008 to the shared native list. The scanner, data ownership and registration boundary kept their existing behavior.
 
-Observed all four populated resource views in the isolated Windows egui profile and replaced their captures in the [screenshot folder](../../screenshots/). Tools was checked at default and maximized size. The locked Windows build, formatting, Clippy and 19 Rust tests passed. Two opt-in provider tests were skipped. Native assistive technology was outside this pass.
+Observed all four populated resource views in the isolated Windows egui profile and replaced their captures in the [screenshot folder](screenshots/). Tools was checked at default and maximized size. The locked Windows build, formatting, Clippy and 19 Rust tests passed. Two opt-in provider tests were skipped. Native assistive technology was outside this pass.
 
 ## Native V2 verification
 

@@ -111,5 +111,5 @@ Core slice can be built and verified with synthetic fixtures.
 Earlier plans
   iron_web_unified_memory_project_plan.txt
   docker_implementation_plan.txt
-  ../design.md
+  ../docs/design/design.md
 

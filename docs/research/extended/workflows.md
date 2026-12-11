@@ -4,7 +4,7 @@ WF-11 · Independent research verified 2026-12-06 · Checkout `a8dc6f38f982dc555
 
 ## Wayfinder baseline
 
-PRD and architecture C05/C06 require verification after an uncertain external effect. database.md records a five-pending-slot limit per automation and pins runs to a published workflow revision. The desktop has no scheduler or durable dispatch engine.
+PRD and architecture C05/C06 require verification after an uncertain external effect. docs/architecture/database.md records a five-pending-slot limit per automation and pins runs to a published workflow revision. The desktop has no scheduler or durable dispatch engine.
 
 <a id="f11-01"></a>
 

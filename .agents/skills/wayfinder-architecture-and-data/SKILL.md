@@ -8,7 +8,7 @@ description: >-
 
 ## Scope the decision
 
-Read [ARCHITECTURE.md](../../../ARCHITECTURE.md), [database design](../../../database.md), [data findings](../../../docs/research/extended/architecture-and-data.md), model/readiness references and approval authority. Inspect entry points and actual lockfiles. Keep existing owner boundaries and thin module contracts. Start with one observable slice.
+Read [docs/architecture/ARCHITECTURE.md](../../../docs/architecture/ARCHITECTURE.md), [database design](../../../docs/architecture/database.md), [data findings](../../../docs/research/extended/architecture-and-data.md), model/readiness references and approval authority. Inspect entry points and actual lockfiles. Keep existing owner boundaries and thin module contracts. Start with one observable slice.
 
 1. Identify each mutable fact and its owner. Trace UI, Rust, worker, memory and service events, actor/workspace, version and error path. Check authorization, idempotency, expected races, revisions, and compatibility with existing callers and stored data.
 2. For schema and migration, state current and target versions, transaction/rollback and lock strategy, rebuildable indexes, preserved fields, sample legacy data and failure recovery. Do not infer journal mode or security from a package name. Identify explicit version/release evidence.

@@ -1,6 +1,6 @@
 # Catalogue decisions and exceptions
 
-Active founder decisions are indexed in [TASKS.md](../../TASKS.md) and governed by [decision authority](../engineering/AI-AND-FOUNDER-DECISIONS.md). A proposed entry or a missing test does not grant an exception. The current catalogue records no approved exceptions.
+Active founder decisions are indexed in [docs/engineering/TASKS.md](../engineering/TASKS.md) and governed by [decision authority](../engineering/AI-AND-FOUNDER-DECISIONS.md). A proposed entry or a missing test does not grant an exception. The current catalogue records no approved exceptions.
 
 | Pending subject | Requirement or decision | Evidence to seek |
 | --- | --- | --- |

@@ -22,13 +22,20 @@ use serde_json::{Value, json};
 use workspace_store::{Request, Store, report};
 
 type Result<T> = std::result::Result<T, String>;
-const WORKSPACE_PREFERENCES: &[&str] = &["searchShortcuts", "activityViews"];
+const WORKSPACE_PREFERENCES: &[&str] = &["searchShortcuts", "activityViews", "nvidiaAllowed", "automaticMemory"];
 const PROVIDERS: &[(&str, &str, &str)] = &[
     ("ollama", "Ollama", "This computer · 127.0.0.1:11434"), ("nvidia", "NVIDIA", "integrate.api.nvidia.com"),
     ("openai", "OpenAI", "api.openai.com"), ("anthropic", "Anthropic", "api.anthropic.com"),
     ("google", "Google Gemini", "generativelanguage.googleapis.com"), ("llama", "Meta Llama (NVIDIA)", "integrate.api.nvidia.com"),
     ("zai", "Z.ai", "api.z.ai"), ("custom", "OpenAI-compatible", "Custom HTTPS endpoint"),
 ];
+
+fn uses_nvidia(provider: &str) -> bool { matches!(provider, "nvidia" | "llama") }
+
+fn workspace_flag(db: &rusqlite::Connection, workspace: &str, key: &str, default: bool) -> Result<bool> {
+    db.query_row("SELECT value = 'true' FROM desktop_preferences WHERE key=?", [format!("{key}:{workspace}")], |row| row.get(0))
+        .optional().map(|value| value.unwrap_or(default)).map_err(database_error)
+}
 
 pub struct Core {
     root: PathBuf,
@@ -183,7 +190,12 @@ impl Core {
         }
         let store = self.store()?;
         if let Some((kind, workspace)) = key.split_once(':') {
-            if !WORKSPACE_PREFERENCES.contains(&kind) || !value.as_array().is_some_and(|items| items.len() <= 48) {
+            let valid = match kind {
+                "searchShortcuts" | "activityViews" => value.as_array().is_some_and(|items| items.len() <= 48),
+                "nvidiaAllowed" | "automaticMemory" => value.is_boolean(),
+                _ => false,
+            };
+            if !valid {
                 return Err("Invalid workspace preference.".into());
             }
             selected_workspace(&store, workspace)?;
@@ -257,8 +269,12 @@ impl Core {
         let text = args.text.trim();
         if text.is_empty() || text.len() > 23_900 { return Err("Enter a message of up to 23,900 bytes.".into()); }
         let memory = memory_gateway::handles(text);
+        let memory_question = memory_gateway::question(text);
+        if memory_question.is_some_and(|query| query.is_empty() || query.chars().count() > 2_000) {
+            return Err("Enter a question of up to 2,000 characters after /ask-memory.".into());
+        }
         if !memory && (!PROVIDERS.iter().any(|(id,_,_)| *id == args.provider) || args.model.trim().is_empty() || args.model.len()>180) { return Err("Select an available model first.".into()); }
-        if !memory && args.provider != "ollama" && !args.allow_remote { return Err("Allow this chat to send data to the selected provider first.".into()); }
+        if !memory && !uses_nvidia(&args.provider) && args.provider != "ollama" && !args.allow_remote { return Err("Allow this chat to send data to the selected provider first.".into()); }
         let cancellation = Arc::new(AtomicBool::new(false));
         let job = format!("{}:{}",args.workspace,args.chat);
         {
@@ -266,23 +282,36 @@ impl Core {
             if jobs.contains_key(&job) { return Err("This chat already has a request in progress.".into()); }
             jobs.insert(job.clone(),cancellation.clone());
         }
-        let result = self.send_job(&args, text, memory, &cancellation);
+        let result = self.send_job(&args, text, memory, memory_question, &cancellation);
         if let Ok(mut jobs) = self.jobs.lock() { jobs.remove(&job); }
         result
     }
-    fn send_job(&self,args:&ChatRequest,text:&str,memory:bool,cancel:&AtomicBool) -> Result<()> {
+    fn send_job(&self,args:&ChatRequest,text:&str,memory:bool,memory_question:Option<&str>,cancel:&AtomicBool) -> Result<()> {
         let route = json!([args.provider,args.model,args.endpoint,args.variant]).to_string();
-        let (sequence, mut messages) = {
+        let nvidia = uses_nvidia(&args.provider);
+        let (sequence, mut messages, memory_enabled) = {
             let mut store = self.store()?;
             active_workspace(&store,&args.workspace)?;
+            if !memory && nvidia && !workspace_flag(&store.db, &args.workspace, "nvidiaAllowed", false)? {
+                return Err("Approve NVIDIA for this workspace in Settings → Providers.".into());
+            }
+            let memory_enabled = workspace_flag(&store.db, &args.workspace, "automaticMemory", true)?;
+            if !memory_enabled && (memory_question.is_some() || (memory && !text.starts_with("/forget"))) {
+                return Err("Iron Web is off for this workspace. Turn it on in Data.".into());
+            }
             let exists = store.db.query_row("SELECT archived FROM desktop_chat WHERE workspace=? AND id=?",params![args.workspace,args.chat],|r|r.get::<_,bool>(0)).optional().map_err(database_error)?;
             if exists != Some(false) { return Err("Open a chat in the active workspace first.".into()); }
             let tx = store.db.transaction().map_err(database_error)?;
-            let mut history = tx.prepare("SELECT m.role,m.body FROM chat_message m JOIN desktop_message_route r ON r.workspace=m.workspace_id AND r.id=m.conversation_id AND r.sequence=m.sequence WHERE r.workspace=? AND r.id=? AND r.route=? ORDER BY m.sequence DESC LIMIT 12").map_err(database_error)?;
+            let mut history = tx.prepare("SELECT m.role,m.body FROM chat_message m JOIN desktop_message_route r ON r.workspace=m.workspace_id AND r.id=m.conversation_id AND r.sequence=m.sequence
+                WHERE r.workspace=?1 AND r.id=?2 AND (json_remove(r.route,'$[4]')=?3 OR (?4 AND json_extract(r.route,'$[0]') IN ('nvidia','llama')))
+                AND (?5 OR coalesce(json_extract(r.route,'$[4]'),0)=0)
+                ORDER BY m.sequence DESC LIMIT 12").map_err(database_error)?;
             let mut bytes = text.len();
             let mut messages = Vec::new();
-            let saved = history.query_map(params![args.workspace,args.chat,route],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))
-                .map_err(database_error)?.collect::<rusqlite::Result<Vec<_>>>().map_err(database_error)?;
+            let saved = if memory || memory_question.is_some() { Vec::new() } else {
+                history.query_map(params![args.workspace,args.chat,route,nvidia,memory_enabled],|r|Ok((r.get::<_,String>(0)?,r.get::<_,String>(1)?)))
+                    .map_err(database_error)?.collect::<rusqlite::Result<Vec<_>>>().map_err(database_error)?
+            };
             for pair in saved.chunks_exact(2) {
                 let [(answer_role,answer),(prompt_role,prompt)] = pair else { break };
                 bytes += answer.len() + prompt.len();
@@ -298,25 +327,58 @@ impl Core {
             if seq == 1 { tx.execute("UPDATE conversation SET title=? WHERE workspace_id=? AND id=?",params![title,args.workspace,args.chat]).map_err(database_error)?; }
             tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
             tx.commit().map_err(database_error)?;
-            (seq,messages)
+            (seq,messages,memory_enabled)
         };
+        let mut used_notes = false;
         let response = if memory {
             memory_gateway::run_at(&self.root,&args.workspace,text).map_err(|_| "Workspace memory is unavailable.".to_owned())
         } else {
-            let prompt = if args.plan { format!("Outline a plan and wait for review.\n\n{text}") } else { text.to_owned() };
+            let question = memory_question.unwrap_or(text);
+            let prompt = if args.plan { format!("Outline a plan and wait for review.\n\n{question}") } else { question.to_owned() };
             messages.push(json!({"role":"user","content":prompt}));
-            provider_worker::run_adapter(json!({"version":1,"operation":"chat","workspace_id":args.workspace,"provider":args.provider,"model":args.model,"endpoint":args.endpoint,"allow_remote":args.allow_remote,"mode":"chat","language":"English","variant":args.variant,"messages":messages}),cancel)
-                .and_then(|reply|reply["text"].as_str().map(str::to_owned).ok_or("The provider returned no response.".into()))
+            let notes = if let Some(query) = memory_question {
+                memory_gateway::model_context_at(&self.root,&args.workspace,query).map_err(|_| "Workspace memory is unavailable.")?
+            } else if memory_enabled && (nvidia || args.provider == "ollama") && question.len() <= 2_000 {
+                memory_gateway::automatic_context(&self.root,&args.workspace,question).unwrap_or_default()
+            } else { Vec::new() };
+            used_notes = !notes.is_empty();
+            if memory_question.is_some() && !used_notes { Ok("No matching memory in this workspace. Try a more specific question.".into()) }
+            else {
+                let allow_remote = {
+                    let store = self.store()?;
+                    active_workspace(&store,&args.workspace)?;
+                    if memory_enabled && !workspace_flag(&store.db, &args.workspace, "automaticMemory", true)? {
+                        return Err("Iron Web was turned off. Send again to continue without its context.".into());
+                    }
+                    if nvidia && !workspace_flag(&store.db, &args.workspace, "nvidiaAllowed", false)? {
+                        return Err("Approve NVIDIA for this workspace in Settings → Providers.".into());
+                    }
+                    nvidia || args.allow_remote
+                };
+                let mut request = json!({"version":1,"operation":"chat","workspace_id":args.workspace,"provider":args.provider,"model":args.model,"endpoint":args.endpoint,"allow_remote":allow_remote,"mode":"chat","language":"English","variant":args.variant,"messages":messages});
+                if used_notes { request["workspace_memory"] = json!(notes); }
+                provider_worker::run_adapter(request,cancel)
+                    .and_then(|reply|reply["text"].as_str().map(str::to_owned).ok_or("The provider returned no response.".into()))
+            }
         }?;
         if cancel.load(Ordering::Relaxed) { return Err("Request stopped.".into()); }
         let mut store = self.store()?;
         let tx = store.db.transaction().map_err(database_error)?;
         tx.execute("INSERT INTO chat_message VALUES (?,?,?,'assistant',?,?)",params![args.workspace,args.chat,sequence+1,response,now()]).map_err(database_error)?;
-        if !memory { for seq in [sequence,sequence+1] {
-            tx.execute("INSERT INTO desktop_message_route VALUES (?,?,?,?)",params![args.workspace,args.chat,seq,route]).map_err(database_error)?;
-        }}
+        if !memory && memory_question.is_none() {
+            let stored_route = json!([args.provider,args.model,args.endpoint,args.variant,used_notes]).to_string();
+            for seq in [sequence,sequence+1] {
+                tx.execute("INSERT INTO desktop_message_route VALUES (?,?,?,?)",params![args.workspace,args.chat,seq,stored_route]).map_err(database_error)?;
+            }
+        }
         tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
-        tx.commit().map_err(database_error)
+        tx.commit().map_err(database_error)?;
+        if memory_enabled && !memory && memory_question.is_none()
+            && workspace_flag(&store.db, &args.workspace, "automaticMemory", true).unwrap_or(false)
+            && memory_gateway::record_chat_fact(&self.root,&args.workspace,&args.chat,sequence,text).is_err() {
+            eprintln!("Wayfinder could not store a workspace chat observation.");
+        }
+        Ok(())
     }
     pub fn stop(&self, workspace:&str,id:&str) -> Result<()> {
         active_workspace(&*self.store()?,workspace)?;

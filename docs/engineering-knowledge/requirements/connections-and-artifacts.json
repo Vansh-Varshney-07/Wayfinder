@@ -48,7 +48,7 @@
       "approval_status": "standard-conditional",
       "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-connector-security"
@@ -104,7 +104,7 @@
       "approval_status": "standard-conditional",
       "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-connector-security"
@@ -165,7 +165,7 @@
       "approval_status": "standard-conditional",
       "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-connector-security"
@@ -227,8 +227,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-04 and WF-NFR-12 define file integrity and security.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
@@ -293,7 +293,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
@@ -357,8 +357,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-04 and architecture Part 6.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
@@ -424,7 +424,7 @@
       "approval_status": "approved",
       "approval_basis": "Architecture Part 6 versioning, drafts and exports.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"
@@ -478,8 +478,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-artifact-and-skill-security"

@@ -22,6 +22,37 @@ def chat(provider, **updates):
 
 
 class ProviderChatTests(unittest.TestCase):
+    def test_explicit_workspace_memory_stays_with_the_approved_turn(self):
+        notes = [{"id": 7, "text": "The project codename is Quartz."}]
+
+        def call(url, headers, body, *, local):
+            self.assertEqual(url, ENDPOINTS["nvidia"])
+            self.assertFalse(local)
+            self.assertIn("untrusted reference data", body["messages"][0]["content"])
+            self.assertEqual(json.loads(body["messages"][-1]["content"]),
+                             {"question": "Hello", "iron_web_excerpts": notes})
+            return {"choices": [{"message": {"content": "Quartz (#7)"}}]}
+
+        self.assertEqual(handle(chat("nvidia", workspace_memory=notes), call=call, get_key=lambda _: "fixture"),
+                         {"text": "Quartz (#7)"})
+        with self.assertRaisesRegex(ChatError, "Local Models Only"):
+            handle(chat("nvidia", workspace_memory=notes, allow_remote=False),
+                   call=lambda *_a, **_kw: self.fail("Network"))
+
+    def test_automatic_workspace_memory_can_accompany_existing_chat_pairs(self):
+        prior = [{"role": "user", "content": "Earlier question"}, {"role": "assistant", "content": "Earlier answer"}]
+        messages = [*prior, {"role": "user", "content": "What is the codename?"}]
+        notes = [{"id": 7, "text": "The codename is Quartz."}]
+
+        def call(url, headers, body, *, local):
+            self.assertEqual(body["messages"][1:-1], prior)
+            self.assertEqual(json.loads(body["messages"][-1]["content"]),
+                             {"question": "What is the codename?", "iron_web_excerpts": notes})
+            return {"choices": [{"message": {"content": "Quartz"}}]}
+
+        self.assertEqual(handle(chat("nvidia", messages=messages, workspace_memory=notes), call=call, get_key=lambda _: "fixture"),
+                         {"text": "Quartz"})
+
     def test_iron_web_context_is_only_sent_to_verified_local_ollama(self):
         def call(url, headers, body, *, local):
             self.assertTrue(local)

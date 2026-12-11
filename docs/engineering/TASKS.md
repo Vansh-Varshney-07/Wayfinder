@@ -1,10 +1,12 @@
 # Wayfinder engineering governance tasks
 
-**Plan status** — All 44 governance tasks completed and checked on 2026-12-06. See the [completion report](docs/engineering/COMPLETION-REPORT.md) and [verification results](docs/engineering/evidence/verification-run.md).
+**Plan status** — All 44 governance tasks completed and checked on 2026-12-06. See the [completion report](COMPLETION-REPORT.md) and [verification results](evidence/verification-run.md).
 
 **Resume checkpoint** — No governance setup task is pending. Use the open decision register and the root instructions for any later authorized product work.
 
-**Current product checkpoint · 11 December 2026** — Workspaces and Library implementation is in progress under the founder's request. Automatic Change-Impact Analysis was accepted and completed before feature edits. See [scope, technical plan and verification](docs/design/WORKSPACES-LIBRARY-IMPLEMENTATION.md). Preserve the pre-existing `.gitignore` edit and preview shortcut.
+The task records below preserve the original governance rollout. The [current agent instructions](../../AGENTS.md) make extended impact analysis explicit-request only.
+
+**Current product checkpoint · 11 December 2026** — Workspaces and Library implementation is in progress under the founder's request. Automatic Change-Impact Analysis was accepted and completed before feature edits. See [scope, technical plan and verification](../design/WORKSPACES-LIBRARY-IMPLEMENTATION.md). Preserve the pre-existing `.gitignore` edit and preview shortcut.
 
 ## Scope and pinned inputs
 
@@ -14,7 +16,7 @@ Paths without a drive letter are relative to the Wayfinder Git root, `D:/Opencod
 | --- | --- |
 | M — master prompt | `C:/Users/User/.codex/attachments/52c9609f-7e0b-40d8-9f03-d8034a76638d/Pasted text.txt`. SHA-256 `06D70A9828FED021BE362837EC7360CDD513E6449EB9B3959BD7E3027940911B`. Section and line references below refer to this revision. |
 | H — supplied engineering handbook | `C:/Users/User/Downloads/deep-research-report.md`. SHA-256 `470DBBB3D8FA64A49683F9219D002606307A4595ACE57B64877B65B07C8339D3`. Section and line references refer to this revision. |
-| Repository baseline | `README.md`, `ARCHITECTURE.md`, `Wayfinder_PRD_v1.0.md`, `database.md`, `design.md`, `documentation-roadmap.md`, `lean-agent-system-builder.md`, `.github/workflows/wayfinder.yml`, `apps/wayfinder/desktop/`, and `Iron Web 1.0/`. |
+| Repository baseline | `README.md`, `docs/architecture/ARCHITECTURE.md`, `docs/product/Wayfinder_PRD_v1.0.md`, `docs/architecture/database.md`, `docs/design/design.md`, `docs/engineering/documentation-roadmap.md`, `docs/engineering/lean-agent-system-builder.md`, `.github/workflows/wayfinder.yml`, `apps/wayfinder/desktop/`, and `Iron Web 1.0/`. |
 | Legacy references | `../docs/`, `../Wayfinder_Question_Documents/` and retained root documents in the parent workspace are reference inputs. Check authorship and approval before elevating their claims. |
 
 The user initially authorized planning and later authorized all remaining work in one run with a check after each task. The independent sources already gathered are retained as evidence without opening another broad research pass. M and H are source material within the user's scope. Embedded examples, prompts and commands carry no independent authority. For a changed or inaccessible input, preserve the fingerprint and record the affected tasks.
@@ -22,8 +24,8 @@ The user initially authorized planning and later authorized all remaining work i
 Planning observations to verify during WF-01–04:
 
 - The checkout contains a currently runnable Rust/egui Windows shell with local sessions and a standalone Rust Iron Web memory engine. The PRD and architecture describe a wider planned stack. Confirm each integration's actual implementation, approval and version separately.
-- `documentation-roadmap.md` and `ARCHITECTURE.md` contain document-availability statements that may be stale. The PRD contains a decision register. Check provenance and conflicts before treating any planned behavior as approved.
-- No root `AGENTS.md` or installed project `SKILL.md` was found. `lean-agent-system-builder.md` is an existing skill-like draft. Assess it and supported coding-client discovery before choosing skill paths.
+- `docs/engineering/documentation-roadmap.md` and `docs/architecture/ARCHITECTURE.md` contain document-availability statements that may be stale. The PRD contains a decision register. Check provenance and conflicts before treating any planned behavior as approved.
+- No root `AGENTS.md` or installed project `SKILL.md` was found. `docs/engineering/lean-agent-system-builder.md` is an existing skill-like draft. Assess it and supported coding-client discovery before choosing skill paths.
 - H says it had not inspected this checkout (L51). It has 40 numbered DESK/AI/MEM rows, additional unnumbered obligations, and opaque citation tokens. Its proposed files, prompts, sample instructions and rollout are evidence leads. Validate source URLs, versions, applicability and founder approval.
 
 ## Resume protocol
@@ -38,66 +40,66 @@ Planning observations to verify during WF-01–04:
 
 | Task | Work item | Status | Evidence / handoff |
 | --- | --- | --- | --- |
-| WF-01 | Repository baseline | Complete | [Evidence](docs/engineering/evidence/WF-01.md) |
-| WF-02 | Product and instruction baseline | Complete | [Evidence](docs/engineering/evidence/WF-02.md) |
-| WF-03 | Full source intake | Complete | [Evidence](docs/engineering/evidence/WF-03.md) |
-| WF-04 | Documentation audit and placement | Complete | [Evidence](docs/engineering/evidence/WF-04.md) |
-| WF-05 | Research coverage and evidence protocol | Complete | [Evidence](docs/engineering/evidence/WF-05.md) |
-| WF-06 | Desktop and UX research | Complete | [Evidence](docs/engineering/evidence/WF-06.md) |
-| WF-07 | Human-AI and agent research | Complete | [Evidence](docs/engineering/evidence/WF-07.md) |
-| WF-08 | Hermes and major framework contracts | Complete | [Evidence](docs/engineering/evidence/WF-08.md) |
-| WF-09 | OpenShell and NemoClaw | Complete | [Evidence](docs/engineering/evidence/WF-09.md) |
-| WF-10 | Memory research | Complete | [Evidence](docs/engineering/evidence/WF-10.md) |
-| WF-11 | Workflow research | Complete | [Evidence](docs/engineering/evidence/WF-11.md) |
-| WF-12 | Connector research | Complete | [Evidence](docs/engineering/evidence/WF-12.md) |
-| WF-13 | Artifact and skill-system research | Complete | [Evidence](docs/engineering/evidence/WF-13.md) |
-| WF-14 | Architecture and data research | Complete | [Evidence](docs/engineering/evidence/WF-14.md) |
-| WF-15 | Security and privacy research | Complete | [Evidence](docs/engineering/evidence/WF-15.md) |
-| WF-16 | Reliability, performance and operations research | Complete | [Evidence](docs/engineering/evidence/WF-16.md) |
-| WF-17 | Distribution and maintenance research | Complete | [Evidence](docs/engineering/evidence/WF-17.md) |
-| WF-18 | Development methodology research | Complete | [Evidence](docs/engineering/evidence/WF-18.md) |
-| WF-19 | Reference library | Complete | [Evidence](docs/engineering/evidence/WF-19.md) |
-| WF-20 | Research synthesis | Complete | [Evidence](docs/engineering/evidence/WF-20.md) |
-| WF-21 | Knowledge schema and index | Complete | [Evidence](docs/engineering/evidence/WF-21.md) |
-| WF-22 | Desktop and interaction requirements | Complete | [Evidence](docs/engineering/evidence/WF-22.md) |
-| WF-23 | Agent, runtime and security requirements | Complete | [Evidence](docs/engineering/evidence/WF-23.md) |
-| WF-24 | Memory, workflows and data requirements | Complete | [Evidence](docs/engineering/evidence/WF-24.md) |
-| WF-25 | Connectors, artifacts and skills requirements | Complete | [Evidence](docs/engineering/evidence/WF-25.md) |
-| WF-26 | Performance, delivery and verification requirements | Complete | [Evidence](docs/engineering/evidence/WF-26.md) |
-| WF-27 | Decision-authority framework | Complete | [Evidence](docs/engineering/evidence/WF-27.md) |
-| WF-28 | Development procedure and process tiers | Complete | [Evidence](docs/engineering/evidence/WF-28.md) |
-| WF-29 | Methodology gates and operational procedures | Complete | [Evidence](docs/engineering/evidence/WF-29.md) |
-| WF-30 | Existing skills and client discovery | Complete | [Evidence](docs/engineering/evidence/WF-30.md) |
-| WF-31 | Discovery, research, knowledge and documentation skills | Complete | [Evidence](docs/engineering/evidence/WF-31.md) |
-| WF-32 | Desktop, accessibility and Human-AI skills | Complete | [Evidence](docs/engineering/evidence/WF-32.md) |
-| WF-33 | Architecture, runtime and security skills | Complete | [Evidence](docs/engineering/evidence/WF-33.md) |
-| WF-34 | Memory, workflows, reliability and performance skills | Complete | [Evidence](docs/engineering/evidence/WF-34.md) |
-| WF-35 | Connector, artifact and skill security skills | Complete | [Evidence](docs/engineering/evidence/WF-35.md) |
-| WF-36 | Test, evaluation, regression and release skills | Complete | [Evidence](docs/engineering/evidence/WF-36.md) |
-| WF-37 | Automatic Change-Impact Analysis | Complete | [Evidence](docs/engineering/evidence/WF-37.md) |
-| WF-38 | Skill registry and end-to-end traceability | Complete | [Evidence](docs/engineering/evidence/WF-38.md) |
-| WF-39 | Root AGENTS.md | Complete | [Evidence](docs/engineering/evidence/WF-39.md) |
-| WF-40 | Deterministic structural verification | Complete | [Evidence](docs/engineering/evidence/WF-40.md) |
-| WF-41 | Desktop and routine-change dry runs | Complete | [Evidence](docs/engineering/evidence/WF-41.md) |
-| WF-42 | Subsystem dry runs | Complete | [Evidence](docs/engineering/evidence/WF-42.md) |
-| WF-43 | Invocation and client-discovery verification | Complete | [Evidence](docs/engineering/evidence/WF-43.md) |
-| WF-44 | Comprehensive verification and completion report | Complete | [Evidence](docs/engineering/evidence/WF-44.md) |
+| WF-01 | Repository baseline | Complete | [Evidence](evidence/WF-01.md) |
+| WF-02 | Product and instruction baseline | Complete | [Evidence](evidence/WF-02.md) |
+| WF-03 | Full source intake | Complete | [Evidence](evidence/WF-03.md) |
+| WF-04 | Documentation audit and placement | Complete | [Evidence](evidence/WF-04.md) |
+| WF-05 | Research coverage and evidence protocol | Complete | [Evidence](evidence/WF-05.md) |
+| WF-06 | Desktop and UX research | Complete | [Evidence](evidence/WF-06.md) |
+| WF-07 | Human-AI and agent research | Complete | [Evidence](evidence/WF-07.md) |
+| WF-08 | Hermes and major framework contracts | Complete | [Evidence](evidence/WF-08.md) |
+| WF-09 | OpenShell and NemoClaw | Complete | [Evidence](evidence/WF-09.md) |
+| WF-10 | Memory research | Complete | [Evidence](evidence/WF-10.md) |
+| WF-11 | Workflow research | Complete | [Evidence](evidence/WF-11.md) |
+| WF-12 | Connector research | Complete | [Evidence](evidence/WF-12.md) |
+| WF-13 | Artifact and skill-system research | Complete | [Evidence](evidence/WF-13.md) |
+| WF-14 | Architecture and data research | Complete | [Evidence](evidence/WF-14.md) |
+| WF-15 | Security and privacy research | Complete | [Evidence](evidence/WF-15.md) |
+| WF-16 | Reliability, performance and operations research | Complete | [Evidence](evidence/WF-16.md) |
+| WF-17 | Distribution and maintenance research | Complete | [Evidence](evidence/WF-17.md) |
+| WF-18 | Development methodology research | Complete | [Evidence](evidence/WF-18.md) |
+| WF-19 | Reference library | Complete | [Evidence](evidence/WF-19.md) |
+| WF-20 | Research synthesis | Complete | [Evidence](evidence/WF-20.md) |
+| WF-21 | Knowledge schema and index | Complete | [Evidence](evidence/WF-21.md) |
+| WF-22 | Desktop and interaction requirements | Complete | [Evidence](evidence/WF-22.md) |
+| WF-23 | Agent, runtime and security requirements | Complete | [Evidence](evidence/WF-23.md) |
+| WF-24 | Memory, workflows and data requirements | Complete | [Evidence](evidence/WF-24.md) |
+| WF-25 | Connectors, artifacts and skills requirements | Complete | [Evidence](evidence/WF-25.md) |
+| WF-26 | Performance, delivery and verification requirements | Complete | [Evidence](evidence/WF-26.md) |
+| WF-27 | Decision-authority framework | Complete | [Evidence](evidence/WF-27.md) |
+| WF-28 | Development procedure and process tiers | Complete | [Evidence](evidence/WF-28.md) |
+| WF-29 | Methodology gates and operational procedures | Complete | [Evidence](evidence/WF-29.md) |
+| WF-30 | Existing skills and client discovery | Complete | [Evidence](evidence/WF-30.md) |
+| WF-31 | Discovery, research, knowledge and documentation skills | Complete | [Evidence](evidence/WF-31.md) |
+| WF-32 | Desktop, accessibility and Human-AI skills | Complete | [Evidence](evidence/WF-32.md) |
+| WF-33 | Architecture, runtime and security skills | Complete | [Evidence](evidence/WF-33.md) |
+| WF-34 | Memory, workflows, reliability and performance skills | Complete | [Evidence](evidence/WF-34.md) |
+| WF-35 | Connector, artifact and skill security skills | Complete | [Evidence](evidence/WF-35.md) |
+| WF-36 | Test, evaluation, regression and release skills | Complete | [Evidence](evidence/WF-36.md) |
+| WF-37 | Automatic Change-Impact Analysis | Complete | [Evidence](evidence/WF-37.md) |
+| WF-38 | Skill registry and end-to-end traceability | Complete | [Evidence](evidence/WF-38.md) |
+| WF-39 | Root AGENTS.md | Complete | [Evidence](evidence/WF-39.md) |
+| WF-40 | Deterministic structural verification | Complete | [Evidence](evidence/WF-40.md) |
+| WF-41 | Desktop and routine-change dry runs | Complete | [Evidence](evidence/WF-41.md) |
+| WF-42 | Subsystem dry runs | Complete | [Evidence](evidence/WF-42.md) |
+| WF-43 | Invocation and client-discovery verification | Complete | [Evidence](evidence/WF-43.md) |
+| WF-44 | Comprehensive verification and completion report | Complete | [Evidence](evidence/WF-44.md) |
 
 ### Outstanding decisions
 
 | ID | Question and evidence needed | Resolve or surface in | State |
 | --- | --- | --- | --- |
 | DEC-01 | Confirm the historical dated TAD and the Windows startup default where PRD §15 flags a conflict. Use clone PRD and architecture unless a recorded decision supersedes them. | WF-02, WF-04, WF-27 | Open · founder resolution |
-| DEC-02 | Choose supporting document and research paths and preserve authoritative product/technical files. | WF-04 | Resolved · [audit](docs/engineering/DOCUMENTATION-AUDIT.md) |
+| DEC-02 | Choose supporting document and research paths and preserve authoritative product/technical files. | WF-04 | Resolved · [audit](DOCUMENTATION-AUDIT.md) |
 | DEC-03 | Qualify Codex repo discovery. Adoption and distribution on other coding clients need a separate compatibility decision. | WF-30, WF-39, WF-43 | Open beyond Codex |
 | DEC-04 | Qualify runtime, provider, sandbox and connector pins for adoption. Research tags and compiled dependency pins are recorded separately. | WF-01, WF-08–09, WF-12, WF-27 | Open · adoption |
 | DEC-05 | Decide scope, UX, architecture, dependency, permissions, retention, costs and consequential verification changes. Candidate requirements retain pending approval and evidence. | WF-21–27, WF-37–38 | Open · individual policy choices |
 | DEC-06 | Qualify actual product integration, desktop accessibility/performance and release recovery on selected hardware and clients. Local governance checks are separate. | WF-29, WF-40–44 | Open · product verification |
-| DEC-07 | Preserve H unchanged. Retain M fingerprint, attachment pointer and section trace. | WF-03–05 | Resolved · [intake](docs/engineering/evidence/WF-03.md) |
+| DEC-07 | Preserve H unchanged. Retain M fingerprint, attachment pointer and section trace. | WF-03–05 | Resolved · [intake](evidence/WF-03.md) |
 
 ## Shared execution contracts
 
-**Documentation and paths.** WF-04 established owners for `docs/research/{original,extended,synthesis,sources,research-prompts}/`, `docs/engineering/`, `docs/engineering-knowledge/`, repository skills under `.agents/skills/`, and root `AGENTS.md`. See the [documentation audit](docs/engineering/DOCUMENTATION-AUDIT.md). Research and evidence paths were first used provisionally on collision-free paths and subsequently confirmed by the audit.
+**Documentation and paths.** WF-04 established owners for `docs/research/{original,extended,synthesis,sources,research-prompts}/`, `docs/engineering/`, `docs/engineering-knowledge/`, repository skills under `.agents/skills/`, and root `AGENTS.md`. See the [documentation audit](DOCUMENTATION-AUDIT.md). Research and evidence paths were first used provisionally on collision-free paths and subsequently confirmed by the audit.
 
 **Research contract (WF-05–20).** Each independent pass records searches, source choices, separate lines of inquiry, negative findings, and remaining gaps. For each important finding, record a stable finding/source ID, title and publisher, primary URL/DOI/spec ID, publication date and relevant version, date verified, precise section or code location, evidence summary, project applicability and limits, and class (mandatory standard, platform convention, research finding, recommended practice or optional improvement). Use repo-pinned versions and explicitly label hypotheses, stale or contradicted claims, and unknowns. Use issues, discussions, advisories, vulnerability databases, postmortems, failures, upstream tests, mature desktop/AI projects, books and handbooks, OS guides, papers, benchmark datasets, standards, conference material, maintainer designs and accessibility audits for discovery. Corroborate material conclusions with authoritative primary evidence. Track small baseline behaviors and edge cases. Preserve reuse/search prompts, queries, criteria and coverage. H's citations, proposed requirements and code-agent output are leads. Document limits on coverage, applicability and evidence.
 
@@ -415,7 +417,7 @@ Planning observations to verify during WF-01–04:
 - **Objective** — Identify reusable skills, supported loading mechanisms and ownership of each capability.
 - **Dependencies** — WF-02, WF-04, WF-18, WF-20, WF-29.
 - **Model** — GPT-6.2 Sol · Ultra.
-- **Inputs** — M §10, H sample skill and recommended capabilities, `lean-agent-system-builder.md`, existing engineering instructions/scoped formats and current official clients.
+- **Inputs** — M §10, H sample skill and recommended capabilities, `docs/engineering/lean-agent-system-builder.md`, existing engineering instructions/scoped formats and current official clients.
 - **Subtasks** — (a) Read complete existing skill instructions and classify product-facing versus developer skills. (b) Map strengths, limitations, triggers, conflicts and relationships to the 23 minimum capabilities, H proposals and new evidenced needs. (c) Select reuse/extension/consolidation per capability and identify supported roots, exact paths, discovery mechanisms and planned dependency edges.
 - **Deliverables** — Initial `docs/engineering/SKILL-REGISTRY.md` with capability/path decisions and known conflicts, plus resolved skill root in this ledger.
 - **Accept and verify** — Account for each required capability with a single primary route, validate client support, preserve useful prior behavior, and prevent competing/incompatible skill claims.

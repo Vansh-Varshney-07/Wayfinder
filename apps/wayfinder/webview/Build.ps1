@@ -19,7 +19,20 @@ try {
     if ($Offline) { $arguments += '--offline' }
     & cargo @arguments
     if ($LASTEXITCODE) { throw "Wayfinder Tauri build failed ($LASTEXITCODE)." }
-    (Get-Item -LiteralPath 'target/debug/wayfinder-webview.exe').FullName
+
+    $exe = Get-Item -LiteralPath 'target/debug/wayfinder-webview.exe'
+    $root = (Resolve-Path -LiteralPath '../../..').Path
+    $shell = New-Object -ComObject WScript.Shell
+    foreach ($name in @('Wayfinder Preview', 'Wayfinder')) {
+        $shortcut = $shell.CreateShortcut((Join-Path $root "$name.lnk"))
+        $shortcut.TargetPath = $exe.FullName
+        $shortcut.Arguments = ''
+        $shortcut.WorkingDirectory = $exe.DirectoryName
+        $shortcut.IconLocation = "$($exe.FullName),0"
+        $shortcut.Description = 'Open the Wayfinder desktop'
+        $shortcut.Save()
+    }
+    $exe.FullName
 } finally {
     Pop-Location
 }

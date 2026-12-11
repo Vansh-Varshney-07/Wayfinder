@@ -8,6 +8,6 @@ From the repository root, use PowerShell and a supported [Tauri Windows toolchai
 & ./apps/wayfinder/webview/Build.ps1
 ```
 
-The build outputs `target/debug/wayfinder-webview.exe`. It checks TypeScript and bundles the frontend before building Rust. Use `-Offline` when Cargo dependencies are cached. Set `WAYFINDER_PROVIDER_PYTHON` at build time to the installed Python executable for the existing provider worker. The worker scripts are resolved from the checkout used to build the executable.
+The build checks TypeScript, bundles the frontend, and produces `target/debug/wayfinder-webview.exe`. It refreshes the primary `Wayfinder Preview.lnk` and its `Wayfinder.lnk` alias at the repository root. Both use the same executable and default app-data profile. Use `-Offline` when Cargo dependencies are cached. Set `WAYFINDER_PROVIDER_PYTHON` at build time to the installed Python executable for the existing provider worker. The worker scripts are resolved from the checkout used to build the executable.
 
-The live identifier is `local.wayfinder.desktop`. Its SQLite records and Iron Web notes use a fresh app-data directory under the V1 storage decision. An absolute `WAYFINDER_DESKTOP_DATA` value can isolate a test installation. The egui checkpoint and its data are available through the preserved backup. [Architecture](../../../ARCHITECTURE.md)
+The live identifier is `local.wayfinder.desktop`. Its SQLite records and Iron Web notes use a fresh app-data directory under the V1 storage decision. An absolute `WAYFINDER_DESKTOP_DATA` value can isolate a test installation. The egui checkpoint and its data are available through the preserved backup. [Architecture](../../../docs/architecture/ARCHITECTURE.md)

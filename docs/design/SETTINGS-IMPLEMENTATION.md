@@ -4,7 +4,7 @@
 
 Implement the reviewed Appearance, Layout and Shortcuts flows in the Windows Tauri app. Keep General, model selection, provider setup and archived chats accessible, and let Settings search open the controls already owned by Home, Workspaces, Connections, Browser Sessions, Data and Security. Settings remains app-wide and local. Browse themes keeps the 34-palette catalog. Search pins, Activity views and chat drafts keep their existing workspace or chat scope.
 
-The [PRD](../../Wayfinder_PRD_v1.0.md#7-user-experience-specification-product-level) governs navigation and accessibility. [Settings Q01–05 and Q17–20](../../design.md#page-13-settings) govern scope, discovery, Windows appearance, shortcut conflict review and resets. [Architecture A05 and Part 9](../../architecture.md#a05--how-should-the-frontend-communicate-with-the-trusted-core) put durable writes in the Rust core and transient view state in React. [Database](../../database.md) remains the data authority.
+The [PRD](../product/Wayfinder_PRD_v1.0.md#7-user-experience-specification-product-level) governs navigation and accessibility. [Settings Q01–05 and Q17–20](design.md#page-13-settings) govern scope, discovery, Windows appearance, shortcut conflict review and resets. [Architecture A05 and Part 9](../architecture/ARCHITECTURE.md#a05--how-should-the-frontend-communicate-with-the-trusted-core) put durable writes in the Rust core and transient view state in React. [Database](../architecture/database.md) remains the data authority.
 
 ## Reference patterns
 

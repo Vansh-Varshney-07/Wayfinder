@@ -26,7 +26,7 @@ Scope covers the checked-out Windows desktop and the app-wide prototype. Status 
 | Artifacts beyond the text slice | Collections, trash, revisions, fidelity-qualified preview/export and formats beyond the implemented import path. |
 | Security and data operations | Durable access grants, scope revalidation and revocation, protected-action pause, retention/cleanup, backups and conflict-aware restore. Current overview counts and informational panels cover a smaller capability. |
 | Desktop companion and Widget preferences | The native companion is an Assistant entry point, and the widget uses session-local shortcut choices. Persisted customization, independent visibility, movable OS surfaces and standalone companion animation are still separate work. |
-| Full V1 desktop runtime | Rust core command/event contracts and a production Tauri 2/React frontend. The Tauri design preview hosts the approved frontend with sample state, while the eframe/egui checkpoint owns live data. The architecture specifies a fresh V1 with its own app data and a separate Iron Web store. [V1 architecture](../../ARCHITECTURE.md#v1-architecture-plan) · [Database design](../../database.md) |
+| Full V1 desktop runtime | Rust core command/event contracts and a production Tauri 2/React frontend. The Tauri design preview hosts the approved frontend with sample state, while the eframe/egui checkpoint owns live data. The architecture specifies a fresh V1 with its own app data and a separate Iron Web store. [V1 architecture](../architecture/ARCHITECTURE.md#v1-architecture-plan) · [Database design](../architecture/database.md) |
 
 ## Backend exists, with missing integration or logic
 

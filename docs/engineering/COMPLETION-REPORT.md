@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-On 2026-12-06 the user authorized completing the full governance ledger in one run with a check after each task. Work used clone baseline `a8dc6f38f982dc555489c4669b775531525163a3`. The initial plan's one-task default remains available for later standalone requests. The independent evidence already gathered was kept and verified. The work proceeded without opening another broad research pass. The [task ledger](../../TASKS.md) preserves model and effort recommendations, evidence and unresolved decisions. These are recommendations; execution continued with the session's active model.
+On 2026-12-06 the user authorized completing the full governance ledger in one run with a check after each task. Work used clone baseline `a8dc6f38f982dc555489c4669b775531525163a3`. The initial plan's one-task default remains available for later standalone requests. The independent evidence already gathered was kept and verified. The work proceeded without opening another broad research pass. The [task ledger](TASKS.md) preserves model and effort recommendations, evidence and unresolved decisions. These are recommendations; execution continued with the session's active model.
 
 ## Original inputs, independent research and corrections
 
@@ -50,7 +50,7 @@ The two-founder workflow defines intake, readiness, tiers, versioned sources, fe
 
 There are 12 repository skills for 23 required capabilities. The lean-agent-system-builder draft supplied bounded slices and worker/interface design ideas. Existing draft and user skills were kept in their owning locations and were not repackaged or made global. The skill registry records exact paths, exclusions and one-way collaboration. [Skill registry and relationships](SKILL-REGISTRY.md).
 
-Automatic Change-Impact Analysis offers once per distinct development change, invokes on acceptance or explicit request, reoffers after a material expansion and preserves normal safeguards on decline. It backs its report with repository paths and stable requirements, identifies proposed vs held work and rechecks the actual diff after implementation. A request to preserve knowledge has a separate maintenance route. [Analysis skill](../../.agents/skills/automatic-change-impact-analysis/SKILL.md).
+Automatic Change-Impact Analysis runs on explicit request. It backs its report with repository paths and stable requirements, identifies held work, and rechecks the actual diff after implementation. Normal safeguards apply to routine work. A request to preserve knowledge has a separate maintenance route. [Analysis skill](../../.agents/skills/automatic-change-impact-analysis/SKILL.md)
 
 The root entry point supports scoped discovery, requires the methodology and authority file before development, routes selectively to source and specialist skills, and preserves founder authority. It applies to agents, delegates and subsequent sessions. [Root AGENTS.md](../../AGENTS.md).
 
@@ -73,7 +73,7 @@ When an authorized change uncovers new obligations, read the relevant authority,
 
 ## Repository structure and exact changed paths
 
-The new hierarchy is `.agents/skills`, `docs/engineering`, `docs/engineering-knowledge` and `docs/research`, with root entry point and ledger. TASKS.md was updated from the planning pass. All other paths listed below are additions in this batch. This inventory reflects the local worktree.
+The new hierarchy is `.agents/skills`, `docs/engineering`, `docs/engineering-knowledge` and `docs/research`, with root entry point and ledger. docs/engineering/TASKS.md was updated from the planning pass. All other paths listed below are additions in this batch. This inventory reflects the local worktree.
 
 ```text
 .agents/skills/automatic-change-impact-analysis/SKILL.md
@@ -90,7 +90,7 @@ The new hierarchy is `.agents/skills`, `docs/engineering`, `docs/engineering-kno
 .agents/skills/wayfinder-security-and-privacy/SKILL.md
 .agents/skills/wayfinder-workflow-reliability/SKILL.md
 AGENTS.md
-TASKS.md
+docs/engineering/TASKS.md
 docs/engineering-knowledge/README.md
 docs/engineering-knowledge/catalogue.json
 docs/engineering-knowledge/exceptions.md

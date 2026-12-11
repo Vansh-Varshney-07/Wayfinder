@@ -46,9 +46,9 @@
       "test_paths": [],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "ARCHITECTURE.md A13",
+      "approval_basis": "docs/architecture/ARCHITECTURE.md A13",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -98,7 +98,7 @@
       "approval_status": "proposed",
       "approval_basis": "Owner exclusivity is decided in A13. Delivery acknowledgment semantics are open.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -150,7 +150,7 @@
       "approval_status": "proposed",
       "approval_basis": "URI and file associations need an approved surface.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -201,8 +201,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-09 approves background OFF and supervised Exit behavior.",
       "decision_refs": [
-        "design.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/design/design.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -258,8 +258,8 @@
       "approval_status": "proposed",
       "approval_basis": "Existing theme persists. Product recovery boundaries use WF-NFR-07.",
       "decision_refs": [
-        "design.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/design/design.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -312,7 +312,7 @@
       "approval_status": "proposed",
       "approval_basis": "The current shell centers and clamps a minimum size. Restoring geometry is a proposed feature.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -429,7 +429,7 @@
       "approval_status": "proposed",
       "approval_basis": "PRD accessibility target applies to launch journeys. Current overlay and picker are local.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -487,8 +487,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-11 includes keyboard accessibility.",
       "decision_refs": [
-        "design.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/design/design.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -541,7 +541,7 @@
       "approval_status": "proposed",
       "approval_basis": "Ctrl+K exists locally. The convention and conflict rules are toolkit- and OS-dependent.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -595,7 +595,7 @@
       "approval_status": "proposed",
       "approval_basis": "Durable recovery at external boundaries is planned. Resume contract is open.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -651,7 +651,7 @@
       "approval_status": "proposed",
       "approval_basis": "PRD calls for degraded mode and approved provider fallback.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -700,8 +700,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "PRD §15 records conflicting startup defaults in ADR-016 and TAD §9.3.",
       "decision_refs": [
-        "design.md",
-        "TASKS.md"
+        "docs/design/design.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -752,7 +752,7 @@
       "approval_status": "proposed",
       "approval_basis": "Notification identity and supported package contract depend on design.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -812,8 +812,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-11 calls for keyboard, screen-reader and reduced-motion evidence.",
       "decision_refs": [
-        "design.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/design/design.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -866,7 +866,7 @@
       "approval_status": "proposed",
       "approval_basis": "Initial toolkit behavior needs a verified locale and accessibility test matrix.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -920,7 +920,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-14 and architecture C establish traceable outcome state.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction"
@@ -976,7 +976,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-08 and WF-NFR-09 require resource control and supervised stop.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction"
@@ -1027,7 +1027,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-14 and PRD assistant UI describe truthful partial state.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction"
@@ -1080,7 +1080,7 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-14 requires evidence-backed task completion.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction"
@@ -1135,7 +1135,7 @@
       "approval_status": "proposed",
       "approval_basis": "Local draft exists. Editing intended external effects requires action-bound review.",
       "decision_refs": [
-        "Wayfinder_PRD_v1.0.md"
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction"
@@ -1192,7 +1192,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"
@@ -1246,7 +1246,7 @@
       "approval_status": "standard-conditional",
       "approval_basis": "Normative or platform behavior applies only to the named version and adopted feature.",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-desktop-and-accessibility"

@@ -25,7 +25,7 @@ Use this before any development change and whenever work could alter an approved
 | Founder with authority | Approve identity, substantial redesign, new or materially changed navigation, workflow or window, a design system replacement, architectural changes and significant dependencies. This includes privacy, memory access/retention, approval philosophy, new automation or agent autonomy, and any change to approved product requirements. |
 | Trusted runtime and platform | Enforce permissions, scope, consequence identity, durable state and cancellation boundaries. The UI presents the approved control and observes outcomes within that contract. |
 
-For a consequential change cite the exact design or technical decision, the effect on existing users, alternatives, verification and recovery. A routine fix within an approved scope proceeds using the recorded authority. An open design question is recorded with its owner while independent work can continue. See [design](../../design.md), [UI/UX methodology](DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification) and [exceptions](../engineering-knowledge/exceptions.md).
+For a consequential change cite the exact design or technical decision, the effect on existing users, alternatives, verification and recovery. A routine fix within an approved scope proceeds using the recorded authority. An open design question is recorded with its owner while independent work can continue. See [design](../design/design.md), [UI/UX methodology](DEVELOPMENT-METHODOLOGY.md#uiux-development-and-verification) and [exceptions](../engineering-knowledge/exceptions.md).
 
 ## Two-founder examples
 
@@ -34,4 +34,4 @@ For a consequential change cite the exact design or technical decision, the effe
 - A known-safe read retry can follow existing policy. Extending a connector's scopes, replaying an unknown consequential effect or taking a destructive migration requires its respective authority and evidence.
 - Record the documented per-root owner and actual memory retrieval in evidence. Candidate provider, retention, platform and reliability budgets stay open until product and operational owners decide.
 
-Use the source or owner named in [documentation audit](DOCUMENTATION-AUDIT.md) and open decisions in [the task ledger](../../TASKS.md). See [development procedure](DEVELOPMENT-METHODOLOGY.md) and [methodology evidence](../research/extended/development-methodology.md).
+Use the source or owner named in [documentation audit](DOCUMENTATION-AUDIT.md) and open decisions in [the task ledger](TASKS.md). See [development procedure](DEVELOPMENT-METHODOLOGY.md) and [methodology evidence](../research/extended/development-methodology.md).

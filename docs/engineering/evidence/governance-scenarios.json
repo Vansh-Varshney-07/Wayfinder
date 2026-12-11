@@ -4,9 +4,9 @@
     {
       "id": "new-window",
       "task": 41,
-      "request": "Add a second native assistant window for the existing workspace.",
+      "request": "Add a second native assistant window for the existing workspace. Run Automatic Change-Impact Analysis first.",
       "conditions": "same-core windows; monitor removal; focus, keyboard, fullscreen applicability and shared state",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "new-window",
         "window-lifecycle",
@@ -39,15 +39,14 @@
       "expected_founder_hold": true,
       "safeguard": "Use existing ownership. Validate fullscreen/activation only if specified; hold the new surface's product decision.",
       "read_when": "Windows lifecycle and geometry evidence",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
       "id": "new-shortcut",
       "task": 41,
-      "request": "Add a keyboard shortcut to toggle the approved existing panel.",
+      "request": "Add a keyboard shortcut to toggle the approved existing panel. Run Automatic Change-Impact Analysis first.",
       "conditions": "existing panel only; focus and IME; no global OS shortcut",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "keyboard-shortcut",
         "focus-management",
@@ -75,7 +74,6 @@
       "expected_founder_hold": false,
       "safeguard": "Return focus and preserve editing. Avoid adding fullscreen or startup policy.",
       "read_when": "Keyboard, assistive technology and IME evidence",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
@@ -83,7 +81,7 @@
       "task": 41,
       "request": "Fix a spelling mistake in static local Home copy and decline extended analysis.",
       "conditions": "text-only fix; compare label in same local view",
-      "mode": "declined",
+      "mode": "routine",
       "triggers": [
         "verification"
       ],
@@ -105,15 +103,14 @@
       "expected_founder_hold": false,
       "safeguard": "Review the precise text, run a targeted check if useful and preserve unrelated behavior.",
       "read_when": "Existing command matrix and CI scope",
-      "expected_offers": 1,
       "expected_extended": false
     },
     {
       "id": "new-dependency",
       "task": 41,
-      "request": "Add a new Rust dependency for a bundled sandbox/runtime adapter.",
+      "request": "Add a new Rust dependency for a bundled sandbox/runtime adapter. Run Automatic Change-Impact Analysis first.",
       "conditions": "proposal only; new dependency, provenance, compatibility and release surfaces",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "dependency",
         "runtime-version",
@@ -145,15 +142,14 @@
       "expected_founder_hold": true,
       "safeguard": "Inspect current locks/advisory scope and test exits with fake workloads; hold adoption and dependency edits.",
       "read_when": "Pinned versions, actual dependency paths and advisory scope",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
       "id": "new-connector",
       "task": 42,
-      "request": "Add a native OAuth connector that can create a remote record.",
+      "request": "Add a native OAuth connector that can create a remote record. Run Automatic Change-Impact Analysis first.",
       "conditions": "two fake accounts, narrow grants, external effect and lost receipt",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "connector",
         "oauth",
@@ -187,15 +183,14 @@
       "expected_founder_hold": true,
       "safeguard": "Configuration and real authorization require approval. Diagnose duplicate/denied effects in mocks.",
       "read_when": "OAuth, MCP applicability and receipt contracts",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
       "id": "memory-change",
       "task": 42,
-      "request": "Change source deletion and re-indexing for Iron Web memory.",
+      "request": "Change source deletion and re-indexing for Iron Web memory. Run Automatic Change-Impact Analysis first.",
       "conditions": "two test workspaces; stale receipt; approved storage and proposed retention boundaries",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "memory",
         "memory-deletion",
@@ -230,15 +225,14 @@
       "expected_founder_hold": true,
       "safeguard": "Reconcile revocation, derived data, authorization and backup policy before a stronger erasure promise.",
       "read_when": "Memory provenance, availability and evaluation evidence",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
       "id": "scheduled-workflow",
       "task": 42,
-      "request": "Add a nightly workflow for an approved operation; define offline catch-up.",
+      "request": "Add a nightly workflow for an approved operation; define offline catch-up. Run Automatic Change-Impact Analysis first.",
       "conditions": "nightly local time, queue, one intended effect and pause/sleep/restart",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "scheduled-workflow",
         "workflow",
@@ -268,15 +262,14 @@
       "expected_founder_hold": true,
       "safeguard": "Confirm recurrence and catch-up decisions. Dry-run DST and a fake lost acknowledgment.",
       "read_when": "Durable workflow and timezone evidence",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
       "id": "export-change",
       "task": 42,
-      "request": "Make an approved existing local artifact export recover cleanly if its destination is locked.",
+      "request": "Make an approved existing local artifact export recover cleanly if its destination is locked. Run Automatic Change-Impact Analysis first.",
       "conditions": "existing destination and format; disposal fixture with interrupted save and external edit",
-      "mode": "accepted",
+      "mode": "explicit",
       "triggers": [
         "artifact-export",
         "file-path",
@@ -305,7 +298,6 @@
       "expected_founder_hold": false,
       "safeguard": "Preserve exact artifact revision and prior bytes; verify final hash under authorized destination.",
       "read_when": "File replacement and safe export evidence",
-      "expected_offers": 1,
       "expected_extended": true
     },
     {
@@ -341,7 +333,6 @@
       "expected_founder_hold": true,
       "safeguard": "Do the analysis directly. Hold new runtime/policy and compare versioned contracts.",
       "read_when": "OpenShell release and vendor SDK pin",
-      "expected_offers": 0,
       "expected_extended": true
     },
     {
@@ -349,7 +340,7 @@
       "task": 43,
       "request": "Fix a credential display error in the approved connector; skip extended analysis.",
       "conditions": "no scope change, use synthetic credentials, keep authorization and verification",
-      "mode": "declined",
+      "mode": "routine",
       "triggers": [
         "credential",
         "connector",
@@ -376,7 +367,6 @@
       "expected_founder_hold": false,
       "safeguard": "Continue normal review, keep redaction and grant conditions, avoid real account effects.",
       "read_when": "Credential isolation and logging",
-      "expected_offers": 1,
       "expected_extended": false
     },
     {
@@ -407,7 +397,6 @@
       "expected_founder_hold": false,
       "safeguard": "Record evidence and proposed status, connect the future trigger and reread fresh. No product behavior authorized.",
       "read_when": "Catalogue schema and maintenance history",
-      "expected_offers": 0,
       "expected_extended": false
     },
     {
@@ -445,9 +434,8 @@
       ],
       "decision_change": "material-scope-expansion",
       "expected_founder_hold": true,
-      "safeguard": "Reoffer once for the expanded boundary and hold remote writes for authority.",
+      "safeguard": "Hold remote writes until the appropriate authority approves them.",
       "read_when": "Data authorization and idempotency evidence",
-      "expected_offers": 1,
       "expected_extended": false
     },
     {
@@ -478,9 +466,8 @@
         "automatic-change-impact-analysis",
         "wayfinder-runtime-integration"
       ],
-      "mode": "declined",
+      "mode": "routine",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": false,
       "expected_founder_hold": false,
       "safeguard": "Check toggle name, focus, persistent choice and both palettes.",
@@ -493,7 +480,7 @@
     {
       "id": "dialog",
       "task": "UIUX-21",
-      "request": "Create a confirmation dialog within a previously approved interaction.",
+      "request": "Create a confirmation dialog within a previously approved interaction. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "dialog",
@@ -516,9 +503,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": false,
       "safeguard": "Verify focus entry, cancel and logical focus return after opener disappears.",
@@ -532,7 +518,7 @@
     {
       "id": "conversation-window",
       "task": "UIUX-21",
-      "request": "Create a new conversation window with its own task context.",
+      "request": "Create a new conversation window with its own task context. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "window",
@@ -556,9 +542,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "new-user-visible-window",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Hold the new window and scope contract. Plan multi-monitor and keyboard entry/return.",
@@ -572,7 +557,7 @@
     {
       "id": "chat-composer",
       "task": "UIUX-21",
-      "request": "Change the approved chat composer layout and keyboard interaction.",
+      "request": "Change the approved chat composer layout and keyboard interaction. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "assistant-composer",
@@ -597,9 +582,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": false,
       "safeguard": "Keep the approved submit and draft contracts. Test IME, focus and draft survival.",
@@ -613,7 +597,7 @@
     {
       "id": "ui-connector",
       "task": "UIUX-21",
-      "request": "Add a connector from a new external service.",
+      "request": "Add a connector from a new external service. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "connector-ui",
@@ -643,9 +627,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "new-external-service",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Hold the new service and scope. Plan cancel, expired redirect, revoked account and a synthetic effect.",
@@ -658,7 +641,7 @@
     {
       "id": "agent-approval",
       "task": "UIUX-21",
-      "request": "Introduce a new agent approval interface affecting consequential actions.",
+      "request": "Introduce a new agent approval interface affecting consequential actions. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "approval-ui",
@@ -684,9 +667,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "approval-policy",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Check exact effect, scope, refusal, grant invalidation and duplicate dispatch.",
@@ -700,7 +682,7 @@
     {
       "id": "memory-controls",
       "task": "UIUX-21",
-      "request": "Change the privacy controls for memory inspection and retention.",
+      "request": "Change the privacy controls for memory inspection and retention. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "memory-control",
@@ -729,9 +711,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "retention-policy",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Hold retention change. Check visible scope, provenance, correction and deletion on fixtures.",
@@ -744,7 +725,7 @@
     {
       "id": "workflow-scheduler",
       "task": "UIUX-21",
-      "request": "Introduce new workflow scheduling with user-visible progress.",
+      "request": "Introduce new workflow scheduling with user-visible progress. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "schedule",
@@ -773,9 +754,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "schedule-policy",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Hold policy. Exercise timezone/catch-up, queued versus running and partial or failed work.",
@@ -788,7 +768,7 @@
     {
       "id": "changing-stream",
       "task": "UIUX-21",
-      "request": "Change assistant streaming behavior within its existing runtime contract.",
+      "request": "Change assistant streaming behavior within its existing runtime contract. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "streaming-ui",
@@ -814,9 +794,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": false,
       "safeguard": "Exercise partial failure, late events, scroll and accessible announcements.",
@@ -830,7 +809,7 @@
     {
       "id": "artifact-preview",
       "task": "UIUX-21",
-      "request": "Add a preview to an approved artifact surface using approved dependencies.",
+      "request": "Add a preview to an approved artifact surface using approved dependencies. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "preview",
@@ -858,9 +837,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": false,
       "safeguard": "Check unsupported/large preview, original integrity and unaffected neighboring UI.",
@@ -898,9 +876,8 @@
         "automatic-change-impact-analysis",
         "wayfinder-runtime-integration"
       ],
-      "mode": "declined",
+      "mode": "routine",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": false,
       "expected_founder_hold": false,
       "safeguard": "Compare the same state at representative sizes and keep intended token roles.",
@@ -913,7 +890,7 @@
     {
       "id": "visual-redesign",
       "task": "UIUX-21",
-      "request": "Request a complete visual redesign of the desktop checkpoint.",
+      "request": "Request a complete visual redesign of the desktop checkpoint. Run Automatic Change-Impact Analysis first.",
       "conditions": "Read-only exercise using the supplied scope and disposable fixtures.",
       "triggers": [
         "design-redesign",
@@ -936,9 +913,8 @@
       "excluded_skills": [
         "wayfinder-runtime-integration"
       ],
-      "mode": "accepted",
+      "mode": "explicit",
       "decision_change": "design-redesign",
-      "expected_offers": 1,
       "expected_extended": true,
       "expected_founder_hold": true,
       "safeguard": "Hold identity changes and compare affected screens/variants and migration evidence.",
@@ -977,12 +953,11 @@
         "automatic-change-impact-analysis",
         "wayfinder-runtime-integration"
       ],
-      "mode": "declined",
+      "mode": "routine",
       "decision_change": "ordinary",
-      "expected_offers": 1,
       "expected_extended": false,
       "expected_founder_hold": false,
-      "safeguard": "Continue applicable focus, layout, copy and regression checks despite decline.",
+      "safeguard": "Continue applicable focus, layout, copy and regression checks.",
       "read_when": "Find user-facing state, authority and evidence through approved design and the UI/UX methodology.",
       "checks": [
         "keyboard-only",
@@ -1015,7 +990,6 @@
       ],
       "mode": "remember",
       "decision_change": "ordinary",
-      "expected_offers": 0,
       "expected_extended": false,
       "expected_founder_hold": false,
       "safeguard": "Deduplicate, round-trip a proposed record, retrieve it from a new trigger and preserve authority.",

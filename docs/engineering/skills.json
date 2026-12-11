@@ -229,7 +229,7 @@
         2
       ],
       "title": "Automatic Change-Impact Analysis",
-      "label": "Inspect a Wayfinder development change and find requirements, dependencies, risks, skills and tests. Use only after the founder accepts the standard offer or explicitly requests this analysis.",
+      "label": "Inspect a Wayfinder development change and find requirements, dependencies, risks, skills and tests. Use only when explicitly requested.",
       "tasks": [
         37
       ],
@@ -239,7 +239,7 @@
       "routes": [
         "wayfinder-ui-ux"
       ],
-      "excludes": "Operations after the offer was declined, and scope expansion without authorization.",
+      "excludes": "Routine verification and scope expansion without authorization.",
       "id": "automatic-change-impact-analysis",
       "path": ".agents/skills/automatic-change-impact-analysis/SKILL.md"
     },

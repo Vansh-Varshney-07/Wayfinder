@@ -80,5 +80,5 @@ Deliver a cohesive interactive desktop preview in light and dark mode. Include r
 
 Provide a brief design rationale next to the preview explaining the job each major element serves, why it gets its level of emphasis, what changes with interaction, and how the design handles sparse data and narrow windows. Keep any material navigation, identity, or capability proposals visible for review. The screenshot index names and explains every captured state, including the appearance preset samples, so the preview can be reviewed against actual user journeys.
 
-[Product design](../design.md) · [Desktop UI/UX guidelines](../docs/design/UI-UX-GUIDELINES.md) · [Component inventory](../docs/design/COMPONENT-INVENTORY.md)
+[Product design](../design.md) · [Desktop UI/UX guidelines](../UI-UX-GUIDELINES.md) · [Component inventory](../COMPONENT-INVENTORY.md)
 

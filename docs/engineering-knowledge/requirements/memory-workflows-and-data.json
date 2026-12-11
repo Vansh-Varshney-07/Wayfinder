@@ -50,8 +50,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-13 approved. Iron Web storage migrates through schema 3.",
       "decision_refs": [
-        "database.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/database.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-architecture-and-data"
@@ -107,8 +107,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-03 and architecture C05/C06 cover duplicate and uncertain effects.",
       "decision_refs": [
-        "database.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/database.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -163,7 +163,7 @@
       "approval_status": "approved",
       "approval_basis": "Architecture Part 4 makes source traceability an application concern; Iron Web retains source context.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -226,8 +226,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-02 requires scoped memory, files and indexes; Iron Web has scoped tests.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -282,7 +282,7 @@
       "approval_status": "approved",
       "approval_basis": "Architecture Part 4 and Iron Web versioned claim paths support correction history.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -336,7 +336,7 @@
       "approval_status": "approved",
       "approval_basis": "Wayfinder PRD temporal memory requirements and implemented graph history.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -396,8 +396,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Iron Web logical revocation exists. Users' physical retention policy and backup behavior must be approved.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -454,7 +454,7 @@
       "approval_status": "proposed",
       "approval_basis": "Standalone correction/history commands exist, with future product control and derived-index coordination.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -507,8 +507,8 @@
       "approval_status": "approved",
       "approval_basis": "Architecture Part 4 and WF-NFR-12 maintain trust boundaries.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -562,8 +562,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Sensitive-data policy, authorized exceptions and filtering must be specified.",
       "decision_refs": [
-        "ARCHITECTURE.md",
-        "TASKS.md"
+        "docs/architecture/ARCHITECTURE.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -621,7 +621,7 @@
       "approval_status": "proposed",
       "approval_basis": "The repo reports evidence retrieval only. End-to-end answer and privacy evaluations are proposed.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -671,7 +671,7 @@
       "approval_status": "proposed",
       "approval_basis": "Calibrate around approved user experience and scope.",
       "decision_refs": [
-        "ARCHITECTURE.md"
+        "docs/architecture/ARCHITECTURE.md"
       ],
       "skill_ids": [
         "wayfinder-memory-integrity"
@@ -728,8 +728,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "database.md",
-        "TASKS.md"
+        "docs/architecture/database.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-architecture-and-data"
@@ -785,8 +785,8 @@
       "approval_status": "approved",
       "approval_basis": "WF-NFR-13 and architecture Part 10.",
       "decision_refs": [
-        "database.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/database.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-architecture-and-data"
@@ -843,7 +843,7 @@
       "approval_status": "approved",
       "approval_basis": "Architecture A13 and Parts 2–4.",
       "decision_refs": [
-        "database.md"
+        "docs/architecture/database.md"
       ],
       "skill_ids": [
         "wayfinder-architecture-and-data"
@@ -906,7 +906,7 @@
       "approval_status": "proposed",
       "approval_basis": "Research-supported verification or engineering candidate. Adoption follows approved scope and recorded decisions.",
       "decision_refs": [
-        "database.md"
+        "docs/architecture/database.md"
       ],
       "skill_ids": [
         "wayfinder-architecture-and-data"
@@ -958,8 +958,8 @@
       "approval_status": "pending-founder",
       "approval_basis": "Research-supported candidate. Record the appropriate founder decision before changing policy or adopting the capability.",
       "decision_refs": [
-        "database.md",
-        "TASKS.md"
+        "docs/architecture/database.md",
+        "docs/engineering/TASKS.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -1010,9 +1010,9 @@
       "test_paths": [],
       "decision_authority": "feature-dependent",
       "approval_status": "approved",
-      "approval_basis": "database.md records five pending slots and published revision identity.",
+      "approval_basis": "docs/architecture/database.md records five pending slots and published revision identity.",
       "decision_refs": [
-        "database.md"
+        "docs/architecture/database.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"
@@ -1068,8 +1068,8 @@
       "approval_status": "approved",
       "approval_basis": "Architecture C05/C06 and WF-NFR-03/WF-NFR-07.",
       "decision_refs": [
-        "database.md",
-        "Wayfinder_PRD_v1.0.md"
+        "docs/architecture/database.md",
+        "docs/product/Wayfinder_PRD_v1.0.md"
       ],
       "skill_ids": [
         "wayfinder-workflow-reliability"

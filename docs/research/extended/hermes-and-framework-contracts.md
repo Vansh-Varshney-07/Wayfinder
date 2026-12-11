@@ -4,7 +4,7 @@ WF-08 · Independent research verified 2026-12-06 · Checkout `a8dc6f38f982dc555
 
 ## Wayfinder baseline
 
-ARCHITECTURE.md describes a bounded Python/Hermes worker under Rust ownership. Neither crate declares Hermes, a Python environment, an adapter or a provider. The independently inspected NousResearch/hermes-agent release was v0.23.6 at a6d60eda2aa6d0bf59189a79647ca8e35600a141, published 2026-12-02 UTC. The release note's heading uses December 1.
+docs/architecture/ARCHITECTURE.md describes a bounded Python/Hermes worker under Rust ownership. Neither crate declares Hermes, a Python environment, an adapter or a provider. The independently inspected NousResearch/hermes-agent release was v0.23.6 at a6d60eda2aa6d0bf59189a79647ca8e35600a141, published 2026-12-02 UTC. The release note's heading uses December 1.
 
 <a id="f08-01"></a>
 

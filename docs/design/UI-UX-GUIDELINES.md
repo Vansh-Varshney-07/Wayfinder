@@ -1,6 +1,6 @@
 # Wayfinder desktop UI/UX guidelines
 
-Use this guide for the native Windows Wayfinder checkpoint. [Product design](../../design.md#design-context-for-implementation) governs product decisions. The [desktop audit](DESKTOP-UI-AUDIT.md) records observed behavior and screenshots. The [V1 architecture](../../ARCHITECTURE.md) defines the future Tauri and React implementation. Carry these interaction rules forward and verify them in its own runtime.
+Use this guide for the native Windows Wayfinder checkpoint. [Product design](design.md#design-context-for-implementation) governs product decisions. The [desktop audit](DESKTOP-UI-AUDIT.md) records observed behavior and screenshots. The [V1 architecture](../architecture/ARCHITECTURE.md) defines the future Tauri and React implementation. Carry these interaction rules forward and verify them in its own runtime.
 
 ## Visual and component rules
 
@@ -239,6 +239,22 @@ Settings has a searchable category rail, an Edited filter, and results that focu
 
 The Windows Tauri build and strict TypeScript check passed. Chromium rendered the built frontend in a standalone review with fixture IPC at 1320 × 930 and 700 × 520. The review exercised keyboard focus, System appearance, theme Apply and Cancel, independent palette recall, shortcut capture and dispatch, rejection of a reserved key, conflict replacement, reset, reload, real Activity placement, and preservation of a Quick Chat draft on layout reset. A separate compiled Rust and SQLite fixture verified validation, transactional replacement, stale revisions, and persistence on reopen. Narrator and Windows contrast themes still need native qualification. System-wide shortcuts and multi-step chords remain follow-up work.
 
+### December 11 primary Preview launcher
+
+Wayfinder Preview opens the live Tauri desktop. The regular Wayfinder shortcut opens the same executable and app-data profile. Settings, Quick Chat, Workspaces, and Library are available within that single interface. The legacy desktop build has its own launcher and retains its separate profile.
+
+The locked Windows build passed and both shortcuts resolved to the same executable. Chromium with fixture IPC exercised Settings, four shortcut commands, a Quick Chat draft, search opening a Library document, and switching to Workspaces at 1280 × 850 and 700 × 520. A native Preview launch advanced a disposable copy of the live database from schema 2 to 3 while preserving workspace IDs and preferences. The verified pre-update database and executable were retained locally.
+
+### December 11 Iron Web context in Chats
+
+**Add to chat → Ask Iron Web** fills in `/ask-memory` in both Chats and Quick Chat. When that command is in the draft, show which workspace and model provider will supply and receive the context. Existing provider approval still applies. Wayfinder compiles matching saved notes for the requested turn so the user can ask for the same workspace memory after switching models. [Context integration and verification](IRON-WEB-MODEL-CONTEXT.md)
+
+Chromium with fixture IPC verified the composer action, workspace and provider disclosure, and the approval gate. The live NVIDIA check verified ordinary same-chat context and fresh Iron Web recall after reopening and switching models. The Rust core and provider worker suites covered scope, forgetting, and remote denial.
+
+### December 11 automatic memory and workspace NVIDIA approval
+
+Move NVIDIA approval to **Settings → Providers**, with the active workspace and fixed destination visible. The first blocked chat send opens that setting and **Back to chat** returns to the preserved draft. With approval saved, NVIDIA chat uses the normal composer. Iron Web looks up matching notes and learns from eligible user statements. **Data** keeps the workspace memory control. Chromium verified the Settings and chat round trip. Live NVIDIA verified recall from an ordinary message in a different chat, continuity after a model switch, revocation, and memory opt-out. [Context integration and verification](IRON-WEB-MODEL-CONTEXT.md)
+
 ## Windows accessibility qualification
 
 Keep Narrator, Windows contrast themes and monitor DPI as separate verification cases. Use the actual Windows desktop build and a disposable workspace. Record the Windows build, monitor DPI, active contrast scheme, and the controls and actions exercised.
@@ -249,4 +265,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 1bc0c4214f1dbad9af25e232403bb944cffc3ab03715c5b3ddd0b8f72d94dd2e -->
+<!-- wayfinder-desktop-ui-source: 67651738f0040f5977494f39f2ecafccc2423a530a2a587a2f54310770f493e5 -->

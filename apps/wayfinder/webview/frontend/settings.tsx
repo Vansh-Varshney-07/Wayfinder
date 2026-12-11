@@ -15,6 +15,7 @@ const index=[
   {category:'shortcuts',anchor:'setting-keyboard',title:'Keyboard shortcuts',terms:'keys hotkeys rebind keybindings record conflict reset'},
   {category:'models',anchor:'setting-model',title:'Default model',terms:'AI preferred chat model favorites'},
   {category:'providers',anchor:'setting-provider',title:'Provider setup',terms:'API key model account endpoint Ollama NVIDIA'},
+  {category:'providers',anchor:'setting-nvidia',title:'NVIDIA permission',terms:'workspace approve access remote models Iron Web memory'},
   {category:'archived',anchor:'setting-archived',title:'Archived chats',terms:'restore conversations history'},
   {route:'customize',title:'Customize Home',terms:'dashboard cards order visible'},
   {route:'workspaces',title:'Workspaces',terms:'active workspace projects switch create'},

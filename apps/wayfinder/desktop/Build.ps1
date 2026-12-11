@@ -32,10 +32,10 @@ if ($LASTEXITCODE -ne 0) {
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../../..')).Path
 $exe = Join-Path $output 'debug/wayfinder.exe'
 $shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut((Join-Path $root 'Wayfinder.lnk'))
+$shortcut = $shell.CreateShortcut((Join-Path $root 'Wayfinder Legacy.lnk'))
 $shortcut.TargetPath = $exe
 $shortcut.WorkingDirectory = Split-Path -Parent $exe
 $shortcut.IconLocation = "$exe,0"
-$shortcut.Description = 'Open Wayfinder'
+$shortcut.Description = 'Open the legacy Wayfinder desktop'
 $shortcut.Save()
 Write-Output $exe

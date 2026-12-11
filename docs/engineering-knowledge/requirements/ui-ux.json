@@ -54,9 +54,9 @@
       "test_paths": [],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "design.md, Shared visual and interaction design and Cross-page product rules",
+      "approval_basis": "docs/design/design.md, Shared visual and interaction design and Cross-page product rules",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-ui-ux"
@@ -114,9 +114,9 @@
       "test_paths": [],
       "decision_authority": "feature-dependent",
       "approval_status": "approved",
-      "approval_basis": "design.md, cross-page consistency and the affected page decision",
+      "approval_basis": "docs/design/design.md, cross-page consistency and the affected page decision",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-ui-ux"
@@ -243,9 +243,9 @@
       "test_paths": [],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "design.md, Visual direction and Cross-page consistency",
+      "approval_basis": "docs/design/design.md, Visual direction and Cross-page consistency",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-ui-ux",
@@ -484,9 +484,9 @@
       "test_paths": [],
       "decision_authority": "mandatory-baseline",
       "approval_status": "approved",
-      "approval_basis": "design.md, cross-page consistency and recorded page state rules",
+      "approval_basis": "docs/design/design.md, cross-page consistency and recorded page state rules",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-ui-ux"
@@ -614,9 +614,9 @@
       "test_paths": [],
       "decision_authority": "agentic-system",
       "approval_status": "approved",
-      "approval_basis": "design.md Home, Activity and cross-page permission/provenance rules",
+      "approval_basis": "docs/design/design.md Home, Activity and cross-page permission/provenance rules",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction",
@@ -943,9 +943,9 @@
       "test_paths": [],
       "decision_authority": "agentic-system",
       "approval_status": "approved",
-      "approval_basis": "design.md, Permissions, approvals, provenance and cross-page product rules",
+      "approval_basis": "docs/design/design.md, Permissions, approvals, provenance and cross-page product rules",
       "decision_refs": [
-        "design.md"
+        "docs/design/design.md"
       ],
       "skill_ids": [
         "wayfinder-human-ai-interaction",

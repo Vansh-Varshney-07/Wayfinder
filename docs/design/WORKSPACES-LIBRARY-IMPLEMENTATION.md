@@ -4,7 +4,7 @@
 
 The founder requested this change on 11 December 2026 and accepted Automatic Change-Impact Analysis. Implement workspace organisation, navigation and document management using the preceding Notion investigation. Rename the Artifacts destination to Library in the Rust and Tauri applications. Keep Wayfinder's identity and the approved single-user, local-first model.
 
-The governing sources are design.md Page 2 and Page 4, PRD WF-UX-02–05 and the file/document and research journeys, architecture A05, A10, A13, B01–07, and Part 6, and database.md's separate managed-file storage decision. The existing app-data owner and SQLite connection remain authoritative.
+The governing sources are docs/design/design.md Page 2 and Page 4, PRD WF-UX-02–05 and the file/document and research journeys, architecture A05, A10, A13, B01–07, and Part 6, and docs/architecture/database.md's separate managed-file storage decision. The existing app-data owner and SQLite connection remain authoritative.
 
 ## Automatic Change-Impact Analysis
 
@@ -47,3 +47,5 @@ The Notion investigation supplies evidence for hierarchical navigation, explicit
 ## Checkpoint
 
 Analysis completed before feature changes. Implementation is in progress. Baseline guideline freshness check passed for 25 monitored source and asset files. Runtime verification and implementation evidence will be recorded here before completion.
+
+The [build and test logs](../engineering/evidence/workspaces-library/logs/) contain the original verification output for this work.

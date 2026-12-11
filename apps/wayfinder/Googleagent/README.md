@@ -229,7 +229,7 @@ to Google Docs go through the main agent's reviewed action path.
 This is a prototype payload contract for the worker. The application host
 owns authenticated process launch, framing, workspace authority, shared
 approval views, persistence, provider receipts, and secret handling.
-[Worker and approval decisions](../../../ARCHITECTURE.md)
+[Worker and approval decisions](../../../docs/architecture/ARCHITECTURE.md)
 
 ## Tool inventory and connector contract
 

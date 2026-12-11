@@ -276,7 +276,7 @@ dashboard replay each have their own later acceptance checks.
 
 Workspace originals
   ../hybrid_long_term_ai_memory_full_project_plan.txt — original architecture
-  ../design.md — Wayfinder scope, gateway and end-user visibility rules
+  ../docs/design/design.md — Wayfinder scope, gateway and end-user visibility rules
   README.md — what runs today and test commands
   src/main.rs — current SQLite and cosine path
   ../Iron-Web Git history, HEAD:memory/dashboard.py — legacy snapshot exporter

@@ -4,7 +4,7 @@ WF-06 · Independent research verified 2026-12-06 · Checkout `a8dc6f38f982dc555
 
 ## Wayfinder baseline
 
-The shipping-shaped surface in this checkout is the Windows egui prototype. main.rs requests a centered initial size and disables window persistence. home.rs handles the overlay, search, input and picker attachments. ARCHITECTURE.md A13 assigns one Rust core to each per-user app-data root. A native window restriction, tray, deep-link handler and startup registration were not evidenced.
+The shipping-shaped surface in this checkout is the Windows egui prototype. main.rs requests a centered initial size and disables window persistence. home.rs handles the overlay, search, input and picker attachments. docs/architecture/ARCHITECTURE.md A13 assigns one Rust core to each per-user app-data root. A native window restriction, tray, deep-link handler and startup registration were not evidenced.
 
 <a id="f06-01"></a>
 

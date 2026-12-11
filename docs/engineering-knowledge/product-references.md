@@ -1,6 +1,6 @@
 # Product requirement references
 
-The PRD remains the authoritative owner of these IDs. These links point to engineering constraints and checks that make the nonfunctional requirements actionable. Use PRD §§9 and 17 for exact acceptance. [Wayfinder PRD](../../Wayfinder_PRD_v1.0.md).
+The PRD remains the authoritative owner of these IDs. These links point to engineering constraints and checks that make the nonfunctional requirements actionable. Use PRD §§9 and 17 for exact acceptance. [Wayfinder PRD](../product/Wayfinder_PRD_v1.0.md).
 
 | PRD ID | Engineering reference IDs |
 | --- | --- |

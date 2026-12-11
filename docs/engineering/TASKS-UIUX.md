@@ -2,7 +2,9 @@
 
 **Status** · UIUX-00 through UIUX-22 complete on 2026-12-06. The extension is ready for use on future UI changes.
 
-**Completion** · See the [completion report](docs/engineering/evidence/UIUX-22.md) for verification and open product evidence. The [engineering ledger](TASKS.md) records WF-01–WF-44.
+**Completion** · See the [completion report](evidence/UIUX-22.md) for verification and open product evidence. The [engineering ledger](TASKS.md) records WF-01–WF-44.
+
+Use the [current agent instructions](../../AGENTS.md) for analysis and verification on future UI work. The completed tasks below record their original procedures.
 
 ## Scope and pinned inputs
 
@@ -12,14 +14,14 @@
 | H · Supplied UI/UX handbook | `C:/Users/User/.codex/attachments/4d0fe098-67e1-4828-946d-f10ae4319cc5/Pasted text.txt` · SHA-256 `F5C1FC34964A38311C5CCE8C656CC5983D7CFD094BACEB85B6928FE24F90C2EC` · 607 lines |
 | Active repository | `D:/Opencode_/AI assistant/Wayfinder`, clean `main` at `f42effe2951f73415ff58b597390bed295f02e69` at intake. Paths below are relative to this Git root. |
 
-Read both attachments in full during intake. M specified initial planning. The founder subsequently authorized UIUX-01–22 in one batch and elected the planned baseline checks without optional extended analysis. H's embedded prompts, sample directory tree, design heuristics, framework assumptions, and opaque citation tokens are research inputs. Verify them before adoption. Read the [root instructions](AGENTS.md), [methodology](docs/engineering/DEVELOPMENT-METHODOLOGY.md), and [decision authority](docs/engineering/AI-AND-FOUNDER-DECISIONS.md) for every applicable task.
+Read both attachments in full during intake. M specified initial planning. The founder subsequently authorized UIUX-01–22 in one batch and elected the planned baseline checks without optional extended analysis. H's embedded prompts, sample directory tree, design heuristics, framework assumptions, and opaque citation tokens are research inputs. Verify them before adoption. Read the [root instructions](../../AGENTS.md), [methodology](DEVELOPMENT-METHODOLOGY.md), and [decision authority](AI-AND-FOUNDER-DECISIONS.md) for every applicable task.
 
 ### Intake observations
 
-- The current Windows checkout uses Rust and `eframe` 0.33.3 with Windows-specific APIs. The architecture records Tauri, React, and TypeScript as the target. Audit both with separate applicability labels. Check product behavior against the current clone's PRD and design decisions. [Desktop manifest](apps/wayfinder/desktop/Cargo.toml) · [Locked dependencies](apps/wayfinder/desktop/Cargo.lock) · [Architecture](ARCHITECTURE.md) · [Product design](design.md)
-- Theme and brand code and page implementations already exist. Start the inventory there. Treat a route or placeholder as a navigation observation until its implemented behavior is inspected. Current UI evidence from this intake is static inspection. [Theme](apps/wayfinder/desktop/src/theme.rs) · [Brand](apps/wayfinder/desktop/src/brand.rs) · [Pages](apps/wayfinder/desktop/src/pages.rs)
-- Current CI describes Rust format, lint, tests, and build. Existing test notes and page checklists are leads. Native screen-reader behavior, screenshot capture, and visual regression coverage need current verification or an explicit unknown in the audit. [Windows CI](.github/workflows/wayfinder.yml) · [Testing notes](testing/README.txt)
-- The research library, JSON knowledge schema, skills registry, and approved optional impact-analysis route are already present. Extend them in place. Recheck the engineering audit's dated inventory against the live tree, including its historical AGENTS status. No narrower tracked AGENTS file was found at this baseline. [Research library](docs/research/README.md) · [Knowledge catalogue](docs/engineering-knowledge/README.md) · [Skills](docs/engineering/SKILL-REGISTRY.md) · [Documentation audit](docs/engineering/DOCUMENTATION-AUDIT.md)
+- The current Windows checkout uses Rust and `eframe` 0.33.3 with Windows-specific APIs. The architecture records Tauri, React, and TypeScript as the target. Audit both with separate applicability labels. Check product behavior against the current clone's PRD and design decisions. [Desktop manifest](../../apps/wayfinder/desktop/Cargo.toml) · [Locked dependencies](../../apps/wayfinder/desktop/Cargo.lock) · [Architecture](../architecture/ARCHITECTURE.md) · [Product design](../design/design.md)
+- Theme and brand code and page implementations already exist. Start the inventory there. Treat a route or placeholder as a navigation observation until its implemented behavior is inspected. Current UI evidence from this intake is static inspection. [Theme](../../apps/wayfinder/desktop/src/theme.rs) · [Brand](../../apps/wayfinder/desktop/src/brand.rs) · [Pages](../../apps/wayfinder/desktop/src/pages.rs)
+- Current CI describes Rust format, lint, tests, and build. Existing test notes and page checklists are leads. Native screen-reader behavior, screenshot capture, and visual regression coverage need current verification or an explicit unknown in the audit. [Windows CI](../../.github/workflows/wayfinder.yml) · [Testing notes](../../testing/README.txt)
+- The research library, JSON knowledge schema, skills registry, and approved optional impact-analysis route are already present. Extend them in place. Recheck the engineering audit's dated inventory against the live tree, including its historical AGENTS status. No narrower tracked AGENTS file was found at this baseline. [Research library](../research/README.md) · [Knowledge catalogue](../engineering-knowledge/README.md) · [Skills](SKILL-REGISTRY.md) · [Documentation audit](DOCUMENTATION-AUDIT.md)
 
 ## Resume and evidence
 
@@ -37,7 +39,7 @@ Use the existing source index, finding map, knowledge schema and approval record
 - **Objective** · Inspect the live repository and supplied material and create the dependency-aware task list.
 - **Dependencies** · None.
 - **Inputs** · M, H, live checkout, root instructions, completed ledger, active manifests and CI, knowledge and research indexes, and the existing impact-analysis procedure.
-- **Output files** · `TASKS-UIUX.md`.
+- **Output files** · `docs/engineering/TASKS-UIUX.md`.
 - **Procedure** · Pin the attachments and checkout, inspect existing paths and status, compare the native implementation with the planned UI stack, and map the requested work to the existing governance system.
 - **Acceptance** · The plan covers all requested phases. Each work unit has inputs, paths, procedure, verification, and a resume status.
 - **Verification** · Check task IDs and order, dependency references, local links, attachment hashes, and the checkout diff.
@@ -56,7 +58,7 @@ Use the existing source index, finding map, knowledge schema and approval record
 - **Verification** · Cross-check manifests, locks, routes, page code, tracked instructions, and test/config files. Record build, screenshot and assistive-technology observations only when actually exercised.
 - **Outstanding decisions** · Record any material stack or design conflict with the relevant authority and the work it affects.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-01.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-01.md).
 
 ### UIUX-02 — Preserve and crosswalk the supplied handbook
 
@@ -69,7 +71,7 @@ Use the existing source index, finding map, knowledge schema and approval record
 - **Verification** · Compare the two SHA-256 values and trace all numbered handbook entries and narrow prompts to crosswalk dispositions.
 - **Outstanding decisions** · Record missing original citation URLs or versions as verification gaps.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-02.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-02.md).
 
 ## Independent research
 
@@ -86,7 +88,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Trace material claims to original studies or qualified syntheses and check that no universal thresholds were inferred from context-bound evidence.
 - **Outstanding decisions** · Keep density, priority, emotional tone, and unresolved applicability as proposals when consequential.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-03.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-03.md).
 
 ### UIUX-04 — Research visual craft, tokens, and content design
 
@@ -99,7 +101,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Cite the source role and version, compare independent systems, and map guidance to an existing role or a documented gap.
 - **Outstanding decisions** · Palette, typography scale, visual references and any departure from approved identity remain with founders.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-04.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-04.md).
 
 ### UIUX-05 — Research interactions, edge states, and localization
 
@@ -112,7 +114,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Compare reference component behavior and test procedures against actual or planned Wayfinder flows.
 - **Outstanding decisions** · Changes to navigation, critical workflows, localization scope, and recovery behavior require the relevant founder.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-05.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-05.md).
 
 ### UIUX-06 — Research native and planned desktop accessibility
 
@@ -125,7 +127,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Check normative status, technical versions and applicability from primary sources. Record checks that require rendered UI or assistive technology.
 - **Outstanding decisions** · Exact support matrix, conformance claims, and any new verification infrastructure need evidence and approval where applicable.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-06.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-06.md).
 
 ### UIUX-07 — Research Human–AI interaction and user control
 
@@ -138,7 +140,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Trace evidence and applicability, then check status/recovery examples against the approved permission, memory, and reconciliation rules.
 - **Outstanding decisions** · New disclosure, memory surfaces, automation, privacy or approval behavior requires founder approval.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-07.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-07.md).
 
 ### UIUX-08 — Research design methodology and evidence
 
@@ -151,7 +153,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Confirm the sources support each method and illustrate how a visual check, a deterministic check, and a human evaluation answer different questions.
 - **Outstanding decisions** · Propose any new tool, CI gate, or human evaluation protocol requiring approval.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-08.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-08.md).
 
 ### UIUX-09 — Audit external design-agent projects
 
@@ -164,7 +166,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Check actual code and license files beyond READMEs. Keep inspection read-only and any potential installation or script execution separately authorized.
 - **Outstanding decisions** · Any adopted dependency, hook, new tooling or external material that requires a founder decision remains proposed.
 - **Recommended model** · GPT-6.2 Astra · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-09.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-09.md).
 
 ### UIUX-10 — Synthesize, index, and verify the evidence
 
@@ -177,7 +179,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Validate source and finding joins, spot-check consequential claims and licenses, and check that disagreements remain visible.
 - **Outstanding decisions** · Keep serious evidence or applicability conflicts open for the relevant owner.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-10.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-10.md).
 
 ## Integration planning and governance
 
@@ -192,7 +194,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Check proposed paths and compare coverage with overlapping documents and Windows casing. Review any proposed restructure with the owner first.
 - **Outstanding decisions** · Founder approval for moving or changing approved source documents or material design direction.
 - **Recommended model** · GPT-6.2 Astra · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-11.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-11.md).
 
 ### UIUX-12 — Extend the engineering knowledge catalogue
 
@@ -205,20 +207,20 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Check schema and uniqueness, trace new entries back to sources, and run sample retrievals with both matching and excluded cases.
 - **Outstanding decisions** · Required approval stays pending until recorded. Use the existing exception owner and compensating-control procedure.
 - **Recommended model** · GPT-6.2 Astra · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-12.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-12.md).
 
 ### UIUX-13 — Establish concise persistent design context
 
 - **Objective** · Give future agents quick access to Wayfinder's approved visual and interaction context.
 - **Dependencies** · UIUX-11, UIUX-12.
-- **Inputs** · Approved `design.md` decisions, actual brand/theme source, audit dispositions, catalogue and evidence.
-- **Output files** · Concise context section in `design.md` using the owner confirmed by UIUX-11, `docs/engineering/evidence/UIUX-13.md`.
+- **Inputs** · Approved `docs/design/design.md` decisions, actual brand/theme source, audit dispositions, catalogue and evidence.
+- **Output files** · Concise context section in `docs/design/design.md` using the owner confirmed by UIUX-11, `docs/engineering/evidence/UIUX-13.md`.
 - **Procedure** · Distill identity, typography and semantic color roles, density/layout, motion and interaction, accessibility, token/component authority, approved references and anti-references. Mark gaps and proposals with decision owners.
 - **Acceptance** · The context is concise, source-linked, applicable to the actual surface, and preserves approved decisions. Numeric values receive only the authority their sources support.
 - **Verification** · Cross-check each claim against product approval or actual source, and check the design history and file references.
 - **Outstanding decisions** · Unapproved palette, typography, density, layout, or identity remain open.
 - **Recommended model** · GPT-6.2 Astra · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-13.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-13.md).
 
 ### UIUX-14 — Build the component and state inventory
 
@@ -231,7 +233,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Compare examples with code and approved design. Inspect rendered views where available in authorized disposable state, and record any unobserved states.
 - **Outstanding decisions** · Component replacements, design-system changes, and missing approved variants stay proposed.
 - **Recommended model** · GPT-6.2 Astra · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-14.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-14.md).
 
 ### UIUX-15 — Integrate the UI/UX development methodology
 
@@ -244,7 +246,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Walk through a micro-fix, standard feature and consequential workflow change. Check each for applicable state, approval and evidence steps.
 - **Outstanding decisions** · New project-wide quality gates, tools and significant workflows follow existing decision authority.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-15.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-15.md).
 
 ### UIUX-16 — Extend agent and founder decision authority
 
@@ -257,7 +259,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Classify cases for a spacing fix, navigation change, data disclosure change, and meaningful approval behavior change.
 - **Outstanding decisions** · Material change to the existing authority boundary requires founder approval.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-16.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-16.md).
 
 ### UIUX-17 — Extend and register UI/UX skill capabilities
 
@@ -270,7 +272,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Validate registry, references, policies, and actual Codex discovery where available. Keep static discoverability distinct from observed invocation.
 - **Outstanding decisions** · Any proposed dependency, hook, significant new tooling, or authority change goes to its owner.
 - **Recommended model** · GPT-6.2 Sol · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-17.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-17.md).
 
 ### UIUX-18 — Integrate UI/UX into Automatic Change-Impact Analysis
 
@@ -283,7 +285,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Simulate offer, accept, decline, and remember flows. Check that they neither duplicate offers nor bypass routine checks or approval boundaries.
 - **Outstanding decisions** · Any change to the opt-in rule or approval policy remains with the founder.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-18.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-18.md).
 
 ### UIUX-19 — Update AGENTS routing
 
@@ -296,7 +298,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Validate links and simulate routing from the repository root and a relevant descendant path.
 - **Outstanding decisions** · Escalate any unavoidable change to previously approved engineering or authorization policy.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-19.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-19.md).
 
 ## Verification and closeout
 
@@ -311,7 +313,7 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Run existing and applicable new structural checks. Capture exact commands, results, and skipped checks.
 - **Outstanding decisions** · New dependencies or permanent CI enforcement need separate approval if required.
 - **Recommended model** · GPT-6.2 Sol · Ultra.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-20.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-20.md).
 
 ### UIUX-21 — Exercise end-to-end dry runs
 
@@ -324,17 +326,17 @@ Each research pass uses primary evidence for material conclusions and records se
 - **Verification** · Capture expected and observed routing, fixtures, actual client invocation where practical, and unresolved human or runtime checks separately. Record verified retrieval of a retained principle in a disposable or appropriately scoped context.
 - **Outstanding decisions** · Report any scenario that requires a product decision or real-user study and keep it open.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-21.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-21.md).
 
 ### UIUX-22 — Audit the finished extension and hand off
 
 - **Objective** · Confirm all requested capabilities, verify boundaries, and leave a resumable maintenance baseline.
 - **Dependencies** · UIUX-10–UIUX-21.
 - **Inputs** · M, H, catalogue, design and research outputs, agent and skill routing, deterministic results, and dry-run evidence.
-- **Output files** · `docs/engineering/evidence/UIUX-22.md` as the UI/UX completion report, and the task statuses in `TASKS-UIUX.md`.
+- **Output files** · `docs/engineering/evidence/UIUX-22.md` as the UI/UX completion report, and the task statuses in `docs/engineering/TASKS-UIUX.md`.
 - **Procedure** · Cross-check deliverables against M, reconcile unresolved applicability and conflicts, verify no duplicate authority or unrelated product changes, and list remaining human and platform evidence with owners.
 - **Acceptance** · Reports implementation of governance separately from product behavior, source verification separately from evidence gaps, and observed checks separately from proposed verification.
 - **Verification** · Review the final diff and governance results, trace representative scenarios across research, knowledge, AGENTS, skills, checks and maintenance, and confirm the WF-01–WF-44 history was preserved.
 - **Outstanding decisions** · Record unresolved founder choices, implementation and release qualifications, and human usability validation still due.
 - **Recommended model** · GPT-6.2 Astra · Max.
-- **Status** · Complete. [Evidence](docs/engineering/evidence/UIUX-22.md).
+- **Status** · Complete. [Evidence](evidence/UIUX-22.md).

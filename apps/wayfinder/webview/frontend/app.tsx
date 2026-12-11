@@ -21,7 +21,7 @@ type Connection = {service: string; account: string; verified: number};
 type Provider = Named & {destination: string};
 type HomeCard = {id: Card; visible: boolean};
 type ActivityView = {id:string; name:string; tab:Tab; query:string; global:boolean; mode:'timeline'|'table'; range:number};
-type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]};
+type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]; nvidiaAllowed?:boolean; automaticMemory?:boolean};
 type Snapshot = {active: string | null; workspaces: Workspace[]; projects: Named[]; chats: Chat[]; tasks: Task[]; events: Event[]; globalEvents: Event[]; providers: Provider[]; connections: Connection[]; library: LibraryItem[]; preferences: Preferences; themePresets?:ThemePreset[]};
 const empty: Snapshot = {active:null,workspaces:[],projects:[],chats:[],tasks:[],events:[],globalEvents:[],providers:[],connections:[],library:[],preferences:{}};
 const tabs = {history:'History',running:'Running Tasks',needs_attention:'Needs Attention',scheduled:'Scheduled',completed:'Completed',queued:'Queued',paused:'Paused',failed:'Failed',cancelled:'Cancelled'};
@@ -42,6 +42,7 @@ const blankModel: Model = {provider:'ollama',id:''};
 const modelKey = (m:Model)=>`${m.provider}|${m.id}|${m.endpoint||''}|${m.variant||''}`;
 const same = (a:Model,b:Model)=>modelKey(a)===modelKey(b);
 const hasVariants = (model:Model)=>model.provider===initialModel.provider&&model.id===initialModel.id;
+const isNvidia=(provider:string)=>provider==='nvidia'||provider==='llama';
 const date = (stamp:number)=>new Intl.DateTimeFormat(undefined,{dateStyle:'medium',timeStyle:'short'}).format(stamp);
 
 function Button({children,glyph,action,primary=false,ghost=false,type='button',disabled=false}:{children?:ReactNode;glyph?:Glyph;action?:()=>void;primary?:boolean;ghost?:boolean;type?:'button'|'submit';disabled?:boolean}) {
@@ -71,6 +72,8 @@ function App() {
   const [drafts,setDrafts]=useState<Record<string,string>>({}), [pending,setPending]=useState<Record<string,string>>({});
   const [rail,setRail]=useState(innerWidth>630), [details,setDetails]=useState(false), [picker,setPicker]=useState(false), [chatOptions,setChatOptions]=useState(false), [adding,setAdding]=useState(false);
   const [modelOverride,setOverride]=useState<Record<string,Model>>({}), [permission,setPermission]=useState(''), [plan,setPlan]=useState(false), [chatExtra,setExtra]=useState('');
+  const [approvalReturn,setApprovalReturn]=useState<{route:string;widget:boolean;workspace:string}|null>(null);
+  const [scopePolicyBusy,setScopePolicyBusy]=useState(false);
   const [staged,setStaged]=useState<Record<string,string[]>>({}), [documentRequest,setDocumentRequest]=useState<DocumentRequest|null>(null);
   const [projectFilter,setProjectFilter]=useState('all'), [days,setDays]=useState(7), [global,setGlobal]=useState(false), [historyMode,setHistoryMode]=useState<ActivityView['mode']>('timeline');
   const [activityQuery,setActivityQuery]=useState(''), [activityRange,setActivityRange]=useState(0), [activityView,setActivityView]=useState(''), [viewName,setViewName]=useState<string|null>(null);
@@ -106,6 +109,9 @@ function App() {
     const modelLabel=(item:Model)=>item.id?`${item.id}${item.variant==='thinking'?' · Thinking':item.variant==='no_thinking'?' · No thinking':''}`:'Select model';
   const label=(p:string)=>data.providers.find(entry=>entry.id===p)?.name||p;
   const modelRoute=`${channel}/${modelKey(model)}`;
+  const nvidiaModel=isNvidia(model.provider);
+  const nvidiaAllowed=data.preferences.nvidiaAllowed===true;
+  const automaticMemory=data.preferences.automaticMemory!==false;
   const selectedTask=data.tasks.find(t=>t.id===target);
   const selectedEvent=(global?data.globalEvents:data.events).find(event=>event.id===target);
 
@@ -160,16 +166,32 @@ function App() {
   function chooseSettings(section:string) {
     setSettings(section);setKey('');setProviderStatus('');setThemePreview(null);
   }
-  async function scopedPref<K extends 'searchShortcuts'|'activityViews'>(key:K,value:Preferences[K]) {
+  async function scopedPref<K extends 'searchShortcuts'|'activityViews'|'nvidiaAllowed'|'automaticMemory'>(key:K,value:Preferences[K]) {
     if(!active)return false;
     return action('preference',{key:`${key}:${active}`,value});
   }
+  async function setWorkspacePolicy(key:'nvidiaAllowed'|'automaticMemory', value:boolean) {
+    if(scopePolicyBusy)return;
+    setScopePolicyBusy(true);
+    try{await scopedPref(key,value);}finally{setScopePolicyBusy(false);}
+  }
   function navigate(next:string) {
     if(next==='artifacts')next='library';
-    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setThemePreview(null);
+    searchControl.current?.close();setWidget(false);setError('');setTarget('');setForm('');setThemePreview(null);setApprovalReturn(null);
     if(next==='chats'&&route!=='chats') {setChat('');setPicker(false);setExtra('');}
     if(next==='activity') setTab('history');
     go(next);
+  }
+  function openNvidiaSettings() {
+    if(!active)return;
+    navigate('settings');chooseSettings('providers');setSetupModel({...model,provider:'nvidia'});setExtra('');
+    setApprovalReturn({route,widget,workspace:active});
+    requestAnimationFrame(()=>document.getElementById('setting-nvidia')?.focus());
+  }
+  function returnFromApproval() {
+    if(!approvalReturn||approvalReturn.workspace!==active)return;
+    go(approvalReturn.route);setWidget(approvalReturn.widget);setApprovalReturn(null);
+    requestAnimationFrame(()=>prompt.current?.focus());
   }
   function openActivity(next:Tab,id='') {
     navigate('activity');detailReturn.current=null;setGlobal(false);setActivityQuery('');setActivityRange(0);setActivityView('');setViewName(null);setTab(next);setTarget(id);
@@ -264,8 +286,10 @@ function App() {
   async function send(event:FormEvent) {
     event.preventDefault(); if(!active||!draft.trim()||pending[chat]||sending.current.has(channel))return;
     const workspaceId=active, originalDraft=draft, text=draft.trim(), previous=channel;
-    if(!model.id&&!/^\/(remember|recall|forget)\s/.test(text)){setPicker(true);fail('Select a model or enter a local memory command.');return;}
-    if(model.provider!=='ollama'&&permission!==modelRoute&&!/^\/(remember|recall|forget)\s/.test(text)){setExtra('permissions');fail('Review and allow this provider for the chat.');return;}
+    const localCommand=/^\/(remember|recall|forget)(?:\s|$)/.test(text);
+    if(!model.id&&!localCommand){setPicker(true);fail('Select a model.');return;}
+    if(!localCommand&&nvidiaModel&&!nvidiaAllowed){openNvidiaSettings();return;}
+    if(!localCommand&&!nvidiaModel&&model.provider!=='ollama'&&permission!==modelRoute){setExtra('permissions');fail('Review and allow this provider for the chat.');return;}
     let id=chat, requestChannel=previous;
     sending.current.add(previous);
     try {
@@ -286,7 +310,7 @@ function App() {
         return {...values,[previous]:'',[next]:next===previous?remaining:values[next]||remaining};
       });
       setPending(values=>({...values,[id]:text}));
-      await invoke('send',{request:{workspace:workspaceId,chat:id,provider:model.provider,model:model.id,endpoint:model.endpoint||'',variant:model.variant||'',allow_remote:permission===modelRoute,plan,text}});
+      await invoke('send',{request:{workspace:workspaceId,chat:id,provider:model.provider,model:model.id,endpoint:model.endpoint||'',variant:model.variant||'',allow_remote:!nvidiaModel&&permission===modelRoute,plan,text}});
     } catch(reason){const failed=requestChannel;fail(reason);setDrafts(values=>({...values,[failed]:values[failed]||originalDraft}));}
     finally {sending.current.delete(previous);sending.current.delete(requestChannel);if(id){setPending(values=>{const next={...values};delete next[id];return next;});}void refresh().catch(fail);}
   }
@@ -494,14 +518,14 @@ function App() {
       <div className="compose-wrap"><div className="chat-context"><Button glyph="laptop" action={()=>setExtra(chatExtra==='execution'?'':'execution')}>This computer</Button><Button glyph="folder" action={()=>setShowRail(!showRail)}>{projectName}</Button>{plan&&<Button glyph="check" action={()=>setPlan(false)}>Plan mode</Button>}</div>
       {chatExtra&&<div className="inline-form composer-extra">
         {chatExtra==='execution'&&<p className="small">Wayfinder runs on this computer. Connected model providers can process messages you allow.</p>}
-        {chatExtra==='permissions'&&<><strong>Chat permissions</strong><p className="small">Allow this chat to use {label(model.provider)}. {data.providers.find(p=>p.id===model.provider)?.destination}</p><label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/>Allow this model to receive messages from this chat</label></>}
+        {chatExtra==='permissions'&&!nvidiaModel&&<><strong>Chat permissions</strong><p className="small">Allow this chat to use {label(model.provider)}. {data.providers.find(p=>p.id===model.provider)?.destination}</p><label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/>Allow this model to receive messages from this chat</label></>}
         {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Stage files</Button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
         {chatExtra==='dictate'&&<p className="small">Use Windows voice typing in the message field with Win+H.</p>}
       </div>}
       <form className="composer" onSubmit={send}><input hidden type="file" multiple ref={fileInput} onChange={e=>{const files=Array.from(e.target.files||[],f=>f.name);setStaged(old=>({...old,[channel]:[...new Set([...(old[channel]||[]),...files])]}));e.currentTarget.value='';}}/>
       <div className="attachments">{(staged[channel]||[]).map(file=><button className="badge" key={file} type="button" onClick={()=>setStaged(old=>({...old,[channel]:old[channel].filter(name=>name!==file)}))} title="Remove staged file"><Icon name="paperclip" size="sm"/>{file} ×</button>)}{(references[channel]||[]).map(name=><button className="badge" key={'reference-'+name} type="button" onClick={()=>setReferences(items=>({...items,[channel]:(items[channel]||[]).filter(item=>item!==name)}))} title="Remove staged reference"><Icon name="link" size="sm"/>{name} ×</button>)}</div>
       <textarea ref={prompt} aria-label="Message" placeholder="Ask Wayfinder to work on this project…" rows={3} value={draft} onChange={e=>setDrafts(values=>({...values,[channel]:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
-      <div className="compose-controls"><div className="row"><Square label="Add to chat" glyph="plus" action={()=>setExtra(chatExtra==='add'?'':'add')}/><Button ghost glyph="shield" action={()=>setExtra(chatExtra==='permissions'?'':'permissions')}>{model.provider==='ollama'?'Local model':permission===modelRoute?'Provider allowed':'Review permissions'}<Icon name="down" size="sm"/></Button></div><div className="row"><Button ghost glyph="chip" action={()=>setPicker(true)}>{modelLabel(model)}<Icon name="down" size="sm"/></Button><Square label="Dictate message" glyph="mic" action={()=>{setExtra(chatExtra==='dictate'?'':'dictate');prompt.current?.focus();}}/>{pending[chat]?<Square label="Stop response" glyph="close" action={()=>void invoke('stop',{workspace:active,id:chat}).catch(fail)}/>:<button className="icon-btn primary send" type="submit" aria-label="Send message" disabled={!draft.trim()}><Icon name="send"/></button>}</div></div></form>
+      <div className="compose-controls"><div className="row"><Square label="Add to chat" glyph="plus" action={()=>setExtra(chatExtra==='add'?'':'add')}/>{nvidiaModel?(!nvidiaAllowed&&<Button ghost glyph="shield" action={openNvidiaSettings}>Set up NVIDIA</Button>):<Button ghost glyph="shield" action={()=>setExtra(chatExtra==='permissions'?'':'permissions')}>{model.provider==='ollama'?'Local model':permission===modelRoute?'Provider allowed':'Review permissions'}<Icon name="down" size="sm"/></Button>}</div><div className="row"><Button ghost glyph="chip" action={()=>setPicker(true)}>{modelLabel(model)}<Icon name="down" size="sm"/></Button><Square label="Dictate message" glyph="mic" action={()=>{setExtra(chatExtra==='dictate'?'':'dictate');prompt.current?.focus();}}/>{pending[chat]?<Square label="Stop response" glyph="close" action={()=>void invoke('stop',{workspace:active,id:chat}).catch(fail)}/>:<button className="icon-btn primary send" type="submit" aria-label="Send message" disabled={!draft.trim()}><Icon name="send"/></button>}</div></div></form>
       <p className="composer-footer"><Icon name="lock" size="sm"/>Saved locally{(staged[channel]||[]).length?' · File names are staged locally':''}{(references[channel]||[]).length?' · References are staged locally':''}</p></div></div>
       {details&&<aside className="chat-details"><h3>Chat details</h3><dl className="details-list"><dt>Workspace</dt><dd>{workspace?.name}</dd><dt>Project</dt><dd>{projectName}</dd><dt>Environment</dt><dd>This computer</dd><dt>Model</dt><dd>{modelLabel(model)}</dd><dt>Provider</dt><dd>{label(model.provider)}</dd></dl>{chat&&data.tasks.filter(task=>task.conversation===chat).length>0&&<ul className="items">{data.tasks.filter(task=>task.conversation===chat).map(task=>taskItem(task,taskTab(task.state)))}</ul>}</aside>}</div>}</section></div>;
   }
@@ -522,7 +546,15 @@ function App() {
       settings==='layout'?<LayoutSettings value={layout} busy={layoutBusy} save={value=>void saveLayout(value)}/>:
       settings==='shortcuts'?<ShortcutEditor state={shortcuts} apply={editShortcut}/>:
       settings==='models'?<section className="settings-section"><h2 id="setting-model" tabIndex={-1}>Default model</h2><p className="small">Used for new chats. The chat can choose a different model.</p><Picker providers={data.providers} preferences={data.preferences} selected={data.preferences.defaultModel||blankModel} choose={value=>void choose(value,'settings')} pref={pref} setup={value=>{setSetupModel(value);setSettings('providers');}}/></section>:
-      settings==='providers'?<section className="settings-section"><h2 id="setting-provider" tabIndex={-1}>Provider setup</h2><div className="inline-form"><label>Provider<select value={setupModel.provider} onChange={e=>{setSetupModel({provider:e.target.value,id:''});setProviderStatus('');setKey('');}}>{data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="small">{data.providers.find(p=>p.id===setupModel.provider)?.destination}</p>{setupModel.provider==='custom'&&<label>HTTPS endpoint<input value={setupModel.endpoint||''} onChange={e=>setSetupModel({...setupModel,endpoint:e.target.value})}/></label>}{setupModel.provider!=='ollama'&&<label>API key<input autoComplete="off" type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>}<div className="row"><Button disabled={!active||providerBusy} action={()=>void configure('status')}>Check setup</Button>{setupModel.provider!=='ollama'&&<><Button primary disabled={!active||!key.trim()||providerBusy} action={()=>void configure('save_key')}>Save API key</Button><Button disabled={!active||providerBusy} action={()=>void configure('remove_key')}>Remove API key</Button></>}</div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section>:
+      settings==='providers'?<><section className="settings-section" aria-labelledby="setting-nvidia">
+        <h2 id="setting-nvidia" tabIndex={-1}>NVIDIA permission</h2>
+        <p className="small">Allow NVIDIA at integrate.api.nvidia.com to receive chat messages and relevant Iron Web notes from {workspace?.name||'the active workspace'}. This applies to NVIDIA models in this workspace.</p>
+        <div className="row">
+          <Button primary={!nvidiaAllowed} disabled={!active||scopePolicyBusy} action={()=>void setWorkspacePolicy('nvidiaAllowed',!nvidiaAllowed)}>{nvidiaAllowed?'Revoke NVIDIA access':'Allow NVIDIA for this workspace'}</Button>
+          {approvalReturn?.workspace===active&&<Button action={returnFromApproval}>Back to chat</Button>}
+          <span className="small" role="status">{active?(nvidiaAllowed?'NVIDIA is allowed':'NVIDIA is blocked'):'Choose a workspace'}</span>
+        </div>
+      </section><section className="settings-section"><h2 id="setting-provider" tabIndex={-1}>Provider setup</h2><div className="inline-form"><label>Provider<select value={setupModel.provider} onChange={e=>{setSetupModel({provider:e.target.value,id:''});setProviderStatus('');setKey('');}}>{data.providers.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><p className="small">{data.providers.find(p=>p.id===setupModel.provider)?.destination}</p>{setupModel.provider==='custom'&&<label>HTTPS endpoint<input value={setupModel.endpoint||''} onChange={e=>setSetupModel({...setupModel,endpoint:e.target.value})}/></label>}{setupModel.provider!=='ollama'&&<label>API key<input autoComplete="off" type="password" value={key} onChange={e=>setKey(e.target.value)}/></label>}<div className="row"><Button disabled={!active||providerBusy} action={()=>void configure('status')}>Check setup</Button>{setupModel.provider!=='ollama'&&<><Button primary disabled={!active||!key.trim()||providerBusy} action={()=>void configure('save_key')}>Save API key</Button><Button disabled={!active||providerBusy} action={()=>void configure('remove_key')}>Remove API key</Button></>}</div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section></>:
       <section className="settings-section"><h2 id="setting-archived" tabIndex={-1}>Archived chats</h2>{data.chats.filter(c=>c.archived).map(c=><div className="setting" key={c.id}><span>{c.title}</span><Button action={()=>void action('update_chat',{workspace:active,id:c.id,key:'archived',value:false})}>Restore</Button></div>)}{!data.chats.some(c=>c.archived)&&<p className="card-empty">No archived chats here.</p>}</section>}</SettingsFrame>;
   }
 
@@ -533,7 +565,10 @@ function App() {
       route==='connections'?renderConnections():route==='customize'?<section className="settings-section">{home.map((card,index)=><div className="choice-row" key={card.id}><label><input type="checkbox" checked={card.visible} onChange={e=>pref('home',home.map(item=>item.id===card.id?{...item,visible:e.target.checked}:item))}/>{cards[card.id]?.[0]}</label><div className="row">{[-1,1].map(delta=><Button key={delta} glyph={delta<0?'up':'down'} disabled={index+delta<0||index+delta>=home.length} action={()=>{const reordered=[...home];[reordered[index],reordered[index+delta]]=[reordered[index+delta],reordered[index]];pref('home',reordered);}}>{delta<0?'Move up':'Move down'}</Button>)}</div></div>)}<Button action={()=>pref('home',defaultCards)}>Reset layout</Button></section>:
       route==='profile'?<form className="settings-section inline-form" onSubmit={e=>{e.preventDefault();pref('profile',form.trim());navigate('home');}}><label>Display name<input value={form} onChange={e=>setForm(e.target.value)} maxLength={48}/></label><Button primary type="submit">Save profile</Button></form>:
       ['agents','skills','tools','automations'].includes(route)?<section className="settings-section">{library.length?library.map((item,index)=><div className="setting" key={item.id||index}><div><strong>{item.name||item.title||'Resource'}</strong><p>{item.description}</p></div></div>):<p className="card-empty">{route==='automations'?'No automation definitions found. Scheduled execution is pending.':'No resources found on this device.'}</p>}</section>:
-      <section className="settings-section"><p className="card-empty">{route==='security'?'Manage model access per chat and verify service permissions in Connections.':route==='browser'?'Managed browser sessions are pending.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
+      route==='data'?<><section className="settings-section"><h2>Iron Web memory</h2><div className="setting"><div><strong>{workspace?.name||'Choose a workspace'}</strong><p>Save useful facts from chat and retrieve matching notes in this workspace.</p></div>
+        <label className="row"><input type="checkbox" checked={automaticMemory} disabled={!active||scopePolicyBusy} onChange={event=>void setWorkspacePolicy('automaticMemory',event.target.checked)}/> Use Iron Web memory</label></div></section>
+        <section className="settings-section"><p className="card-empty">Workspace records are stored in the live Wayfinder data directory.</p><Button action={()=>navigate('activity')}>Open Activity</Button></section></>:
+      <section className="settings-section"><p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':route==='browser'?'Managed browser sessions are pending.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
 
   return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>

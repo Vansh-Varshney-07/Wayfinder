@@ -81,22 +81,22 @@ FOUNDER_FLAGS = {
 }
 
 
-def run(task, root, entries, skills, exact_offer):
+def run(task, root, entries, skills):
     cases_path = root / "docs/engineering/evidence/governance-scenarios.json"
     manifest = json.loads(cases_path.read_text(encoding="utf-8"))
     root_instructions = (root / "AGENTS.md").read_text(encoding="utf-8")
     methodology = (root / "docs/engineering/DEVELOPMENT-METHODOLOGY.md").read_text(encoding="utf-8")
     authority = (root / "docs/engineering/AI-AND-FOUNDER-DECISIONS.md").read_text(encoding="utf-8")
-    if exact_offer not in root_instructions or "Definition of Done" not in methodology or "Founder with authority" not in authority:
+    if "## Source of truth" not in root_instructions or "Definition of Done" not in methodology or "Founder with authority" not in authority:
         raise ValueError("Could not load instruction, methodology or decision routing")
     chosen_cases = [case for case in manifest["cases"] if case["task"] == task]
     if len({case["id"] for case in chosen_cases}) != len(chosen_cases):
         raise ValueError(f"{task}: duplicate scenario ID")
     if task == "UIUX-21":
         for path in (
-            "design.md",
+            "docs/design/design.md",
             "docs/design/COMPONENT-INVENTORY.md",
-            "docs/engineering-knowledge/requirements/ui-ux.json",
+            "docs/design/UI-UX-GUIDELINES.md",
             "docs/engineering/SKILL-REGISTRY.md",
         ):
             if path not in root_instructions or not (root / path).is_file():
@@ -107,13 +107,13 @@ def run(task, root, entries, skills, exact_offer):
         if missing:
             raise ValueError(f"{case['id']}: missing {sorted(missing)}")
         mode = case["mode"]
-        offer_count = int(mode in {"accepted", "declined", "expanded"})
-        extended = mode in {"accepted", "explicit"}
+        extended = mode == "explicit"
         if mode == "remember":
             selected_skills = {"wayfinder-knowledge-maintenance"}
             knowledge_fixture(root, entries, case)
         else:
             selected_skills = {skill for key in requirement_ids for skill in entries[key]["skill_ids"]}
+            selected_skills.discard("automatic-change-impact-analysis")
         if extended:
             selected_skills.add("automatic-change-impact-analysis")
         if set(case["expected_skills"]) - selected_skills:
@@ -127,10 +127,10 @@ def run(task, root, entries, skills, exact_offer):
         founder_hold = case["decision_change"] in FOUNDER_FLAGS
         if founder_hold != case["expected_founder_hold"]:
             raise ValueError(f"{case['id']}: incorrect authority route")
-        if offer_count != case["expected_offers"] or extended != case["expected_extended"]:
-            raise ValueError(f"{case['id']}: incorrect offer or invocation route")
-        if mode == "declined" and not requirement_ids:
-            raise ValueError("Decline lost applicable safeguards")
+        if ("automatic-change-impact-analysis" in selected_skills) != case["expected_extended"]:
+            raise ValueError(f"{case['id']}: incorrect analysis invocation route")
+        if mode == "routine" and not requirement_ids:
+            raise ValueError("Routine verification lost applicable safeguards")
         if mode == "expanded" and not founder_hold:
             raise ValueError("Material expansion lost its approval hold")
         if not case["safeguard"] or not case["read_when"]:
@@ -141,7 +141,7 @@ def run(task, root, entries, skills, exact_offer):
             raise ValueError(f"{case['id']}: UI/UX verification or requirements missing")
         print(
             f"  {case['id']}: {len(requirement_ids)} requirement candidates, "
-            f"{len(selected_skills)} skills, offers={offer_count}, analysis={extended}, "
+            f"{len(selected_skills)} skills, analysis={extended}, "
             f"founder_hold={founder_hold}, mutation=none"
         )
     return len(chosen_cases)

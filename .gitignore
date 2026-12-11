@@ -1,7 +1,10 @@
 /apps/wayfinder/desktop/target/
 /.wayfinder-toolchain/
 /Wayfinder.lnk
+/Wayfinder Legacy.lnk
 /testing/build/
+/.library-*.log
+/apps/wayfinder/webview/.frontend-install.log
 /Googleagent/oauth-client.json
 /apps/wayfinder/Googleagent/oauth-client.json
 # Python cache
