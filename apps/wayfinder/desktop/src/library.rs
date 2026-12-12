@@ -168,12 +168,21 @@ pub struct Version {
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 pub struct Reply {
+    pub backup: Vec<BackupDocument>,
     pub draft: Option<Draft>,
     pub listing: Option<Listing>,
     pub document: Option<Document>,
     pub versions: Vec<Version>,
     pub id: Option<String>,
     pub message: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BackupDocument {
+    pub name:String,
+    pub format:String,
+    pub text:String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -245,6 +254,20 @@ pub enum Command {
         id: String,
         collection: String,
         included: bool,
+    },
+    Organize {
+        workspace: String,
+        collection: String,
+        documents: Vec<(String, i64)>,
+    },
+    StageBackup {
+        workspace:String,
+        documents:Vec<(String,i64)>,
+    },
+    RestoreBackup {
+        workspace:String,
+        documents:Vec<BackupDocument>,
+        archive:String,
     },
     Collection {
         workspace: String,
@@ -446,7 +469,7 @@ fn index_text(db: &Connection, workspace: &str, id: &str, name: &str, text: &str
     Ok(())
 }
 
-fn document(db: &Connection, root: &Path, workspace: &str, id: &str) -> Result<Document> {
+pub(crate) fn document(db: &Connection, root: &Path, workspace: &str, id: &str) -> Result<Document> {
     known_workspace(db, workspace)?;
     let row = item(db, workspace, id)?;
     let text = version_text(db, root, workspace, id, &row.version)?;
@@ -892,6 +915,68 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
             )?;
             reply.document = Some(document(&tx, root, &workspace, &id)?);
         }
+        Command::StageBackup { workspace, documents } => {
+            writable_workspace(&tx,&workspace)?;
+            if documents.is_empty() || documents.len()>100 {
+                return Err("Select 1–100 documents.".into());
+            }
+            let mut size=0;
+            for (id,revision) in documents {
+                let doc=document(&tx,root,&workspace,&id)?;
+                expected_revision(&doc.item,revision)?;
+                if doc.warning.is_some() || doc.item.trashed.is_some() {
+                    return Err("Review the selected documents before backing up.".into());
+                }
+                size+=doc.text.len();
+                if size>4*MAX_BYTES {return Err("Choose up to 4 MiB of text per backup.".into());}
+                reply.backup.push(BackupDocument{name:doc.item.name,format:doc.item.format,text:doc.text});
+            }
+        }
+        Command::RestoreBackup { workspace, documents, archive } => {
+            writable_workspace(&tx,&workspace)?;
+            if !id_valid(&archive) || documents.is_empty() || documents.len()>100 ||
+                documents.iter().map(|d|d.text.len()).sum::<usize>()>4*MAX_BYTES {
+                return Err("Invalid Library backup.".into());
+            }
+            tx.execute_batch("CREATE TABLE IF NOT EXISTS library_restore_v1(
+                workspace TEXT NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
+                archive TEXT NOT NULL, PRIMARY KEY(workspace,archive)) STRICT;")?;
+            if tx.execute("INSERT OR IGNORE INTO library_restore_v1 VALUES (?,?)",params![workspace,archive])?==0 {
+                return Err("This backup was already restored in this workspace.".into());
+            }
+            for doc in &documents {
+                validate_text(&doc.text)?;
+                let id=insert_document(&tx,root,&workspace,&doc.name,&doc.format,&doc.text,"created",None,now)?;
+                let restored=document(&tx,root,&workspace,&id)?;
+                if restored.warning.is_some() || restored.text!=doc.text {
+                    return Err("Restore verification failed.".into());
+                }
+            }
+            let message=format!("Restored and verified {} Library documents as new copies.",documents.len());
+            activity(&tx,&workspace,"library_restored",&message,now)?;
+            reply.message=Some(message);
+        }
+        Command::Organize { workspace, collection, documents } => {
+            writable_workspace(&tx, &workspace)?;
+            collection_exists(&tx, &workspace, &collection)?;
+            if documents.is_empty() || documents.len() > 100 {
+                return Err("Select between 1 and 100 documents.".into());
+            }
+            let mut added = 0;
+            for (id, revision) in &documents {
+                let row = mutable_item(&tx, &workspace, id)?;
+                expected_revision(&row, *revision)?;
+                added += tx.execute(
+                    "INSERT INTO library_membership VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                    params![workspace, id, collection],
+                )?;
+            }
+            let summary = format!("Added {added} of {} selected documents to the collection. {} already included.",documents.len(),documents.len()-added);
+            if added > 0 {
+                activity(&tx, &workspace, "library_organized", &summary, now)?;
+            }
+            reply.message = Some(summary);
+        }
         Command::Membership {
             workspace,
             id,
@@ -1177,6 +1262,13 @@ pub fn export(
 ) -> Result<()> {
     let doc = document(db, root, workspace, id)?;
     expected_revision(&doc.item, revision)?;
+    if doc.warning.is_some() {
+        return Err("Resolve the Library warning before exporting.".into());
+    }
+    write_export(destination, doc.text.as_bytes())
+}
+
+pub fn write_export(destination: &Path, bytes: &[u8]) -> Result<()> {
     // The native picker grants one destination. Existing files always survive.
     let mut file = OpenOptions::new()
         .write(true)
@@ -1184,9 +1276,9 @@ pub fn export(
         .open(destination)
         .map_err(|_| "Choose an unused filename. Existing files have been kept.")?;
     let result = (|| -> Result<()> {
-        file.write_all(doc.text.as_bytes())?;
+        file.write_all(bytes)?;
         file.sync_all()?;
-        if read_text(destination)? != doc.text {
+        if fs::read(destination)? != bytes {
             return Err("Could not verify the exported copy.".into());
         }
         Ok(())

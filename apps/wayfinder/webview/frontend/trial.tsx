@@ -4,7 +4,7 @@ import {invoke} from '@tauri-apps/api/core';
 
 type Trial = {
   phase:''|'handoff'|'review'|'unknown'|'complete'|'declined';
-  workspace:string;site:string;account:string;slot:string;task:string;fingerprint:string;
+  workspace:string;site:string;account:string;slot:string;alternate:string;task:string;fingerprint:string;
 };
 
 function TrialSite(){
@@ -34,6 +34,7 @@ function TrialSite(){
       </>:state.phase==='review'?<>
         <h2>Review reservation</h2>
         <dl><dt>Account</dt><dd>{state.account}</dd><dt>Reservation</dt><dd>{state.slot}</dd></dl>
+        {button('change_slot','Change to '+state.alternate,false)}
         <p>Approval records one local request. Check the receipt before treating it as complete.</p>
         <div className="row">{button('approve','Approve test reservation')}{button('decline','Decline',false)}</div>
       </>:state.phase==='unknown'?<>

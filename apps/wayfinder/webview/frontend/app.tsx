@@ -1,3 +1,5 @@
+import {documentText} from './documents';
+import {WorkflowPanel} from './workflow';
 import {duplicateReport,readSources,sourcePacket,skippedLine,type SourceBatch} from './sources';
 import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -15,14 +17,14 @@ type Named = {id: string; name: string};
 type Model = {provider: string; id: string; endpoint?: string; variant?: string};
 type Chat = {id: string; project: string | null; title: string; model: Model | null; pinned: number; archived: number};
 type Message = {role: 'user' | 'assistant'; text: string; at: number};
-type Task = {trial:boolean;copy:boolean;output:string|null;id: string; title: string; state: string; stage: string | null; recorded: string | null; project: string | null; conversation: string | null};
+type Task = {due?:number|null;trial:boolean;copy:boolean;output:string|null;id: string; title: string; state: string; stage: string | null; recorded: string | null; project: string | null; conversation: string | null};
 type Event = {id: string; workspace: string; kind: string; summary: string; when: string; task:string|null};
 type TaskEvent = Omit<Event,'workspace'|'task'>;
 type Connection = {service: string; account: string; verified: number};
 type Provider = Named & {destination: string};
 type HomeCard = {id: Card; visible: boolean};
 type ActivityView = {id:string; name:string; tab:Tab; query:string; global:boolean; mode:'timeline'|'table'; range:number};
-type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]; nvidiaAllowed?:boolean; automaticMemory?:boolean};
+type Preferences = {theme?: ThemeMode; appearance?: Appearance; layout?:Layout; keyboardShortcuts?:ShortcutState; home?: HomeCard[]; defaultModel?: Model; favorites?: Model[]; recent?: Model[]; hidden?: Model[]; profile?: string; sidebar?: boolean; searchShortcuts?: Shortcut[]; activityViews?: ActivityView[]; nvidiaAllowed?:boolean; automaticMemory?:boolean;reviewPlans?:boolean;hostedProviders?:string[]};
 type Snapshot = {active: string | null; workspaces: Workspace[]; projects: Named[]; chats: Chat[]; tasks: Task[]; events: Event[]; globalEvents: Event[]; providers: Provider[]; connections: Connection[]; library: LibraryItem[]; preferences: Preferences; themePresets?:ThemePreset[]};
 const empty: Snapshot = {active:null,workspaces:[],projects:[],chats:[],tasks:[],events:[],globalEvents:[],providers:[],connections:[],library:[],preferences:{}};
 const tabs = {history:'History',running:'Running Tasks',needs_attention:'Needs Attention',scheduled:'Scheduled',completed:'Completed',queued:'Queued',paused:'Paused',failed:'Failed',cancelled:'Cancelled'};
@@ -112,6 +114,8 @@ function App() {
   const modelRoute=`${channel}/${modelKey(model)}`;
   const nvidiaModel=isNvidia(model.provider);
   const nvidiaAllowed=data.preferences.nvidiaAllowed===true;
+  const hostedProviders=data.preferences.hostedProviders||[];
+  const modelAllowed=model.provider==='ollama'||(nvidiaModel?nvidiaAllowed:hostedProviders.includes(model.provider));
   const automaticMemory=data.preferences.automaticMemory!==false;
   const selectedTask=data.tasks.find(t=>t.id===target);
   const selectedEvent=(global?data.globalEvents:data.events).find(event=>event.id===target);
@@ -126,6 +130,13 @@ function App() {
     window.addEventListener('focus',onFocus);
     return ()=>window.removeEventListener('focus',onFocus);
   },[loaded]);
+  useEffect(()=>{
+    const times=data.tasks.flatMap(task=>task.due?[task.due]:[]);
+    if(!times.length)return;
+    const delay=Math.max(1000,Math.min(60000,Math.min(...times)-Date.now()+300));
+    const timer=setTimeout(()=>void refresh().catch(fail),delay);
+    return ()=>clearTimeout(timer);
+  },[data.tasks]);
   useEffect(()=>{
     if(!Object.keys(pending).length)return;
     const timer=setTimeout(()=>void refresh().catch(fail),400);
@@ -177,11 +188,11 @@ function App() {
   function chooseSettings(section:string) {
     setSettings(section);setKey('');setProviderStatus('');setThemePreview(null);
   }
-  async function scopedPref<K extends 'searchShortcuts'|'activityViews'|'nvidiaAllowed'|'automaticMemory'>(key:K,value:Preferences[K]) {
+  async function scopedPref<K extends 'searchShortcuts'|'activityViews'|'nvidiaAllowed'|'automaticMemory'|'reviewPlans'|'hostedProviders'>(key:K,value:Preferences[K]) {
     if(!active)return false;
     return action('preference',{key:`${key}:${active}`,value});
   }
-  async function setWorkspacePolicy(key:'nvidiaAllowed'|'automaticMemory', value:boolean) {
+  async function setWorkspacePolicy(key:'nvidiaAllowed'|'automaticMemory'|'reviewPlans', value:boolean) {
     if(scopePolicyBusy)return;
     setScopePolicyBusy(true);
     try{await scopedPref(key,value);}finally{setScopePolicyBusy(false);}
@@ -309,13 +320,23 @@ function App() {
     const version=++readVersion.current;
     setError('');
     if(!active)throw Error('Choose a workspace first.');
-    const source=await readSources(files).catch(reason=>{
+    const source=await readSources(files,(format,bytes)=>documentText(active,format,bytes)).catch(reason=>{
       if(version===readVersion.current&&currentChannel.current===channel)fail(reason);
     });
     if(!source||version!==readVersion.current||currentChannel.current!==channel)return;
     setExtra('');
     setPhrase('');
     setReview({channel,request:crypto.randomUUID().replaceAll('-',''),title:'Source notes',text:sourcePacket(source),source});
+  }
+  async function reviewWorkflowCopy(task:string){
+    if(!active)return;
+    try {
+      const result=await invoke<{id:string;document?:{item:LibraryItem}}>('review_workflow_copy',{workspace:active,task});
+      if(currentChannel.current!==channel)return;
+      if(result.document)openDocument(active,result.document.item.id);
+      else await resumeCopy(result.id);
+      await refresh();
+    }catch(reason){fail(reason);}
   }
   async function resumeCopy(task:string){
     if(!active)return;
@@ -348,9 +369,15 @@ function App() {
     event.preventDefault(); if(!active||!draft.trim()||pending[chat]||sending.current.has(channel))return;
     const workspaceId=active, originalDraft=draft, text=draft.trim(), previous=channel;
     const localCommand=/^\/(remember|recall|forget)(?:\s|$)/.test(text);
+    const multi=/^\/steps(?:\s|$)/.test(text);
+    const team=/^\/team(?:\s|$)/.test(text);
+    const needsReview=team||multi||(!localCommand&&data.preferences.reviewPlans);
+    const steps=multi?text.slice(6).split(/\r?\n/).map(line=>line.trim()).filter(Boolean):[text];
+    if(multi&&!steps.length){fail('Enter one instruction per line after /steps.');return;}
     if(!model.id&&!localCommand){setPicker(true);fail('Select a model.');return;}
     if(!localCommand&&nvidiaModel&&!nvidiaAllowed){openNvidiaSettings();return;}
-    if(!localCommand&&!nvidiaModel&&model.provider!=='ollama'&&permission!==modelRoute){setExtra('permissions');fail('Review and allow this provider for the chat.');return;}
+    if(!localCommand&&!modelAllowed){setExtra('permissions');fail('Allow this provider in Security for the current workspace first.');return;}
+    if(!needsReview&&!localCommand&&!nvidiaModel&&model.provider!=='ollama'&&permission!==modelRoute){setExtra('permissions');fail('Review and allow this provider for the chat.');return;}
     let id=chat, requestChannel=previous;
     sending.current.add(previous);
     try {
@@ -366,6 +393,14 @@ function App() {
         if(model.id)await invoke('update_chat',{workspace:workspaceId,id,key:'model',value:model});
       }
       const next=requestChannel;
+      if(needsReview){
+        const request={workspace:workspaceId,chat:id,provider:model.provider,model:model.id,endpoint:model.endpoint||'',variant:model.variant||'',plan,team,text:team?text.slice(5).trim():''};
+        const task=await invoke<string>('draft_workflow',{request,steps});
+        setExtra('');setWidget(false);
+        setDrafts(values=>({...values,[previous]:values[previous]===originalDraft?'':values[previous]||''}));
+        openActivity('needs_attention',task);
+        return;
+      }
       setDrafts(values=>{
         const remaining=values[previous]===originalDraft?'':values[previous]||'';
         return {...values,[previous]:'',[next]:next===previous?remaining:values[next]||remaining};
@@ -507,7 +542,7 @@ function App() {
     const details=selectedTask&&taskHistory?.scope===active+'/'+selectedTask.id?taskHistory:null;
     const taskRow=(task:Task)=><li className="item" key={task.id}><button className="item-btn" type="button" aria-current={target===task.id||undefined}
       onClick={event=>chooseActivityItem(task.id,event.currentTarget)}><span className="tile-icon"><Icon name={task.state==='needs_attention'?'alert':'activity'} size="sm"/></span>
-      <span className="truncate"><strong className="item-name truncate">{task.title}</strong><span className="item-sub">{task.stage||activityLabel(task.state)}</span></span>
+      <span className="truncate"><strong className="item-name truncate">{task.title}</strong><span className="item-sub">{task.due?new Date(task.due).toLocaleString():task.stage||activityLabel(task.state)}</span></span>
       <time className="item-time">{task.recorded}</time></button></li>;
     return <div className="page activity-page">
       <div className="page-heading"><div><h1>Activity</h1><p className="small">{tab==='history'&&global?'All workspaces':workspace?.name||'No workspace selected'}</p></div>
@@ -549,6 +584,10 @@ function App() {
             <small>{selectedTask.recorded||'Time unavailable'}</small></div>
             <h2>{selectedTask.title}</h2><p className="small">{workspace?.name}</p>
             {selectedTask.stage&&<p className="activity-stage"><strong>{selectedTask.state==='needs_attention'?'What needs attention':'Current stage'}</strong><br/>{selectedTask.stage}</p>}
+            {active && selectedTask.state==='running' && /^(reply|plan)-/.test(selectedTask.id) &&
+              <Button action={()=>void action('stop_task',{workspace:active,task:selectedTask.id})}>Stop response</Button>}
+            {active&&selectedTask.id.startsWith('flow-')&&<WorkflowPanel key={active+'/'+selectedTask.id} workspace={active} task={selectedTask.id} refresh={refresh} fail={fail}/>}
+            {selectedTask.id.startsWith('flow-')&&selectedTask.state==='completed'&&<Button action={()=>void reviewWorkflowCopy(selectedTask.id)}>Review final reply for Library</Button>}
             {selectedTask.trial&&selectedTask.state==='needs_attention'&&<Button action={()=>navigate('browser')}>Browser Sessions</Button>}
             {selectedTask.copy&&selectedTask.state==='needs_attention'&&<Button primary action={()=>void resumeCopy(selectedTask.id)}>Review copy</Button>}
             {selectedTask.output&&active&&<Button action={()=>openDocument(active,selectedTask.output!)}>Open saved document</Button>}
@@ -582,18 +621,23 @@ function App() {
       {chat?<div className="chat-messages" ref={scroll} aria-label="Messages" aria-live="polite">{messages.map((message,index)=><article className={`message ${message.role}`} key={index}><strong>{message.role==='user'?'You':'Wayfinder'}</strong><p>{message.text}</p>{message.role==='assistant'&&<button className="btn" onClick={()=>setReview({channel,request:crypto.randomUUID().replaceAll('-',''),title:'Chat response',text:message.text,source:false})}>Save to Library...</button>}</article>)}{pending[chat]&&<>{messages.at(-1)?.text!==pending[chat]&&<article className="message user"><strong>You</strong><p>{pending[chat]}</p></article>}<p className="small">Waiting for a reply…</p></>}</div>:<div className="new-intro"><div className="intro-mark"><Icon name="logo"/></div><h2>What should we work on in <span>{projectName}</span>?</h2></div>}
       <div className="compose-wrap"><div className="chat-context"><Button glyph="laptop" action={()=>setExtra(chatExtra==='execution'?'':'execution')}>This computer</Button><Button glyph="folder" action={()=>setShowRail(!showRail)}>{projectName}</Button>{plan&&<Button glyph="check" action={()=>setPlan(false)}>Plan mode</Button>}</div>
       {chatExtra&&<div className="inline-form composer-extra">
-        {chatExtra==='execution'&&<p className="small">Wayfinder runs on this computer. Connected model providers can process messages you allow.</p>}
-        {chatExtra==='permissions'&&!nvidiaModel&&<><strong>Chat permissions</strong><p className="small">Allow this chat to use {label(model.provider)}. {data.providers.find(p=>p.id===model.provider)?.destination}</p><label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/>Allow this model to receive messages from this chat</label></>}
-        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Review text files...</Button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
+        {chatExtra==='execution'&&<p className="small">{draft.startsWith('/team')?'Describe the task after /team. Only this request and its team replies go to the selected model.':'Use /steps followed by one model instruction per line. Press Ctrl+Enter to review up to 12 steps in Activity.'}</p>}
+        {chatExtra==='permissions'&&!nvidiaModel&&<>
+          <strong>{label(model.provider)} · {model.id}</strong>
+          <p className="small">{model.provider==='custom'?model.endpoint:data.providers.find(p=>p.id===model.provider)?.destination}</p>
+          {!modelAllowed?<Button action={()=>navigate('security')}>Manage workspace access</Button>:
+            model.provider!=='ollama'&&<label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/> Allow this model to receive messages, included file text and eligible context from this chat</label>}
+        </>}
+        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Review files...</Button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:/^\/steps(?:\s|$)/.test(draft)?draft:'/steps\n'+draft}));setExtra('execution');prompt.current?.focus();}}>Create workflow</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:'/team '+draft.replace(/^\/(steps|team)\s*/, '')}));setPlan(false);setExtra('execution');prompt.current?.focus();}}>Team review</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
         {chatExtra==='dictate'&&<p className="small">Use Windows voice typing in the message field with Win+H.</p>}
       </div>}
-      <form className="composer" onSubmit={send}><input hidden type="file" accept=".txt,.md,.markdown" multiple ref={fileInput} onChange={e=>{
+      <form className="composer" onSubmit={send}><input hidden type="file" accept=".txt,.md,.markdown,.pdf,.docx,.pptx,.xlsx,.html,.htm" multiple ref={fileInput} onChange={e=>{
         const files=Array.from(e.currentTarget.files||[]);
         e.currentTarget.value='';
         if(files.length)void reviewFiles(files).catch(fail);
       }}/>
       <div className="attachments">{(references[channel]||[]).map(name=><button className="badge" key={'reference-'+name} type="button" onClick={()=>setReferences(items=>({...items,[channel]:(items[channel]||[]).filter(item=>item!==name)}))} title="Remove staged reference"><Icon name="link" size="sm"/>{name} ×</button>)}</div>
-      <textarea ref={prompt} aria-label="Message" placeholder="Ask Wayfinder to work on this project…" rows={3} value={draft} onChange={e=>setDrafts(values=>({...values,[channel]:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
+      <textarea ref={prompt} aria-label="Message" placeholder="Ask Wayfinder to work on this project…" rows={3} value={draft} onChange={e=>setDrafts(values=>({...values,[channel]:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&(!/^\/steps(?:\s|$)/.test(draft)||e.ctrlKey||e.metaKey)&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
       <div className="compose-controls"><div className="row"><Square label="Add to chat" glyph="plus" action={()=>setExtra(chatExtra==='add'?'':'add')}/>{nvidiaModel?(!nvidiaAllowed&&<Button ghost glyph="shield" action={openNvidiaSettings}>Set up NVIDIA</Button>):<Button ghost glyph="shield" action={()=>setExtra(chatExtra==='permissions'?'':'permissions')}>{model.provider==='ollama'?'Local model':permission===modelRoute?'Provider allowed':'Review permissions'}<Icon name="down" size="sm"/></Button>}</div><div className="row"><Button ghost glyph="chip" action={()=>setPicker(true)}>{modelLabel(model)}<Icon name="down" size="sm"/></Button><Square label="Dictate message" glyph="mic" action={()=>{setExtra(chatExtra==='dictate'?'':'dictate');prompt.current?.focus();}}/>{pending[chat]?<Square label="Stop response" glyph="close" action={()=>void invoke('stop',{workspace:active,id:chat}).catch(fail)}/>:<button className="icon-btn primary send" type="submit" aria-label="Send message" disabled={!draft.trim()}><Icon name="send"/></button>}</div></div></form>
       <p className="composer-footer"><Icon name="lock" size="sm"/>{model.provider==='ollama'?'Local model':model.provider?'Send to '+label(model.provider):'Select a model'}{(references[channel]||[]).length?' · Reference labels stay local':''}</p></div></div>
       {details&&<aside className="chat-details"><h3>Chat details</h3><dl className="details-list"><dt>Workspace</dt><dd>{workspace?.name}</dd><dt>Project</dt><dd>{projectName}</dd><dt>Environment</dt><dd>This computer</dd><dt>Model</dt><dd>{modelLabel(model)}</dd><dt>Provider</dt><dd>{label(model.provider)}</dd></dl>{chat&&data.tasks.filter(task=>task.conversation===chat).length>0&&<ul className="items">{data.tasks.filter(task=>task.conversation===chat).map(task=>taskItem(task,taskTab(task.state)))}</ul>}</aside>}</div>}</section></div>;
@@ -640,11 +684,30 @@ function App() {
       </section>:
       route==='connections'?renderConnections():route==='customize'?<section className="settings-section">{home.map((card,index)=><div className="choice-row" key={card.id}><label><input type="checkbox" checked={card.visible} onChange={e=>pref('home',home.map(item=>item.id===card.id?{...item,visible:e.target.checked}:item))}/>{cards[card.id]?.[0]}</label><div className="row">{[-1,1].map(delta=><Button key={delta} glyph={delta<0?'up':'down'} disabled={index+delta<0||index+delta>=home.length} action={()=>{const reordered=[...home];[reordered[index],reordered[index+delta]]=[reordered[index+delta],reordered[index]];pref('home',reordered);}}>{delta<0?'Move up':'Move down'}</Button>)}</div></div>)}<Button action={()=>pref('home',defaultCards)}>Reset layout</Button></section>:
       route==='profile'?<form className="settings-section inline-form" onSubmit={e=>{e.preventDefault();pref('profile',form.trim());navigate('home');}}><label>Display name<input value={form} onChange={e=>setForm(e.target.value)} maxLength={48}/></label><Button primary type="submit">Save profile</Button></form>:
-      ['agents','skills','tools','automations'].includes(route)?<section className="settings-section">{library.length?library.map((item,index)=><div className="setting" key={item.id||index}><div><strong>{item.name||item.title||'Resource'}</strong><p>{item.description}</p></div></div>):<p className="card-empty">{route==='automations'?'No automation definitions found. Scheduled execution is pending.':'No resources found on this device.'}</p>}</section>:
+      ['agents','skills','tools','automations'].includes(route)?<section className="settings-section">{library.length?library.map((item,index)=><div className="setting" key={item.id||index}><div><strong>{item.name||item.title||'Resource'}</strong><p>{item.description}</p></div></div>):<p className="card-empty">{route==='automations'?'No automation definitions found. Schedule workflow reviews in Activity.':'No resources found on this device.'}</p>}</section>:
       route==='data'?<><section className="settings-section"><h2>Iron Web memory</h2><div className="setting"><div><strong>{workspace?.name||'Choose a workspace'}</strong><p>Save useful facts from chat and retrieve matching notes in this workspace.</p></div>
         <label className="row"><input type="checkbox" checked={automaticMemory} disabled={!active||scopePolicyBusy} onChange={event=>void setWorkspacePolicy('automaticMemory',event.target.checked)}/> Use Iron Web memory</label></div></section>
         <section className="settings-section"><p className="card-empty">Workspace records are stored in the live Wayfinder data directory.</p><Button action={()=>navigate('activity')}>Open Activity</Button></section></>:
-      <section className="settings-section"><p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
+      <section className="settings-section">
+        {route==='security'&&<>
+          <h2>Task approval</h2>
+          <label className="row"><input type="checkbox" checked={!!data.preferences.reviewPlans} disabled={!active||scopePolicyBusy} onChange={event=>void setWorkspacePolicy('reviewPlans',event.target.checked)}/> Review chat instructions before sending to a model</label>
+          <p>Review each request in Activity for {workspace?.name||'the selected workspace'}. Multi-step workflows always require review.</p>
+          <h2>Hosted model access</h2>
+          <p>Choose which services can receive chat content in {workspace?.name||'this workspace'}. Each chat or workflow still needs approval. Revoking access blocks future requests.</p>
+          {data.providers.filter(p=>!['ollama','nvidia','llama'].includes(p.id)).map(provider=>
+            <label key={provider.id} className="row">
+              <input type="checkbox" disabled={!active||scopePolicyBusy} checked={hostedProviders.includes(provider.id)}
+                onChange={async event=>{
+                  const next=event.target.checked?[...hostedProviders,provider.id]:hostedProviders.filter(id=>id!==provider.id);
+                  setScopePolicyBusy(true);
+                  setPermission('');
+                  try{await scopedPref('hostedProviders',next);}finally{setScopePolicyBusy(false);}
+                }}/>
+              {provider.name} · {provider.destination}
+            </label>)}
+        </>}
+        <p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
 
   return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
@@ -656,6 +719,8 @@ function App() {
         <p className="small">{review.fingerprint?'Save creates one new document in this workspace. Decline discards the pending text. Closing leaves the review pending.':'Review later stores this text locally in Activity under Needs Attention.'}</p>
         {review.source&&<div role="status" className="batch-result">
           <strong>{review.source.sources.length} of {review.source.sources.length+review.source.skipped.length} files ready</strong>
+          {review.source.sources.some(source=>/\.(pdf|docx|xlsx|pptx)$/i.test(source.name))&&
+            <p>Text preview only. Images, scans, formatting and calculations are omitted. Spreadsheet values are raw. Slide and worksheet numbers identify file parts and may differ from display order. Hidden text may be included.</p>}
           {review.source.skipped.length>0&&<><p>Skipped files are excluded from results. Their names and reasons appear in the draft.</p>
             <ul>{review.source.skipped.map(file=><li key={file.position}>{skippedLine(file)}</li>)}</ul></>}
         </div>}

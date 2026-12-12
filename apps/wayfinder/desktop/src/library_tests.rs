@@ -6,6 +6,47 @@ use crate::{
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
+fn backup_restore_is_atomic_and_archive_replay_is_rejected() {
+    let mut f=Fixture::new();
+    let first=f.create().item;
+    let second=f.create().item;
+    let workspace=f.workspace.clone();
+    let staged=f.run(Command::StageBackup{
+        workspace:workspace.clone(),
+        documents:vec![(first.id,first.revision),(second.id,second.revision)]
+    }).backup;
+    let restore=|documents|Command::RestoreBackup{workspace:workspace.clone(),documents,archive:"a".repeat(32)};
+    let count=|fixture:&Fixture|fixture.store.db.query_row(
+        "SELECT count(*) FROM library_item WHERE workspace_id=?",[&workspace],|row|row.get::<_,i64>(0)
+    ).unwrap();
+    let mut invalid=staged.clone();
+    invalid[1].format="unexpected".into();
+    assert!(execute(&mut f.store.db,&f.root,restore(invalid),100_000).is_err());
+    assert_eq!(count(&f),2);
+    f.run(restore(staged.clone()));
+    assert_eq!(count(&f),4);
+    assert!(execute(&mut f.store.db,&f.root,restore(staged),100_000).is_err());
+    assert_eq!(count(&f),4);
+}
+
+#[test]
+fn bulk_organization_rolls_back_stale_selections_and_retries_once() {
+    let mut f = Fixture::new();
+    let first = f.create().item;
+    let second = f.create().item;
+    let collection = f.run(Command::Collection {
+        workspace: f.workspace.clone(), id: None, name: "Reviewed".into(), parent: None,
+    }).id.unwrap();
+    let organize = |revision| Command::Organize {
+        workspace: first.workspace.clone(), collection: collection.clone(),
+        documents: vec![(first.id.clone(),first.revision),(second.id.clone(),revision)],
+    };
+    assert!(execute(&mut f.store.db, &f.root, organize(second.revision+1), 100_000).is_err());
+    assert!(f.run(organize(second.revision)).message.unwrap().starts_with("Added 2 of 2"));
+    assert!(f.run(organize(second.revision)).message.unwrap().starts_with("Added 0 of 2"));
+}
+
+#[test]
 fn draft_copy_preserves_content_and_rejects_invalid_input() {
     let mut f = Fixture::new();
     let workspace = f.workspace.clone();

@@ -14,6 +14,11 @@ fn core(state: &State<'_, App>) -> CommandResult<Arc<Core>> {
 }
 
 #[tauri::command]
+async fn office_text(state:State<'_,App>,workspace:String,format:String,encoded:String)->CommandResult<String>{
+    let worker=core(&state)?.prepare_worker(move |app|app.office_text(&workspace,&format,encoded))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"Document preview was interrupted.")?
+}
+#[tauri::command]
 fn snapshot(state: State<'_, App>) -> CommandResult<Value> { core(&state)?.snapshot() }
 #[tauri::command]
 fn create_workspace(state: State<'_, App>, name: String) -> CommandResult<String> { core(&state)?.create_workspace(name) }
@@ -22,12 +27,14 @@ fn activate_workspace(state: State<'_, App>, id: String) -> CommandResult<()> { 
 #[tauri::command]
 async fn workspace_command(state: State<'_, App>, request: workspace_organisation::Command) -> CommandResult<workspace_organisation::Reply> {
     let core=core(&state)?;
-    tauri::async_runtime::spawn_blocking(move||core.workspace_command(request)).await.map_err(|_|"The workspace request was interrupted.")?
+    let worker = core.prepare_worker(move |core| core.workspace_command(request))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"The workspace request was interrupted.")?
 }
 #[tauri::command]
 async fn library_command(state: State<'_, App>, request: library::Command) -> CommandResult<library::Reply> {
     let core=core(&state)?;
-    tauri::async_runtime::spawn_blocking(move||core.library_command(request)).await.map_err(|_|"The Library request was interrupted. Your draft has been kept.")?
+    let worker = core.prepare_worker(move |core| core.library_command(request))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"The Library request was interrupted. Your draft has been kept.")?
 }
 
 #[cfg(windows)]
@@ -40,7 +47,11 @@ fn document_picker(window: &tauri::WebviewWindow, save_name: Option<&str>) -> Co
         let encoded:Vec<u16>=safe_name.encode_utf16().take(200).collect();
         path[..encoded.len()].copy_from_slice(&encoded);
     }
-    let filter:Vec<u16>="Text and Markdown\0*.txt;*.md;*.markdown\0\0".encode_utf16().collect();
+    let filter:Vec<u16>=if save_name.is_some_and(|name|name.ends_with(".docx")){
+        "Word document\0*.docx\0\0"
+    }else if save_name.is_some_and(|name|name.ends_with(".wfbackup")){
+        "Wayfinder backup\0*.wfbackup\0\0"
+    }else{"Text and Markdown\0*.txt;*.md;*.markdown\0\0"}.encode_utf16().collect();
     let mut options=OPENFILENAMEW {
         lStructSize:std::mem::size_of::<OPENFILENAMEW>() as u32,
         hwndOwner:window.hwnd().map_err(|_|"The Wayfinder window is unavailable.")?.0,
@@ -56,6 +67,19 @@ fn document_picker(window: &tauri::WebviewWindow, save_name: Option<&str>) -> Co
 }
 
 #[tauri::command]
+fn save_backup(window:tauri::WebviewWindow,encoded:String)->CommandResult<bool>{
+    #[cfg(windows)]
+    {
+        if !encoded.starts_with("WF1.") || encoded.len()>13_000_000 {return Err("Invalid backup size.".into());}
+        let Some(path)=document_picker(&window,Some("Library.wfbackup"))? else{return Ok(false)};
+        if path.extension().and_then(|ext|ext.to_str())!=Some("wfbackup"){return Err("Choose a .wfbackup file.".into());}
+        library::write_export(&path,encoded.as_bytes()).map_err(|_|"Choose an unused filename and check the destination.")?;
+        Ok(true)
+    }
+    #[cfg(not(windows))]
+    {let _=(window,encoded);Err("Backup export is available on Windows.".into())}
+}
+#[tauri::command]
 fn import_library(window: tauri::WebviewWindow,state: State<'_,App>,workspace:String) -> CommandResult<Option<library::Reply>> {
     #[cfg(windows)]
     {
@@ -67,19 +91,26 @@ fn import_library(window: tauri::WebviewWindow,state: State<'_,App>,workspace:St
 }
 
 #[tauri::command]
-fn export_library(window: tauri::WebviewWindow,state: State<'_,App>,workspace:String,id:String,revision:i64) -> CommandResult<bool> {
+async fn export_library(window: tauri::WebviewWindow,state: State<'_,App>,workspace:String,id:String,revision:i64,word:Option<bool>) -> CommandResult<bool> {
     #[cfg(windows)]
     {
         let core=core(&state)?;
         let document=core.library_command(library::Command::Open{workspace:workspace.clone(),id:id.clone()})?.document.ok_or("The document is unavailable.")?;
         if document.item.revision!=revision{return Err("A newer document revision is available. Review it before exporting.".into());}
-        let name=if std::path::Path::new(&document.item.name).extension().is_some(){document.item.name}else{format!("{}.{}",document.item.name,document.item.format)};
+        let name=if word==Some(true){
+            format!("{}.docx",document.item.name.trim_end_matches(".md").trim_end_matches(".txt"))
+        }else if document.item.name.ends_with(&format!(".{}",document.item.format)){document.item.name}else{format!("{}.{}",document.item.name,document.item.format)};
         let Some(path)=document_picker(&window,Some(&name))? else{return Ok(false)};
-        core.export_library(&workspace,&id,revision,&path)?;
+        if word==Some(true){
+            let worker=core.prepare_worker(move |app|app.export_word(&workspace,&id,revision,&path))?;
+            tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"Word export interrupted.")??;
+        }else{
+            core.export_library(&workspace,&id,revision,&path)?;
+        }
         Ok(true)
     }
     #[cfg(not(windows))]
-    {let _=(window,state,workspace,id,revision);Err("Native document export is available on Windows.".into())}
+    {let _=(window,state,workspace,id,revision,word);Err("Native document export is available on Windows.".into())}
 }
 #[tauri::command]
 fn create_project(state: State<'_, App>, workspace: String, name: String) -> CommandResult<String> { core(&state)?.create_project(&workspace,&name) }
@@ -99,6 +130,10 @@ fn update_shortcut(state: State<'_, App>, revision: u32, edit: ShortcutEdit) -> 
 fn task_history(state: State<'_, App>, workspace: String, task: String) -> CommandResult<Vec<Value>> { core(&state)?.task_history(&workspace,&task) }
 #[tauri::command]
 fn stop(state: State<'_, App>, workspace: String, id: String) -> CommandResult<()> { core(&state)?.stop(&workspace,&id) }
+#[tauri::command]
+fn stop_task(state: State<'_, App>, workspace: String, task: String) -> CommandResult<()> {
+    core(&state)?.stop_task(&workspace, &task)
+}
 #[tauri::command]
 fn artifact(state: State<'_, App>, workspace: String, id: String) -> CommandResult<Value> { core(&state)?.artifact(workspace,id) }
 #[tauri::command]
@@ -128,14 +163,35 @@ fn import_artifact(window: tauri::WebviewWindow, state: State<'_, App>, workspac
 #[tauri::command]
 fn resources(state: State<'_, App>, kind: String) -> CommandResult<Vec<Value>> { core(&state)?.resources(&kind) }
 #[tauri::command]
+fn draft_workflow(state:State<'_,App>,request:ChatRequest,steps:Vec<String>)->CommandResult<String>{
+    core(&state)?.draft_workflow(request,steps)
+}
+#[tauri::command]
+fn review_workflow_copy(state:State<'_,App>,workspace:String,task:String)->CommandResult<library::Reply>{
+    core(&state)?.review_workflow_copy(&workspace,&task)
+}
+#[tauri::command]
+fn workflow(state:State<'_,App>,workspace:String,task:String)->CommandResult<Value>{
+    core(&state)?.workflow(&workspace,&task)
+}
+#[tauri::command]
+async fn control_workflow(state:State<'_,App>,request:wayfinder_core::WorkflowAction)->CommandResult<()>{
+    let app=core(&state)?;
+    if !request.starts_worker() { return app.control_workflow(request); }
+    let worker=app.prepare_worker(move |core|core.control_workflow(request))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"Workflow worker interrupted.")?
+}
+#[tauri::command]
 async fn send(state: State<'_, App>, request: ChatRequest) -> CommandResult<()> {
     let core=core(&state)?;
-    tauri::async_runtime::spawn_blocking(move||core.send(request)).await.map_err(|_| "The chat worker stopped unexpectedly.")?
+    let worker = core.prepare_worker(move |core| core.send(request))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_| "The chat worker stopped unexpectedly.")?
 }
 #[tauri::command]
 async fn provider(state: State<'_, App>, request: ProviderRequest) -> CommandResult<Value> {
     let core=core(&state)?;
-    tauri::async_runtime::spawn_blocking(move||core.provider(request)).await.map_err(|_| "The provider worker stopped unexpectedly.")?
+    let worker = core.prepare_worker(move |core| core.provider(request))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_| "The provider worker stopped unexpectedly.")?
 }
 
 #[tauri::command]
@@ -173,7 +229,7 @@ fn trial_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + 
 }
 
 fn main_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,artifact,import_artifact,resources,send,provider]
+    tauri::generate_handler![open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,stop_task,artifact,import_artifact,resources,send,provider,draft_workflow,workflow,control_workflow,review_workflow_copy,office_text,save_backup]
 }
 
 fn main() -> tauri::Result<()> {
@@ -185,6 +241,7 @@ fn main() -> tauri::Result<()> {
                 .filter(|path| path.is_absolute()).map_or_else(|| app.path().app_local_data_dir(), Ok);
             let state: App = root.map_err(|_| "Local app data is unavailable.".into())
                 .and_then(|path| Core::open(&path).map(Arc::new));
+            if let Ok(core)=&state {core.start_scheduler();}
             app.manage(state);
             Ok(())
         })

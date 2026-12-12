@@ -6,6 +6,7 @@ mod chat_page;
 mod home;
 mod icons;
 mod library;
+mod approvals;
 mod meeting_artifacts;
 mod memory_gateway;
 mod motion;

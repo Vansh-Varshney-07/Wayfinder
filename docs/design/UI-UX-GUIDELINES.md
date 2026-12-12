@@ -287,5 +287,25 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 0a63c812af4b705a4e463a5ea37c95d9e627bb82b8cd36e00262827ed36fd2c2 -->
+### Activity task cancellation · 12 December 2026
+
+Show **Stop response** in Activity for running chat replies and plan drafts. Bind it to the workspace and task shown in the inspector. A stale selection must never stop a later response in the same chat.
+
+In headless Edge at 1200×800 and 700×520, pressing Enter on the focused button sent the expected workspace and task identifiers through simulated IPC. The button disappeared after the fixture returned a cancelled task. A separate Rust test rejected a different workspace and an older task in the same chat. Native WebView2, screen-reader output and live provider interruption remain unverified.
+
+### Workflow review and intervention · 12 December 2026
+
+Chats → Add to chat → Create workflow starts a multiline draft. Enter adds a line. Ctrl+Enter or Send opens Activity for review. Security can require this review for individual model requests in the selected workspace. Show the provider, instructions and recorded reply count before dispatch. Pause takes effect after the current step. Editing future steps requires fresh review. Saving a completed reply requires a separate Library decision.
+
+The Windows WebView2 development build exercised keyboard approval, pause, editing, retry, cancellation, restart and Library review against a loopback model fixture. The 700×520 viewport check covered multiline keyboard entry, review and saving. Screen-reader and mixed-DPI results remain unmeasured. See the [desktop evidence](../engineering/evidence/desktop-2026-12-12.md).
+
+### Desktop verification · 13 December 2026
+
+- Security lists additional hosted destinations by workspace. In an isolated WebView2 profile, enabling and revoking OpenAI changed the stored list. The test sent no OpenAI request. The team review fixture observed three ordered calls to one local model. The core isolation test excluded unrelated messages and workspace memory.
+- Chats → Add to chat → Review files accepted PDF, DOCX, PPTX, XLSX and saved HTML. The mixed fixture skipped a broken DOCX and detected a renamed PDF. Exact-phrase evidence preserved the saved page’s extracted line reference. The Windows Save dialog produced a verified DOCX from the saved Library report.
+- Library added two selected documents to a collection in one operation. Back up saved the selected pair through the native picker. Restore rejected a wrong password. Preview and restore with the correct password produced four documents including the originals.
+- Browser Sessions handed off to a local test account, accepted a changed reservation time, requested approval and verified its local receipt. Scheduled review moved to Needs Attention at the chosen time with zero model requests.
+- These checks used synthetic documents, a loopback model fixture and separate application profiles. Screen-reader, contrast theme and mixed-display coverage remain open.
+
+<!-- wayfinder-desktop-ui-source: e08952f213f47660ec6d1beefa14d90087eb6264bb64eb5498283835a086ed69 -->
 Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.

@@ -5,11 +5,20 @@ const SITE: &str = "Reading room · local test site";
 const ACCOUNT: &str = "Demo reader";
 const SLOT: &str = "Practice room · Tuesday 10 AM · no charge";
 
-fn intent(w: &str, id: &str) -> String {
-    format!(
-        "{:x}",
-        Sha256::digest(format!("reserve-v1|{w}|{id}|{SITE}|{ACCOUNT}|{SLOT}"))
-    )
+fn slot(revision: i64) -> &'static str {
+    if revision % 2 == 0 {
+        SLOT
+    } else {
+        "Practice room · Wednesday 2 PM · no charge"
+    }
+}
+
+fn intent(w: &str, id: &str, revision: i64) -> String {
+    let mut payload = format!("reserve-v1|{w}|{id}|{SITE}|{ACCOUNT}|{}", slot(revision));
+    if revision > 0 {
+        payload.push_str(&format!("|{revision}"));
+    }
+    format!("{:x}", Sha256::digest(payload))
 }
 
 impl Core {
@@ -26,8 +35,19 @@ impl Core {
             .optional()
             .map_err(database_error)?;
         let (mut id, mut phase) = current.unwrap_or_default();
-        let mut hash = intent(w, &id);
-        if action != "status" && expected != hash {
+        let mut revision = tx
+            .query_row(
+                "SELECT revision FROM booking_choice_v1 WHERE workspace=? AND task=?",
+                params![w, id],
+                |r| r.get::<_, i64>(0),
+            )
+            .optional()
+            .map_err(database_error)?
+            .unwrap_or(0);
+        let mut hash = intent(w, &id, revision);
+        if matches!(action, "approve" | "decline" | "identify" | "change_slot") {
+            approvals::require_review(&tx, w, &id, &hash, expected)?;
+        } else if action != "status" && expected != hash {
             return Err("This review is out of date. Refresh before continuing.".into());
         }
         let step = match (phase.as_str(), action) {
@@ -36,7 +56,8 @@ impl Core {
                 id = tx
                     .query_row("SELECT lower(hex(randomblob(16)))", [], |r| r.get(0))
                     .map_err(database_error)?;
-                hash = intent(w, &id);
+                revision = 0;
+                hash = intent(w, &id, revision);
                 tx.execute("INSERT INTO task(workspace_id,id,title,state,persistence_class,created_at_ms) VALUES (?,?,'Reading room test','needs_attention','durable',?)",params![w,id,now()]).map_err(database_error)?;
                 tx.execute("INSERT INTO booking_trial_v1 VALUES (?,?,'handoff') ON CONFLICT(workspace) DO UPDATE SET task=excluded.task,phase='handoff'",params![w,id]).map_err(database_error)?;
                 Some((
@@ -52,6 +73,17 @@ impl Core {
             )),
             ("review" | "handoff", "decline") => {
                 Some(("declined", "cancelled", "Declined without submitting"))
+            }
+            ("review", "change_slot") => {
+                revision += 1;
+                tx.execute("INSERT INTO booking_choice_v1 VALUES (?,?,?) ON CONFLICT(workspace,task) DO UPDATE SET revision=excluded.revision",
+                    params![w,id,revision]).map_err(database_error)?;
+                hash = intent(w, &id, revision);
+                Some((
+                    "review",
+                    "needs_attention",
+                    "Time changed. Review the updated reservation.",
+                ))
             }
             ("review", "approve") => {
                 // The fixture accepts a single immutable action per task. Recovery reads
@@ -94,7 +126,7 @@ impl Core {
             .map_err(database_error)?;
         tx.commit().map_err(database_error)?;
         Ok(
-            json!({"workspace":name,"phase":phase,"task":id,"fingerprint":hash,"site":SITE,"account":ACCOUNT,"slot":SLOT}),
+            json!({"workspace":name,"phase":phase,"task":id,"fingerprint":hash,"site":SITE,"account":ACCOUNT,"slot":slot(revision),"alternate":slot(revision+1)}),
         )
     }
 }
@@ -114,7 +146,26 @@ mod tests {
         let hash = trial["fingerprint"].as_str().unwrap();
         assert!(app.booking(&w, "approve", hash).is_err());
         app.booking(&w, "identify", hash).unwrap();
+        let changed = app.booking(&w, "change_slot", hash).unwrap();
+        assert_ne!(trial["slot"], changed["slot"]);
+        assert!(app.booking(&w, "approve", hash).is_err());
+        let hash = changed["fingerprint"].as_str().unwrap();
         assert!(app.booking(&w, "approve", "changed").is_err());
+        let task = trial["task"].as_str().unwrap();
+        let set_state = |state: &str| {
+            app.store()
+                .unwrap()
+                .db
+                .execute(
+                    "UPDATE task SET state=? WHERE workspace_id=? AND id=?",
+                    params![state, w, task],
+                )
+                .unwrap();
+        };
+        set_state("cancelled");
+        assert!(app.booking(&w, "approve", hash).is_err());
+        assert!(app.booking(&w, "decline", hash).is_err());
+        set_state("needs_attention");
         let other = app.create_workspace("Other".into()).unwrap();
         assert!(app.booking(&w, "approve", hash).is_err());
         assert!(app.booking(&other, "approve", hash).is_err());

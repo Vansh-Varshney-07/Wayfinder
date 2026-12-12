@@ -7,6 +7,7 @@ const dist = path.join(root, 'dist');
 const source = path.join(root, 'frontend');
 fs.mkdirSync(dist, {recursive: true});
 fs.copyFileSync(path.join(source, 'index.html'), path.join(dist, 'index.html'));
+fs.copyFileSync(require.resolve('pdfjs-dist/build/pdf.worker.mjs'), path.join(dist, 'pdf.worker.js'));
 
 esbuild.buildSync({
   entryPoints: [path.join(source, 'app.tsx')],

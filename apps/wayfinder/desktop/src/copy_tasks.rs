@@ -128,9 +128,8 @@ pub(super) fn decide(
     now: i64,
 ) -> Result<Reply> {
     let mut reply = review(db, w, id)?;
-    if reply.message.take().as_deref() != Some(hash) {
-        return Err("Review the current version first.".into());
-    }
+    let current = reply.message.take().ok_or("Review unavailable.")?;
+    crate::approvals::require_review(db, w, id, &current, hash)?;
     let draft = reply.draft.take().ok_or("Review unavailable.")?;
     let (state, stage, kind) = if approve {
         let output = insert_document(
