@@ -18,3 +18,10 @@ esbuild.buildSync({
   target: 'chrome110',
   define: {'process.env.NODE_ENV': '"production"'},
 });
+
+fs.copyFileSync(path.join(source, 'trial.html'), path.join(dist, 'trial.html'));
+esbuild.buildSync({
+  entryPoints:[path.join(source,'trial.tsx')],outfile:path.join(dist,'trial.js'),
+  bundle:true,format:'esm',jsx:'automatic',minify:true,target:'chrome110',
+  define:{'process.env.NODE_ENV':'"production"'}
+});

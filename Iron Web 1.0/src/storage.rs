@@ -78,7 +78,12 @@ pub fn save_note(db: &mut Connection, workspace: &str, text: &str) -> Result<i64
     save_note_with_event(db, workspace, text, None)
 }
 
-pub fn save_note_with_event(db: &mut Connection, workspace: &str, text: &str, event: Option<&str>) -> Result<i64> {
+pub fn save_note_with_event(
+    db: &mut Connection,
+    workspace: &str,
+    text: &str,
+    event: Option<&str>,
+) -> Result<i64> {
     ensure!(!text.trim().is_empty(), "empty note");
     let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
     if let Some(event) = event {

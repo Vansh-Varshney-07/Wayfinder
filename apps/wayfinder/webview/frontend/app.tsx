@@ -1,3 +1,4 @@
+import {duplicateReport,readSources,sourcePacket,type LocalSource} from './sources';
 import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
@@ -14,7 +15,7 @@ type Named = {id: string; name: string};
 type Model = {provider: string; id: string; endpoint?: string; variant?: string};
 type Chat = {id: string; project: string | null; title: string; model: Model | null; pinned: number; archived: number};
 type Message = {role: 'user' | 'assistant'; text: string; at: number};
-type Task = {id: string; title: string; state: string; stage: string | null; recorded: string | null; project: string | null; conversation: string | null};
+type Task = {trial:boolean;copy:boolean;output:string|null;id: string; title: string; state: string; stage: string | null; recorded: string | null; project: string | null; conversation: string | null};
 type Event = {id: string; workspace: string; kind: string; summary: string; when: string; task:string|null};
 type TaskEvent = Omit<Event,'workspace'|'task'>;
 type Connection = {service: string; account: string; verified: number};
@@ -74,7 +75,7 @@ function App() {
   const [modelOverride,setOverride]=useState<Record<string,Model>>({}), [permission,setPermission]=useState(''), [plan,setPlan]=useState(false), [chatExtra,setExtra]=useState('');
   const [approvalReturn,setApprovalReturn]=useState<{route:string;widget:boolean;workspace:string}|null>(null);
   const [scopePolicyBusy,setScopePolicyBusy]=useState(false);
-  const [staged,setStaged]=useState<Record<string,string[]>>({}), [documentRequest,setDocumentRequest]=useState<DocumentRequest|null>(null);
+  const [documentRequest,setDocumentRequest]=useState<DocumentRequest|null>(null);
   const [projectFilter,setProjectFilter]=useState('all'), [days,setDays]=useState(7), [global,setGlobal]=useState(false), [historyMode,setHistoryMode]=useState<ActivityView['mode']>('timeline');
   const [activityQuery,setActivityQuery]=useState(''), [activityRange,setActivityRange]=useState(0), [activityView,setActivityView]=useState(''), [viewName,setViewName]=useState<string|null>(null);
   const [taskHistory,setTaskHistory]=useState<{scope:string; items:TaskEvent[]; error?:boolean}|null>(null);
@@ -120,6 +121,16 @@ function App() {
     const next=await invoke<Snapshot>('snapshot');
     if(version===requestVersion.current) {setData(next);setLoaded(true);}
   }
+  useEffect(()=>{
+    const onFocus=()=>{if(loaded)void refresh().catch(fail);};
+    window.addEventListener('focus',onFocus);
+    return ()=>window.removeEventListener('focus',onFocus);
+  },[loaded]);
+  useEffect(()=>{
+    if(!Object.keys(pending).length)return;
+    const timer=setTimeout(()=>void refresh().catch(fail),400);
+    return ()=>clearTimeout(timer);
+  },[pending]);
   function fail(reason:unknown){ setError(String(reason)); }
   async function action(command:string,args:Record<string,unknown>={}) {
     setError('');
@@ -283,6 +294,51 @@ function App() {
     window.addEventListener('keydown',keyboard);return()=>window.removeEventListener('keydown',keyboard);
   },[widget,shortcuts,loaded,themePreview,appearanceBusy,route]);
 
+  const [review,setReview]=useState<{channel:string;title:string;text:string;source:LocalSource[]|false;edited?:boolean;request:string;fingerprint?:string}|null>(null);
+  const copyTooLarge=!!review&&new TextEncoder().encode(review.text).length>1048576;
+  const [phrase,setPhrase]=useState('');
+  const [savingCopy,setSavingCopy]=useState(false);
+  const [copyError,setCopyError]=useState('');
+  const reviewDialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{
+    if(review?.channel!==channel){setReview(null);return;}
+    if(review){setCopyError('');reviewDialog.current?.showModal();}
+  },[channel,review?.channel]);
+  async function reviewFiles(files:File[]) {
+    if(!active)throw Error('Choose a workspace first.');
+    const source=await readSources(files);
+    if(currentChannel.current!==channel)return;
+    setExtra('');
+    setPhrase('');
+    setReview({channel,request:crypto.randomUUID().replaceAll('-',''),title:'Source notes',text:sourcePacket(source),source});
+  }
+  async function resumeCopy(task:string){
+    if(!active)return;
+    try{
+      const result=await invoke<{draft:{name:string;text:string};message:string}>('library_command',{
+        request:{action:'review_copy',workspace:active,task}
+      });
+      if(currentChannel.current===channel)setReview({channel,request:task,fingerprint:result.message,
+        title:result.draft.name,text:result.draft.text,source:false});
+    }catch{fail('This review is unavailable. Check Activity for the latest decision.');void refresh().catch(fail);}
+  }
+  async function saveReviewedCopy(mode:'save'|'later'|'decline'='save'){
+    if(!active||!review||savingCopy||review.channel!==channel)return;
+    setSavingCopy(true);setCopyError('');
+    try {
+      const request=review.fingerprint?
+        {action:'decide_copy',workspace:active,task:review.request,fingerprint:review.fingerprint,approve:mode==='save'}:
+        {action:'create_draft_copy',workspace:active,request_id:review.request,defer:mode==='later',name:review.title.trim(),text:review.text};
+      const result=await invoke<{document: {item:LibraryItem}|null}>('library_command',{request});
+      if(currentChannel.current===channel){
+        setReview(null);setWidget(false);
+        if(result.document)openDocument(active,result.document.item.id);
+        else openActivity(mode==='later'?'needs_attention':'cancelled',review.request);
+      }
+      void refresh().catch(fail);
+    }catch{setCopyError('Could not confirm this change. Check Activity before starting another copy.');void refresh().catch(fail);}
+    finally{setSavingCopy(false);}
+  }
   async function send(event:FormEvent) {
     event.preventDefault(); if(!active||!draft.trim()||pending[chat]||sending.current.has(channel))return;
     const workspaceId=active, originalDraft=draft, text=draft.trim(), previous=channel;
@@ -300,7 +356,7 @@ function App() {
         sending.current.add(requestChannel);
         if(currentChannel.current===previous)setChat(id);
         const next=requestChannel;
-        setStaged(values=>({...values,[next]:values[previous]||[],[previous]:[]}));
+
         setReferences(values=>({...values,[next]:values[previous]||[],[previous]:[]}));
         if(model.id)await invoke('update_chat',{workspace:workspaceId,id,key:'model',value:model});
       }
@@ -488,6 +544,10 @@ function App() {
             <small>{selectedTask.recorded||'Time unavailable'}</small></div>
             <h2>{selectedTask.title}</h2><p className="small">{workspace?.name}</p>
             {selectedTask.stage&&<p className="activity-stage"><strong>{selectedTask.state==='needs_attention'?'What needs attention':'Current stage'}</strong><br/>{selectedTask.stage}</p>}
+            {selectedTask.trial&&selectedTask.state==='needs_attention'&&<Button action={()=>navigate('browser')}>Browser Sessions</Button>}
+            {selectedTask.copy&&selectedTask.state==='needs_attention'&&<Button primary action={()=>void resumeCopy(selectedTask.id)}>Review copy</Button>}
+            {selectedTask.output&&active&&<Button action={()=>openDocument(active,selectedTask.output!)}>Open saved document</Button>}
+            {selectedTask.copy&&selectedTask.state==='completed'&&!selectedTask.output&&<p>The original document is no longer in this Library. Check Trash.</p>}
             {linkedChat&&<Button glyph="chat" action={()=>openChat(linkedChat)}>Open linked chat</Button>}
             <h3>Task history</h3>
             {!details?<p className="small" role="status">Loading recorded history…</p>:details.error?<p className="small">Task history could not be loaded.</p>:
@@ -514,19 +574,23 @@ function App() {
       {!active?<div className="page"><p className="card-empty">Choose a workspace to start a chat.</p><Button action={()=>navigate('workspaces')}>Open Workspaces</Button></div>:picker?<div className="inline-picker"><div className="page-heading"><h2>Select model</h2><Button glyph="arrow" action={()=>setPicker(false)}>Back to chat</Button></div><Picker providers={data.providers} preferences={data.preferences} selected={model} choose={value=>void choose(value,'chat')} pref={pref} setup={value=>{setSetupModel(value);setProviderStatus('');setSettings('providers');navigate('settings');}}/></div>:
       <div className="chat-body"><div className={`chat-stage ${chat||messages.length?'':'empty'}`}>
       {chatOptions&&activeChat&&<div className="inline-form chat-options"><form onSubmit={async e=>{e.preventDefault();const value=new FormData(e.currentTarget).get('title');if(await action('update_chat',{workspace:active,id:chat,key:'title',value}))setChatOptions(false);}}><label>Chat title<input name="title" defaultValue={activeChat.title} maxLength={80} required/></label><Button type="submit">Rename</Button></form><div className="row"><Button glyph="pin" action={()=>void action('update_chat',{workspace:active,id:chat,key:'pinned',value:!activeChat.pinned})}>{activeChat.pinned?'Unpin':'Pin'}</Button><Button glyph="archive" action={async()=>{if(await action('update_chat',{workspace:active,id:chat,key:'archived',value:true}))newChat();}}>Archive</Button></div></div>}
-      {chat?<div className="chat-messages" ref={scroll} aria-label="Messages" aria-live="polite">{messages.map((message,index)=><article className={`message ${message.role}`} key={index}><strong>{message.role==='user'?'You':'Wayfinder'}</strong><p>{message.text}</p></article>)}{pending[chat]&&<>{messages.at(-1)?.text!==pending[chat]&&<article className="message user"><strong>You</strong><p>{pending[chat]}</p></article>}<p className="small">Waiting for a reply…</p></>}</div>:<div className="new-intro"><div className="intro-mark"><Icon name="logo"/></div><h2>What should we work on in <span>{projectName}</span>?</h2></div>}
+      {chat?<div className="chat-messages" ref={scroll} aria-label="Messages" aria-live="polite">{messages.map((message,index)=><article className={`message ${message.role}`} key={index}><strong>{message.role==='user'?'You':'Wayfinder'}</strong><p>{message.text}</p>{message.role==='assistant'&&<button className="btn" onClick={()=>setReview({channel,request:crypto.randomUUID().replaceAll('-',''),title:'Chat response',text:message.text,source:false})}>Save to Library...</button>}</article>)}{pending[chat]&&<>{messages.at(-1)?.text!==pending[chat]&&<article className="message user"><strong>You</strong><p>{pending[chat]}</p></article>}<p className="small">Waiting for a reply…</p></>}</div>:<div className="new-intro"><div className="intro-mark"><Icon name="logo"/></div><h2>What should we work on in <span>{projectName}</span>?</h2></div>}
       <div className="compose-wrap"><div className="chat-context"><Button glyph="laptop" action={()=>setExtra(chatExtra==='execution'?'':'execution')}>This computer</Button><Button glyph="folder" action={()=>setShowRail(!showRail)}>{projectName}</Button>{plan&&<Button glyph="check" action={()=>setPlan(false)}>Plan mode</Button>}</div>
       {chatExtra&&<div className="inline-form composer-extra">
         {chatExtra==='execution'&&<p className="small">Wayfinder runs on this computer. Connected model providers can process messages you allow.</p>}
         {chatExtra==='permissions'&&!nvidiaModel&&<><strong>Chat permissions</strong><p className="small">Allow this chat to use {label(model.provider)}. {data.providers.find(p=>p.id===model.provider)?.destination}</p><label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/>Allow this model to receive messages from this chat</label></>}
-        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Stage files</Button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
+        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Review text files...</Button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
         {chatExtra==='dictate'&&<p className="small">Use Windows voice typing in the message field with Win+H.</p>}
       </div>}
-      <form className="composer" onSubmit={send}><input hidden type="file" multiple ref={fileInput} onChange={e=>{const files=Array.from(e.target.files||[],f=>f.name);setStaged(old=>({...old,[channel]:[...new Set([...(old[channel]||[]),...files])]}));e.currentTarget.value='';}}/>
-      <div className="attachments">{(staged[channel]||[]).map(file=><button className="badge" key={file} type="button" onClick={()=>setStaged(old=>({...old,[channel]:old[channel].filter(name=>name!==file)}))} title="Remove staged file"><Icon name="paperclip" size="sm"/>{file} ×</button>)}{(references[channel]||[]).map(name=><button className="badge" key={'reference-'+name} type="button" onClick={()=>setReferences(items=>({...items,[channel]:(items[channel]||[]).filter(item=>item!==name)}))} title="Remove staged reference"><Icon name="link" size="sm"/>{name} ×</button>)}</div>
+      <form className="composer" onSubmit={send}><input hidden type="file" accept=".txt,.md,.markdown" multiple ref={fileInput} onChange={e=>{
+        const files=Array.from(e.currentTarget.files||[]);
+        e.currentTarget.value='';
+        if(files.length)void reviewFiles(files).catch(fail);
+      }}/>
+      <div className="attachments">{(references[channel]||[]).map(name=><button className="badge" key={'reference-'+name} type="button" onClick={()=>setReferences(items=>({...items,[channel]:(items[channel]||[]).filter(item=>item!==name)}))} title="Remove staged reference"><Icon name="link" size="sm"/>{name} ×</button>)}</div>
       <textarea ref={prompt} aria-label="Message" placeholder="Ask Wayfinder to work on this project…" rows={3} value={draft} onChange={e=>setDrafts(values=>({...values,[channel]:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();e.currentTarget.form?.requestSubmit();}}}/>
       <div className="compose-controls"><div className="row"><Square label="Add to chat" glyph="plus" action={()=>setExtra(chatExtra==='add'?'':'add')}/>{nvidiaModel?(!nvidiaAllowed&&<Button ghost glyph="shield" action={openNvidiaSettings}>Set up NVIDIA</Button>):<Button ghost glyph="shield" action={()=>setExtra(chatExtra==='permissions'?'':'permissions')}>{model.provider==='ollama'?'Local model':permission===modelRoute?'Provider allowed':'Review permissions'}<Icon name="down" size="sm"/></Button>}</div><div className="row"><Button ghost glyph="chip" action={()=>setPicker(true)}>{modelLabel(model)}<Icon name="down" size="sm"/></Button><Square label="Dictate message" glyph="mic" action={()=>{setExtra(chatExtra==='dictate'?'':'dictate');prompt.current?.focus();}}/>{pending[chat]?<Square label="Stop response" glyph="close" action={()=>void invoke('stop',{workspace:active,id:chat}).catch(fail)}/>:<button className="icon-btn primary send" type="submit" aria-label="Send message" disabled={!draft.trim()}><Icon name="send"/></button>}</div></div></form>
-      <p className="composer-footer"><Icon name="lock" size="sm"/>Saved locally{(staged[channel]||[]).length?' · File names are staged locally':''}{(references[channel]||[]).length?' · References are staged locally':''}</p></div></div>
+      <p className="composer-footer"><Icon name="lock" size="sm"/>{model.provider==='ollama'?'Local model':model.provider?'Send to '+label(model.provider):'Select a model'}{(references[channel]||[]).length?' · Reference labels stay local':''}</p></div></div>
       {details&&<aside className="chat-details"><h3>Chat details</h3><dl className="details-list"><dt>Workspace</dt><dd>{workspace?.name}</dd><dt>Project</dt><dd>{projectName}</dd><dt>Environment</dt><dd>This computer</dd><dt>Model</dt><dd>{modelLabel(model)}</dd><dt>Provider</dt><dd>{label(model.provider)}</dd></dl>{chat&&data.tasks.filter(task=>task.conversation===chat).length>0&&<ul className="items">{data.tasks.filter(task=>task.conversation===chat).map(task=>taskItem(task,taskTab(task.state)))}</ul>}</aside>}</div>}</section></div>;
   }
 
@@ -562,17 +626,55 @@ function App() {
     const home=homeCards;
     return <div className="page settings-wrap"><div className="page-heading"><h1>{names[route]}</h1>{route==='workspaces'&&<Button primary glyph="plus" action={()=>navigate('new-workspace')}>New workspace</Button>}{route==='customize'&&<Button glyph="arrow" action={()=>navigate('home')}>Back to Home</Button>}</div>
     {route==='new-workspace'?<form className="settings-section inline-form" onSubmit={async e=>{e.preventDefault();try{const id=await invoke<string>('create_workspace',{name:form});await refresh();navigate('workspaces');setTarget(id);}catch(reason){fail(reason);}}}><label>Workspace name<input required maxLength={48} value={form} onChange={e=>setForm(e.target.value)} autoFocus/></label><div className="row"><Button primary type="submit">Create workspace</Button><Button action={()=>navigate('workspaces')}>Cancel</Button></div></form>:
+      route==='browser'?<section className="settings-section">
+        <h2>Reading room test</h2>
+        <p>Practice a reservation in a separate window using a local test account. No credentials, external website or real booking are involved.</p>
+        <p className="small">{workspace?.name||'Choose a workspace'} · This build supports the local test site only.</p>
+        <div className="row"><Button primary disabled={!active} action={()=>void invoke('open_trial',{workspace:active}).catch(fail)}>Open test session</Button>
+        <Button action={()=>openActivity('history')}>Open Activity</Button></div>
+      </section>:
       route==='connections'?renderConnections():route==='customize'?<section className="settings-section">{home.map((card,index)=><div className="choice-row" key={card.id}><label><input type="checkbox" checked={card.visible} onChange={e=>pref('home',home.map(item=>item.id===card.id?{...item,visible:e.target.checked}:item))}/>{cards[card.id]?.[0]}</label><div className="row">{[-1,1].map(delta=><Button key={delta} glyph={delta<0?'up':'down'} disabled={index+delta<0||index+delta>=home.length} action={()=>{const reordered=[...home];[reordered[index],reordered[index+delta]]=[reordered[index+delta],reordered[index]];pref('home',reordered);}}>{delta<0?'Move up':'Move down'}</Button>)}</div></div>)}<Button action={()=>pref('home',defaultCards)}>Reset layout</Button></section>:
       route==='profile'?<form className="settings-section inline-form" onSubmit={e=>{e.preventDefault();pref('profile',form.trim());navigate('home');}}><label>Display name<input value={form} onChange={e=>setForm(e.target.value)} maxLength={48}/></label><Button primary type="submit">Save profile</Button></form>:
       ['agents','skills','tools','automations'].includes(route)?<section className="settings-section">{library.length?library.map((item,index)=><div className="setting" key={item.id||index}><div><strong>{item.name||item.title||'Resource'}</strong><p>{item.description}</p></div></div>):<p className="card-empty">{route==='automations'?'No automation definitions found. Scheduled execution is pending.':'No resources found on this device.'}</p>}</section>:
       route==='data'?<><section className="settings-section"><h2>Iron Web memory</h2><div className="setting"><div><strong>{workspace?.name||'Choose a workspace'}</strong><p>Save useful facts from chat and retrieve matching notes in this workspace.</p></div>
         <label className="row"><input type="checkbox" checked={automaticMemory} disabled={!active||scopePolicyBusy} onChange={event=>void setWorkspacePolicy('automaticMemory',event.target.checked)}/> Use Iron Web memory</label></div></section>
         <section className="settings-section"><p className="card-empty">Workspace records are stored in the live Wayfinder data directory.</p><Button action={()=>navigate('activity')}>Open Activity</Button></section></>:
-      <section className="settings-section"><p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':route==='browser'?'Managed browser sessions are pending.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
+      <section className="settings-section"><p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
 
   return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
     <header className="topbar"><div className="top-left"><Square label="Toggle main sidebar" glyph="sidebar" action={()=>void saveLayout({...layout,sidebar:!layout.sidebar})}/><WorkspaceSearch binding={searchBinding} control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title={quickChatBinding?`Quick Chat (${keyLabel(quickChatBinding)})`:'Quick Chat'} aria-keyshortcuts={ariaKeys(quickChatBinding)} aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
+    {review&&review.channel===channel&&<dialog ref={reviewDialog} aria-labelledby="copy-heading" onCancel={e=>{if(savingCopy)e.preventDefault();}} onClose={()=>setReview(null)}>
+      <header className="dialog-head"><div><h2 id="copy-heading">Review Markdown copy</h2>
+      <p>{workspace?.name} · {review.source?'Original files stay unchanged. Check for private information before adding text to chat.':'Check facts and citations before using this reply.'}</p></div></header>
+      <div className="dialog-body copy-review">
+        <p className="small">{review.fingerprint?'Save creates one new document in this workspace. Decline discards the pending text. Closing leaves the review pending.':'Review later stores this text locally in Activity under Needs Attention.'}</p>
+        <label>Document name<input maxLength={120} value={review.title} readOnly={!!review.fingerprint} disabled={savingCopy} onChange={e=>setReview({...review,title:e.target.value})}/></label>
+        {review.source&&!review.edited&&<div className="row source-actions">
+          <label>Find evidence in selected files<input maxLength={120} value={phrase} placeholder="Exact phrase" disabled={savingCopy} onChange={e=>setPhrase(e.target.value)}/></label>
+          <button className="btn" disabled={savingCopy} onClick={()=>{
+            if(review.source)setReview({...review,text:sourcePacket(review.source,phrase)});
+          }}>{phrase.trim()?'Extract matches':'Show all text'}</button>
+          {review.source.length>1&&<button className="btn" disabled={savingCopy} onClick={()=>{
+            if(review.source)setReview({...review,text:duplicateReport(review.source)});
+          }}>Find duplicates</button>}
+        </div>}
+        <label>Contents<textarea rows={12} value={review.text} readOnly={!!review.fingerprint} disabled={savingCopy} onChange={e=>setReview({...review,text:e.target.value,edited:true})}/></label>
+        {review.source&&<p className="small">Adding to the draft sends nothing. When you send, the selected model receives the text and it becomes part of chat history. Workspace memory settings apply.</p>}
+        {copyTooLarge&&<p role="alert">Shorten this copy to 1 MiB or less.</p>}
+        {copyError&&<p role="alert">{copyError}</p>}
+      </div>
+      <footer className="dialog-foot"><button className="btn" disabled={savingCopy} onClick={()=>reviewDialog.current?.close()}>Cancel</button>
+        {review.source&&<button className="btn" disabled={savingCopy||!review.text.trim()||!!pending[chat]} onClick={()=>{
+          const combined=[draft.trim(),review.text].filter(Boolean).join('\n\n');
+          if(new TextEncoder().encode(combined).length>23900){setCopyError('Shorten the combined draft to 23,900 UTF-8 bytes or save it to Library.');return;}
+          setDrafts(old=>({...old,[channel]:combined}));setReview(null);requestAnimationFrame(()=>prompt.current?.focus());
+        }}>Add to draft</button>}
+        {review.fingerprint?<button className="btn" disabled={savingCopy} onClick={()=>void saveReviewedCopy('decline')}>Decline</button>:
+          <button className="btn" disabled={savingCopy||!review.title.trim()||!review.text.trim()||copyTooLarge} onClick={()=>void saveReviewedCopy('later')}>Review later</button>}
+        <button className="btn primary" disabled={savingCopy||!review.title.trim()||!review.text.trim()||copyTooLarge} onClick={()=>void saveReviewedCopy()}>{savingCopy?'Saving...':'Save to Library'}</button>
+      </footer>
+    </dialog>}
     <main className="surface" aria-label={names[route]}>{!loaded?<div className="page"><h1>Wayfinder</h1><p className="card-empty" role="status">{error||'Opening workspace data…'}</p>{error&&<Button action={()=>void refresh().catch(fail)}>Retry</Button>}</div>:
       route==='home'?renderHome():route==='chats'?(widget?<div className="page"><h1>Chats</h1><p className="card-empty">This conversation is open in Quick Chat.</p><Button action={handoffChat}>Open in Chats</Button></div>:renderChats()):
       route==='activity'?renderActivity():route==='settings'?renderSettings():['library','workspaces'].includes(route)?null:renderOther()}

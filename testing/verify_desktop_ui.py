@@ -20,12 +20,12 @@ def source_snapshot():
         if path.is_file() and path.suffix.lower() in {".ttf", ".otf", ".png", ".svg", ".ico", ".webp", ".mask", ".rgba"}
     )
     webview = DESKTOP.parent / "webview"
-    web_sources = [path for path in (webview / "frontend").rglob("*") if path.is_file() and path.suffix in {".tsx", ".css", ".html"}]
+    web_sources = [path for path in (webview / "frontend").rglob("*") if path.is_file() and path.suffix in {".ts", ".tsx", ".css", ".html"}]
     sources = sorted([DESKTOP / "Cargo.toml", DESKTOP.parent / "Googleagent/tool_library.json", webview / "src/main.rs", *web_sources, *views, *assets])
     digest = hashlib.sha256()
     for path in sources:
         contents = path.read_bytes()
-        if path.suffix in {".json", ".rs", ".toml", ".svg"}:
+        if path.suffix in {".json", ".rs", ".toml", ".svg", ".ts", ".tsx", ".css", ".html"}:
             contents = contents.replace(b"\r\n", b"\n")
         digest.update(path.relative_to(ROOT).as_posix().encode("utf-8"))
         digest.update(b"\0")

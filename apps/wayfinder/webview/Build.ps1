@@ -1,38 +1,79 @@
-param([switch] $Offline)
+param([switch] $Offline, [switch] $Verify, [string] $ToolchainBin, [string] $ResourceBin)
 
 $ErrorActionPreference = 'Stop'
-Push-Location -LiteralPath $PSScriptRoot
+$savedEnv = @{}
+foreach ($key in 'Path','RUSTUP_TOOLCHAIN','CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER','LIBRARY_PATH','WAYFINDER_PROVIDER_PYTHON') {
+    $savedEnv[$key] = [Environment]::GetEnvironmentVariable($key)
+}
 try {
-    if (-not (Test-Path -LiteralPath 'node_modules/.bin/tsc.cmd')) {
-        & npm.cmd ci --ignore-scripts --no-fund --no-audit
-        if ($LASTEXITCODE) { throw "Frontend dependency installation failed ($LASTEXITCODE)." }
+    if ($ToolchainBin) {
+        # Keep the portable compiler settings out of the caller's environment.
+        $bin = (Resolve-Path -LiteralPath $ToolchainBin).Path
+        $env:Path = "$bin;$env:Path"
+        if ($ResourceBin) {
+            $resource = (Resolve-Path -LiteralPath $ResourceBin).Path
+            $env:Path = "$resource;$env:Path"
+        }
+        $env:RUSTUP_TOOLCHAIN = 'stable-x86_64-pc-windows-gnu'
+        $env:CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = (Get-Item -LiteralPath "$bin/gcc.exe").FullName
+        $env:LIBRARY_PATH = (Resolve-Path -LiteralPath "$(rustc --print sysroot)/lib/rustlib/x86_64-pc-windows-gnu/lib/self-contained").Path
     }
-    & npm.cmd run check
-    if ($LASTEXITCODE) { throw "TypeScript checks failed ($LASTEXITCODE)." }
-    & npm.cmd run build
-    if ($LASTEXITCODE) { throw "Frontend compilation failed ($LASTEXITCODE)." }
-    if (-not $env:WAYFINDER_PROVIDER_PYTHON) {
-        $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($python) { $env:WAYFINDER_PROVIDER_PYTHON = $python.Source }
-    }
-    $arguments = @('build', '--locked')
-    if ($Offline) { $arguments += '--offline' }
-    & cargo @arguments
-    if ($LASTEXITCODE) { throw "Wayfinder Tauri build failed ($LASTEXITCODE)." }
+    Push-Location -LiteralPath $PSScriptRoot
+    try {
+        if (-not (Test-Path -LiteralPath 'node_modules/.bin/tsc.cmd')) {
+            & npm.cmd ci --ignore-scripts --no-fund --no-audit
+            if ($LASTEXITCODE) { throw "Frontend dependency installation failed ($LASTEXITCODE)." }
+        }
+        & npm.cmd run check
+        if ($LASTEXITCODE) { throw "TypeScript checks failed ($LASTEXITCODE)." }
+        & npm.cmd run build
+        if ($LASTEXITCODE) { throw "Frontend compilation failed ($LASTEXITCODE)." }
+        if (-not $env:WAYFINDER_PROVIDER_PYTHON) {
+            $python = Get-Command python.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($python) { $env:WAYFINDER_PROVIDER_PYTHON = $python.Source }
+        }
+        if ($Verify) {
+            & python.exe -B ../../../testing/verify_desktop_ui.py --check
+            if ($LASTEXITCODE) { throw "Desktop review evidence is out of date." }
+            & node.exe --test sources.test.mjs
+            if ($LASTEXITCODE) { throw "Source processing tests failed." }
+            & python.exe -B -m unittest discover -s ../Googleagent -p 'test_*.py'
+            if ($LASTEXITCODE) { throw "Provider fixture tests failed." }
+            $testArgs = @('test','--locked','--manifest-path','../core/Cargo.toml')
+            if ($Offline) { $testArgs += '--offline' }
+            & cargo @testArgs
+            if ($LASTEXITCODE) { throw "Rust core tests failed." }
+        }
+        $arguments = @('build', '--locked')
+        if ($Offline) { $arguments += '--offline' }
+        & cargo @arguments
+        if ($LASTEXITCODE) { throw "Wayfinder Tauri build failed ($LASTEXITCODE)." }
 
-    $exe = Get-Item -LiteralPath 'target/debug/wayfinder-webview.exe'
-    $root = (Resolve-Path -LiteralPath '../../..').Path
-    $shell = New-Object -ComObject WScript.Shell
-    foreach ($name in @('Wayfinder Preview', 'Wayfinder')) {
-        $shortcut = $shell.CreateShortcut((Join-Path $root "$name.lnk"))
-        $shortcut.TargetPath = $exe.FullName
-        $shortcut.Arguments = ''
-        $shortcut.WorkingDirectory = $exe.DirectoryName
-        $shortcut.IconLocation = "$($exe.FullName),0"
-        $shortcut.Description = 'Open the Wayfinder desktop'
-        $shortcut.Save()
+        $exe = Get-Item -LiteralPath 'target/debug/wayfinder-webview.exe'
+        $root = (Resolve-Path -LiteralPath '../../..').Path
+        $shell = New-Object -ComObject WScript.Shell
+        foreach ($name in @('Wayfinder Preview', 'Wayfinder')) {
+            $shortcut = $shell.CreateShortcut((Join-Path $root "$name.lnk"))
+            $shortcut.TargetPath = $exe.FullName
+            $shortcut.Arguments = ''
+            $shortcut.WorkingDirectory = $exe.DirectoryName
+            $shortcut.IconLocation = "$($exe.FullName),0"
+            $shortcut.Description = 'Open the Wayfinder desktop'
+            $shortcut.Save()
+        }
+        if ($Verify) {
+            foreach ($name in @('Wayfinder Preview', 'Wayfinder')) {
+                $target = $shell.CreateShortcut((Join-Path $root "$name.lnk")).TargetPath
+                if ($target -ne $exe.FullName) { throw "Launcher verification failed for $name." }
+            }
+            Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256
+        }
+        $exe.FullName
+    } finally {
+        Pop-Location
     }
-    $exe.FullName
 } finally {
-    Pop-Location
+    foreach ($key in $savedEnv.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $savedEnv[$key], 'Process')
+    }
 }

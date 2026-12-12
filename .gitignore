@@ -1,6 +1,8 @@
 /apps/wayfinder/desktop/target/
 /.wayfinder-toolchain/
 /Wayfinder.lnk
+/Wayfinder Preview.lnk
+/apps/wayfinder/core/target/
 /Wayfinder Legacy.lnk
 /testing/build/
 /.library-*.log

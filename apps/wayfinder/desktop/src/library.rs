@@ -15,6 +15,10 @@ use sha2::{Digest, Sha256};
 mod tests;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[path = "copy_tasks.rs"]
+mod copy_tasks;
+pub(crate) use copy_tasks::initialize as initialize_copy_tasks;
+
 pub const MAX_BYTES: usize = 1_048_576;
 const PAGE_SIZE: usize = 100;
 
@@ -197,6 +201,23 @@ pub enum Command {
         source_workspace: String,
         id: String,
         destination: String,
+        name: String,
+        text: String,
+    },
+    ReviewCopy {
+        workspace: String,
+        task: String,
+    },
+    DecideCopy {
+        workspace: String,
+        task: String,
+        fingerprint: String,
+        approve: bool,
+    },
+    CreateDraftCopy {
+        request_id: String,
+        defer: bool,
+        workspace: String,
         name: String,
         text: String,
     },
@@ -774,6 +795,27 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
                 index_text(&tx, &workspace, &id, &doc.item.name, &doc.text)?;
             }
             reply.document = Some(doc);
+        }
+        Command::CreateDraftCopy {
+            workspace,
+            request_id,
+            defer,
+            name,
+            text,
+        } => {
+            reply =
+                copy_tasks::prepare(&tx, root, &workspace, &request_id, &name, &text, defer, now)?;
+        }
+        Command::ReviewCopy { workspace, task } => {
+            reply = copy_tasks::review(&tx, &workspace, &task)?;
+        }
+        Command::DecideCopy {
+            workspace,
+            task,
+            fingerprint,
+            approve,
+        } => {
+            reply = copy_tasks::decide(&tx, root, &workspace, &task, &fingerprint, approve, now)?;
         }
         Command::Create {
             workspace,

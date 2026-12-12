@@ -5,6 +5,25 @@ use crate::{
 };
 use std::time::{SystemTime, UNIX_EPOCH};
 
+#[test]
+fn draft_copy_preserves_content_and_rejects_invalid_input() {
+    let mut f = Fixture::new();
+    let workspace = f.workspace.clone();
+    let copy = |text: &str| Command::CreateDraftCopy {
+        request_id: "a".repeat(32),
+        defer: false,
+        workspace: workspace.clone(),
+        name: "Reviewed findings".into(),
+        text: text.into(),
+    };
+    let doc = f.run(copy("# Notes\nEvidence [1]")).document.unwrap();
+    assert_eq!(doc.text, "# Notes\nEvidence [1]");
+    assert_eq!(doc.item.format, "md");
+    for invalid in [" ".to_owned(), "a\0b".to_owned(), "x".repeat(MAX_BYTES + 1)] {
+        assert!(execute(&mut f.store.db, &f.root, copy(&invalid), 100_001).is_err());
+    }
+}
+
 struct Fixture {
     store: Store,
     root: PathBuf,
@@ -13,8 +32,9 @@ struct Fixture {
 impl Fixture {
     fn new() -> Self {
         let root = std::env::temp_dir().join(format!(
-            "wayfinder-library-{}-{}",
+            "wayfinder-library-{}-{:?}-{}",
             std::process::id(),
+            std::thread::current().id(),
             SystemTime::now()
                 .duration_since(UNIX_EPOCH)
                 .unwrap()
@@ -519,6 +539,168 @@ fn migration_adopts_legacy_identity_without_moving_bytes() {
         .unwrap()
         .items
         .len(),
+        1
+    );
+}
+
+#[test]
+fn pending_review_recovers_and_rejects_replay_or_substitution() {
+    let mut f = Fixture::new();
+    let workspace = f.workspace.clone();
+    let root = f.root.clone();
+    let task = "b".repeat(32);
+    let prepare = |defer| Command::CreateDraftCopy {
+        workspace: workspace.clone(),
+        request_id: task.clone(),
+        name: "Review".into(),
+        text: "Private material".into(),
+        defer,
+    };
+    f.run(prepare(true));
+    assert!(execute(&mut f.store.db, &root, prepare(false), 100001).is_err());
+    drop(f);
+    let mut store = Store::open(&root).unwrap();
+    let review = execute(
+        &mut store.db,
+        &root,
+        Command::ReviewCopy {
+            workspace: workspace.clone(),
+            task: task.clone(),
+        },
+        100002,
+    )
+    .unwrap();
+    let hash = review.message.unwrap();
+    assert_eq!(review.draft.unwrap().text, "Private material");
+    let decision = |fingerprint| Command::DecideCopy {
+        workspace: workspace.clone(),
+        task: task.clone(),
+        fingerprint,
+        approve: true,
+    };
+    assert!(execute(&mut store.db, &root, decision("wrong".into()), 100003).is_err());
+    let doc = execute(&mut store.db, &root, decision(hash.clone()), 100004)
+        .unwrap()
+        .document
+        .unwrap();
+    assert_eq!(doc.item.source_task.as_ref(), Some(&task));
+    assert!(execute(&mut store.db, &root, decision(hash), 100005).is_err());
+    assert_eq!(
+        execute(&mut store.db, &root, prepare(true), 100006)
+            .unwrap()
+            .document
+            .unwrap()
+            .item
+            .id,
+        doc.item.id
+    );
+    assert_eq!(
+        store
+            .db
+            .query_row(
+                "SELECT count(*) FROM library_item WHERE source_task=?",
+                [task],
+                |r| r.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn declined_review_creates_no_document_and_clears_pending_body() {
+    let mut f = Fixture::new();
+    let workspace = f.workspace.clone();
+    let task = "c".repeat(32);
+    f.run(Command::CreateDraftCopy {
+        workspace: workspace.clone(),
+        request_id: task.clone(),
+        defer: true,
+        name: "Draft".into(),
+        text: "Private material".into(),
+    });
+    let review = Command::ReviewCopy {
+        workspace: workspace.clone(),
+        task: task.clone(),
+    };
+    let fingerprint = f.run(review.clone()).message.unwrap();
+    f.run(Command::DecideCopy {
+        workspace,
+        task,
+        fingerprint,
+        approve: false,
+    });
+    assert!(execute(&mut f.store.db, &f.root, review, 100003).is_err());
+    for sql in [
+        "SELECT count(*) FROM library_item",
+        "SELECT count(*) FROM library_copy_v1 WHERE body IS NOT NULL",
+        "SELECT count(*) FROM activity_event WHERE redacted_summary LIKE '%Private material%'",
+    ] {
+        assert_eq!(
+            f.store
+                .db
+                .query_row(sql, [], |r| r.get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
+    }
+}
+
+#[test]
+fn failed_publication_and_workspace_change_leave_the_review_pending() {
+    let mut f = Fixture::new();
+    let workspace = f.workspace.clone();
+    let task = "d".repeat(32);
+    f.run(Command::CreateDraftCopy {
+        workspace: workspace.clone(),
+        request_id: task.clone(),
+        name: "Draft".into(),
+        text: "Sample".into(),
+        defer: true,
+    });
+    let request = Command::ReviewCopy {
+        workspace: workspace.clone(),
+        task: task.clone(),
+    };
+    let fingerprint = f.run(request.clone()).message.unwrap();
+    let decision = Command::DecideCopy {
+        workspace: workspace.clone(),
+        task: task.clone(),
+        fingerprint,
+        approve: true,
+    };
+    f.store.apply(Request::Create("Other".into())).unwrap();
+    assert!(execute(&mut f.store.db, &f.root, request.clone(), 100_001).is_err());
+    assert!(execute(&mut f.store.db, &f.root, decision.clone(), 100_002).is_err());
+    f.store.apply(Request::Select(workspace)).unwrap();
+    f.store
+        .db
+        .execute_batch(
+            "CREATE TEMP TRIGGER fail_receipt BEFORE INSERT ON activity_event
+        WHEN NEW.kind='copy_saved' BEGIN SELECT RAISE(ABORT,'fault injection'); END;",
+        )
+        .unwrap();
+    assert!(execute(&mut f.store.db, &f.root, decision.clone(), 100_003).is_err());
+    assert_eq!(
+        f.store
+            .db
+            .query_row("SELECT count(*) FROM library_item", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
+        0
+    );
+    f.store
+        .db
+        .execute_batch("DROP TRIGGER fail_receipt")
+        .unwrap();
+    assert_eq!(f.run(request).draft.unwrap().text, "Sample");
+    assert_eq!(f.run(decision).document.unwrap().text, "Sample");
+    assert_eq!(
+        f.store
+            .db
+            .query_row("SELECT count(*) FROM library_item", [], |r| r
+                .get::<_, i64>(0))
+            .unwrap(),
         1
     );
 }

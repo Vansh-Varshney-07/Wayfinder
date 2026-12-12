@@ -11,8 +11,8 @@ use std::{
 use eframe::egui::{self, RichText, TextEdit, Ui};
 use serde_json::{Value, json};
 
-use crate::{bold, icons::Icon, memory_gateway, ui_parts};
 use crate::provider_worker::run_adapter;
+use crate::{bold, icons::Icon, memory_gateway, ui_parts};
 
 const NVIDIA_NEMOTRON: &str = "nvidia/nemotron-3.5-lightning-30b-a3b";
 

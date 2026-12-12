@@ -138,7 +138,47 @@ async fn provider(state: State<'_, App>, request: ProviderRequest) -> CommandRes
     tauri::async_runtime::spawn_blocking(move||core.provider(request)).await.map_err(|_| "The provider worker stopped unexpectedly.")?
 }
 
+#[tauri::command]
+async fn open_trial(window: tauri::WebviewWindow, state:State<'_,App>, workspace:String) -> CommandResult<()> {
+    if window.label()!="main" || workspace.len()!=32 || !workspace.bytes().all(|b|b.is_ascii_hexdigit()){
+        return Err("Choose an active workspace.".into());
+    }
+    core(&state)?.booking(&workspace,"status","")?;
+    let label=format!("trial-{workspace}");
+    let app=window.app_handle();
+    if let Some(existing)=app.get_webview_window(&label){
+        existing.unminimize().map_err(|_|"Could not restore the test window.")?;
+        return existing.set_focus().map_err(|_|"Could not focus the test window.".into());
+    }
+    let profile=std::env::var_os("WAYFINDER_DESKTOP_DATA").map(std::path::PathBuf::from)
+        .filter(|path|path.is_absolute()).map_or_else(||app.path().app_local_data_dir(),Ok)
+        .map_err(|_|"No local browser directory.")?.join("test-profiles").join(&workspace);
+    tauri::WebviewWindowBuilder::new(app,label,tauri::WebviewUrl::App("trial.html".into()))
+        .title("Wayfinder · Local browser test").inner_size(620.0,570.0).min_inner_size(430.0,420.0)
+        .data_directory(profile).incognito(true).disable_drag_drop_handler()
+        .on_navigation(|url|url.as_str()=="http://tauri.localhost/trial.html")
+        .on_new_window(|_,_|tauri::webview::NewWindowResponse::Deny)
+        .build().map_err(|_|"Could not start the local test browser.")?;
+    Ok(())
+}
+
+#[tauri::command]
+fn trial_step(window:tauri::WebviewWindow,state:State<'_,App>,action:String,expected:String)->CommandResult<Value>{
+    let workspace=window.label().strip_prefix("trial-").ok_or("Open Browser Sessions first.")?;
+    core(&state)?.booking(workspace,&action,&expected)
+}
+
+fn trial_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![trial_step]
+}
+
+fn main_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
+    tauri::generate_handler![open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,artifact,import_artifact,resources,send,provider]
+}
+
 fn main() -> tauri::Result<()> {
+    let main_commands=main_commands();
+    let trial_commands=trial_commands();
     tauri::Builder::default()
         .setup(|app| {
             let root = std::env::var_os("WAYFINDER_DESKTOP_DATA").map(std::path::PathBuf::from)
@@ -148,6 +188,12 @@ fn main() -> tauri::Result<()> {
             app.manage(state);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,artifact,import_artifact,resources,send,provider])
+        .invoke_handler(move |request| {
+            if request.message.webview().label()=="main" {
+                main_commands(request)
+            } else {
+                trial_commands(request)
+            }
+        })
         .run(tauri::generate_context!())
 }

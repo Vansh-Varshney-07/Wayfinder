@@ -1,5 +1,12 @@
-use std::{io::{Read, Write},path::Path,process::{Command,Stdio},sync::atomic::{AtomicBool,Ordering},thread,time::{Duration,Instant}};
 use serde_json::Value;
+use std::{
+    io::{Read, Write},
+    path::Path,
+    process::{Command, Stdio},
+    sync::atomic::{AtomicBool, Ordering},
+    thread,
+    time::{Duration, Instant},
+};
 pub fn run_adapter(request: Value, cancellation: &AtomicBool) -> Result<Value, String> {
     let timeout = if request["operation"].as_str() == Some("gmail_connect") {
         205

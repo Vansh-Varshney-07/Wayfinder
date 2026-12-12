@@ -2,9 +2,17 @@
 
 Wayfinder is a local-first Windows desktop assistant. **Wayfinder Preview.lnk** is the primary launcher. It opens the Tauri desktop with the reviewed Wayfinder layout, Settings, Workspaces, and Library on the same Rust workspace store. **Wayfinder.lnk** opens the same app. Settings and the toolbar control its light and dark palettes. The previous egui checkpoint is available as a backup with its existing local data.
 
-Home shows workspace task cards, Workspace Overview and Connections. Task cards open their matching Activity tabs. Use **New workspace** in the toolbar or on the Workspaces page. **Chats** contains project folders and conversations in the active workspace. Choose a model in Chats or set the default in **Settings → Models**. Use **Provider setup** to configure credentials and remote access. Drafts and staged files stay in their chat during the app session. `Ctrl+K` searches pages and workspace records, and `Ctrl+Shift+K` opens the Manage feature finder. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
+Home shows workspace task cards, Workspace Overview and Connections. Task cards open their matching Activity tabs. Use **New workspace** in the toolbar or on the Workspaces page. **Chats** contains project folders and conversations in the active workspace. Choose a model in Chats or set the default in **Settings → Models**. Use **Provider setup** to configure credentials and remote access. Chat drafts stay in their chat during the session. Use **Chats → + → Review text files** to preview up to eight UTF-8 text or Markdown files totaling 1 MB. Search for a phrase to extract numbered lines, then save a Markdown copy to Library or add the text to the draft. Sending a draft shares its contents with the selected model. Review model replies before using **Save to Library**. Library supports editing, version history and verified export to an unused filename. `Ctrl+K` searches pages and workspace records, and `Ctrl+Shift+K` opens the Manage feature finder. The toolbar toggles the sidebar, and its divider resizes it. SQLite saves workspaces, the active selection, and workspace Activity. [Model setup and chat tests](apps/wayfinder/Googleagent/README.md#try-model-chat-in-the-desktop)
 
 ## Build the Tauri desktop
+
+Try the local workflows in a test workspace.
+
+1. In Chats, select **+ → Review text files**. Choose two text files, then use **Find duplicates** or extract lines containing a phrase. Reports include source names, timestamps and SHA-256 fingerprints. No file is moved or deleted.
+2. **Review later** keeps the proposed copy locally under **Activity → Needs Attention**. Select **Review copy** to save or decline it. Saved copies can be edited, versioned and exported from Library. Plan mode records the proposed response as a task and never executes the steps automatically.
+3. Press Ctrl+K, search for **Browser Sessions**, and open the local reading room test. Choose the demo account and approve or decline the practice request. After approval, close and reopen the test window and check the receipt. This is a local fixture. No real sign-in, third-party navigation or booking is performed.
+
+The Windows development build uses the checkout's provider scripts and local Python installation. A signed installer, unrestricted autonomous execution, real-site workflows and complete release qualification are outstanding.
 
 See the [Tauri build and local data instructions](apps/wayfinder/webview/README.md). The architecture assigns the live build its own app data. Existing egui workspaces and notes stay in their previous directory.
 

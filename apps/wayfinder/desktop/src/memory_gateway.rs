@@ -32,68 +32,179 @@ pub fn context(workspace: &str, query: &str) -> Result<String, String> {
 }
 
 pub(crate) fn question(prompt: &str) -> Option<&str> {
-    let (command, question) = prompt.split_once(char::is_whitespace).unwrap_or((prompt, ""));
+    let (command, question) = prompt
+        .split_once(char::is_whitespace)
+        .unwrap_or((prompt, ""));
     (command == "/ask-memory").then_some(question.trim())
 }
 
-fn note_path(root: &Path, workspace: &str) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
+fn note_path(
+    root: &Path,
+    workspace: &str,
+) -> Result<std::path::PathBuf, Box<dyn std::error::Error>> {
     if workspace.len() != 32 || !workspace.bytes().all(|byte| byte.is_ascii_hexdigit()) {
         return Err("Invalid workspace identity".into());
     }
     Ok(root.join("memory").join(format!("{workspace}.sqlite3")))
 }
 
-pub(crate) fn model_context_at(root: &Path, workspace: &str, query: &str) -> Result<Vec<MemoryExcerpt>, Box<dyn std::error::Error>> {
+pub(crate) fn model_context_at(
+    root: &Path,
+    workspace: &str,
+    query: &str,
+) -> Result<Vec<MemoryExcerpt>, Box<dyn std::error::Error>> {
     let path = note_path(root, workspace)?;
     if !path.try_exists()? {
         return Ok(Vec::new());
     }
     let db = storage::open(&path)?;
     let mut remaining = MODEL_MEMORY_BUDGET;
-    Ok(retrieval::search_notes(&db, workspace, query)?.into_iter().filter_map(|hit| {
-        if hit.text.contains('\0') || hit.text.len() > remaining {
-            return None;
-        }
-        remaining -= hit.text.len();
-        Some(MemoryExcerpt { id: hit.id, text: hit.text })
-    }).collect())
+    Ok(retrieval::search_notes(&db, workspace, query)?
+        .into_iter()
+        .filter_map(|hit| {
+            if hit.text.contains('\0') || hit.text.len() > remaining {
+                return None;
+            }
+            remaining -= hit.text.len();
+            Some(MemoryExcerpt {
+                id: hit.id,
+                text: hit.text,
+            })
+        })
+        .collect())
 }
 
-pub(crate) fn automatic_context(root: &Path, workspace: &str, prompt: &str) -> Result<Vec<MemoryExcerpt>, Box<dyn std::error::Error>> {
-    let query = prompt.split(|ch: char| !ch.is_alphanumeric()).map(str::to_lowercase)
-        .filter(|term| term.len() >= 3 && !matches!(term.as_str(),
-            "the" | "what" | "which" | "that" | "this" | "please" | "tell" | "about" |
-            "can" | "could" | "would" | "should" | "our" | "your" | "from" | "and" |
-            "for" | "with" | "was" | "were" | "are" | "how" | "did" | "said" | "earlier"))
-        .take(24).collect::<Vec<_>>().join(" ");
-    if query.is_empty() { return Ok(Vec::new()); }
+pub(crate) fn automatic_context(
+    root: &Path,
+    workspace: &str,
+    prompt: &str,
+) -> Result<Vec<MemoryExcerpt>, Box<dyn std::error::Error>> {
+    let query = prompt
+        .split(|ch: char| !ch.is_alphanumeric())
+        .map(str::to_lowercase)
+        .filter(|term| {
+            term.len() >= 3
+                && !matches!(
+                    term.as_str(),
+                    "the"
+                        | "what"
+                        | "which"
+                        | "that"
+                        | "this"
+                        | "please"
+                        | "tell"
+                        | "about"
+                        | "can"
+                        | "could"
+                        | "would"
+                        | "should"
+                        | "our"
+                        | "your"
+                        | "from"
+                        | "and"
+                        | "for"
+                        | "with"
+                        | "was"
+                        | "were"
+                        | "are"
+                        | "how"
+                        | "did"
+                        | "said"
+                        | "earlier"
+                )
+        })
+        .take(24)
+        .collect::<Vec<_>>()
+        .join(" ");
+    if query.is_empty() {
+        return Ok(Vec::new());
+    }
     model_context_at(root, workspace, &query)
 }
 
 fn is_chat_fact(text: &str) -> bool {
-    if text.len() > 1_200 || text.starts_with('/') || text.contains(['?', '\n', '\r', '\0', '`'])
-        || text.split_whitespace().count() < 3 {
+    if text.len() > 1_200
+        || text.starts_with('/')
+        || text.contains(['?', '\n', '\r', '\0', '`'])
+        || text.split_whitespace().count() < 3
+    {
         return false;
     }
     let lower = text.to_lowercase();
-    let first = lower.split(|ch: char| !ch.is_alphanumeric()).find(|word| !word.is_empty());
-    if matches!(first, Some("what" | "which" | "who" | "where" | "when" | "why" | "how" | "please" |
-        "tell" | "ask" | "write" | "make" | "create" | "do" | "does" | "did" | "can" | "could" | "would" |
-        "reply" | "repeat" | "respond" | "show" | "list" | "summarize" | "explain"))
-        || lower.contains("://") || lower.contains("nvapi-")
-        || lower.split_whitespace().map(|word| word.trim_start_matches(|ch: char| !ch.is_alphanumeric()))
+    let first = lower
+        .split(|ch: char| !ch.is_alphanumeric())
+        .find(|word| !word.is_empty());
+    if matches!(
+        first,
+        Some(
+            "what"
+                | "which"
+                | "who"
+                | "where"
+                | "when"
+                | "why"
+                | "how"
+                | "please"
+                | "tell"
+                | "ask"
+                | "write"
+                | "make"
+                | "create"
+                | "do"
+                | "does"
+                | "did"
+                | "can"
+                | "could"
+                | "would"
+                | "reply"
+                | "repeat"
+                | "respond"
+                | "show"
+                | "list"
+                | "summarize"
+                | "explain"
+        )
+    ) || lower.contains("://")
+        || lower.contains("nvapi-")
+        || lower
+            .split_whitespace()
+            .map(|word| word.trim_start_matches(|ch: char| !ch.is_alphanumeric()))
             .any(|word| word.len() > 16 && word.starts_with("sk-"))
-        || lower.split(|ch: char| !ch.is_alphanumeric()).any(|word| matches!(word,
-            "password" | "credential" | "credentials" | "token" | "secret" | "apikey"))
-        || lower.contains("api key") {
+        || lower.split(|ch: char| !ch.is_alphanumeric()).any(|word| {
+            matches!(
+                word,
+                "password" | "credential" | "credentials" | "token" | "secret" | "apikey"
+            )
+        })
+        || lower.contains("api key")
+    {
         return false;
     }
-    [" is ", " are ", " use ", " uses ", " prefer ", " prefers ", " has ", " have ", ": "]
-        .iter().any(|predicate| lower.contains(predicate))
+    [
+        " is ",
+        " are ",
+        " use ",
+        " uses ",
+        " prefer ",
+        " prefers ",
+        " has ",
+        " have ",
+        ": ",
+    ]
+    .iter()
+    .any(|predicate| lower.contains(predicate))
 }
 
-pub(crate) fn record_chat_fact(root: &Path, workspace: &str, chat: &str, sequence: i64, text: &str) -> Result<(), Box<dyn std::error::Error>> {
-    if !is_chat_fact(text) { return Ok(()); }
+pub(crate) fn record_chat_fact(
+    root: &Path,
+    workspace: &str,
+    chat: &str,
+    sequence: i64,
+    text: &str,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if !is_chat_fact(text) {
+        return Ok(());
+    }
     let path = note_path(root, workspace)?;
     std::fs::create_dir_all(root.join("memory"))?;
     let mut db = storage::open(&path)?;
@@ -158,20 +269,46 @@ mod tests {
 
     #[test]
     fn normal_chat_facts_keep_provenance_and_recall_ignores_questions_and_credentials() {
-        let home = std::env::temp_dir().join(format!("wayfinder-auto-memory-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let home = std::env::temp_dir().join(format!(
+            "wayfinder-auto-memory-{}-{:?}",
+            std::process::id(),
+            std::thread::current().id()
+        ));
         let workspace = "a".repeat(32);
         let other = "b".repeat(32);
         let fact = "The product launch codename is Blue Kite.";
         record_chat_fact(&home, &workspace, "chat-a", 1, fact).unwrap();
         record_chat_fact(&home, &workspace, "chat-a", 1, fact).unwrap();
-        record_chat_fact(&home, &workspace, "chat-a", 3, "What is the launch codename?").unwrap();
-        record_chat_fact(&home, &workspace, "chat-a", 5, "The product password is synthetic-private.").unwrap();
-        let notes = automatic_context(&home, &workspace, "What is our product launch codename?").unwrap();
+        record_chat_fact(
+            &home,
+            &workspace,
+            "chat-a",
+            3,
+            "What is the launch codename?",
+        )
+        .unwrap();
+        record_chat_fact(
+            &home,
+            &workspace,
+            "chat-a",
+            5,
+            "The product password is synthetic-private.",
+        )
+        .unwrap();
+        let notes =
+            automatic_context(&home, &workspace, "What is our product launch codename?").unwrap();
         assert_eq!(notes.len(), 1);
         assert_eq!(notes[0].text, fact);
-        assert!(automatic_context(&home, &other, "What is our launch codename?").unwrap().is_empty());
+        assert!(
+            automatic_context(&home, &other, "What is our launch codename?")
+                .unwrap()
+                .is_empty()
+        );
         let db = storage::open(&note_path(&home, &workspace).unwrap()).unwrap();
-        assert_eq!(storage::event_source(&db, &workspace, "chat:chat-a:1", "episode", fact).unwrap(), Some(notes[0].id));
+        assert_eq!(
+            storage::event_source(&db, &workspace, "chat:chat-a:1", "episode", fact).unwrap(),
+            Some(notes[0].id)
+        );
         drop(db);
         std::fs::remove_dir_all(home).unwrap();
     }

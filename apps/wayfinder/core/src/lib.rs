@@ -13,6 +13,8 @@ pub mod memory_gateway;
 #[path = "../../theme_presets.rs"]
 mod theme_presets;
 mod shortcuts;
+mod booking;
+mod plans;
 pub use shortcuts::{ShortcutEdit, ShortcutState};
 
 use std::{collections::HashMap, path::{Path, PathBuf}, sync::{Arc, Mutex, MutexGuard, atomic::{AtomicBool, Ordering}}, time::{SystemTime, UNIX_EPOCH}};
@@ -82,8 +84,17 @@ fn name(value: &str, limit: usize) -> Result<&str> {
 
 impl Core {
     pub fn open(root: &Path) -> Result<Self> {
-        let store = Store::open(root).map_err(report)?;
+        let mut store = Store::open(root).map_err(report)?;
         store.db.execute_batch("BEGIN IMMEDIATE;
+            CREATE TABLE IF NOT EXISTS booking_trial_v1 (
+                workspace TEXT PRIMARY KEY, task TEXT NOT NULL, phase TEXT NOT NULL,
+                FOREIGN KEY(workspace,task) REFERENCES task(workspace_id,id)
+            ) STRICT;
+            CREATE TABLE IF NOT EXISTS booking_receipt_v1 (
+                workspace TEXT NOT NULL, task TEXT NOT NULL, fingerprint TEXT NOT NULL,
+                accepted_at_ms INTEGER NOT NULL, PRIMARY KEY(workspace,task),
+                FOREIGN KEY(workspace,task) REFERENCES task(workspace_id,id)
+            ) STRICT;
             CREATE TABLE IF NOT EXISTS desktop_project (
                 workspace TEXT NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
                 id TEXT NOT NULL, name TEXT NOT NULL, name_key TEXT NOT NULL,
@@ -108,6 +119,7 @@ impl Core {
                 PRIMARY KEY(workspace,service,account)
             ) STRICT;
             COMMIT;").map_err(database_error)?;
+        plans::recover(&mut store.db).map_err(database_error)?;
         Ok(Self { root: root.into(), store: Mutex::new(store), jobs: Mutex::new(HashMap::new()) })
     }
 
@@ -117,6 +129,18 @@ impl Core {
         let store = self.store()?;
         let snapshot = store.snapshot().map_err(report)?;
         let active = snapshot.workspaces.iter().find(|item| item.selected).map(|item| item.id.as_str());
+        let mut copies = HashMap::new();
+        let mut trial_task = None;
+        if let Some(w) = active {
+            trial_task=store.db.query_row("SELECT task FROM booking_trial_v1 WHERE workspace=?",[w],|r|r.get::<_,String>(0)).optional().map_err(database_error)?;
+            for row in rows(&store.db, "SELECT json_object('task', c.task, 'result', i.id) FROM library_copy_v1 c
+                JOIN task t ON t.workspace_id=c.workspace AND t.id=c.task
+                LEFT JOIN library_item i ON i.workspace_id=c.workspace AND i.id=c.result AND i.trashed_at_ms IS NULL
+                WHERE c.workspace=? AND t.state IN ('needs_attention','completed')
+                ORDER BY t.state DESC,coalesce(t.finished_at_ms,t.created_at_ms) DESC,t.id LIMIT 200",w)? {
+                if let Some(id)=row["task"].as_str(){copies.insert(id.to_owned(),row["result"].clone());}
+            }
+        }
         let mut projects = Vec::new();
         let mut chats = Vec::new();
         let mut connections = Vec::new();
@@ -145,7 +169,7 @@ impl Core {
         Ok(json!({"active":active,"workspaces":workspace_records,"projects":projects,"chats":chats,"connections":connections,"preferences":preferences,
          "tasks":snapshot.tasks.iter().map(|row| {
             let project = row.conversation.as_deref().and_then(|id| chats.iter().find(|c| c["id"].as_str()==Some(id))).and_then(|c| c["project"].as_str());
-            json!({"id":row.id,"title":row.title,"state":row.state,"stage":row.stage,"recorded":row.recorded,"project":project,"conversation":row.conversation})
+            json!({"trial":trial_task.as_ref()==Some(&row.id),"copy":copies.contains_key(&row.id),"output":copies.get(&row.id),"id":row.id,"title":row.title,"state":row.state,"stage":row.stage,"recorded":row.recorded,"project":project,"conversation":row.conversation})
          }).collect::<Vec<_>>(),
          "events":events(&snapshot.workspace_activity),"globalEvents":events(&snapshot.global_activity),"library":library_items,
          "providers": PROVIDERS.iter().map(|(id,label,destination)|json!({"id":id,"name":label,"destination":destination})).collect::<Vec<_>>(),
@@ -282,11 +306,23 @@ impl Core {
             if jobs.contains_key(&job) { return Err("This chat already has a request in progress.".into()); }
             jobs.insert(job.clone(),cancellation.clone());
         }
-        let result = self.send_job(&args, text, memory, memory_question, &cancellation);
+        let mut plan_id = None;
+        let result = self.send_job(&args, text, memory, memory_question, &cancellation, &mut plan_id);
+        if result.is_err() && let Some(id)=plan_id {
+            let (status,stage)=if cancellation.load(Ordering::Relaxed) {
+                ("cancelled","Stopped waiting for the plan. No reply saved.")
+            } else {("failed","No plan saved. Check the chat and provider before retrying.")};
+            let recorded = self.store().and_then(|mut store| {
+                let tx=store.db.transaction().map_err(database_error)?;
+                plans::finish(&tx,&args.workspace,&id,status,stage).map_err(database_error)?;
+                tx.commit().map_err(database_error)
+            });
+            if recorded.is_err(){eprintln!("Could not close the plan record. Startup recovery will check it.");}
+        }
         if let Ok(mut jobs) = self.jobs.lock() { jobs.remove(&job); }
         result
     }
-    fn send_job(&self,args:&ChatRequest,text:&str,memory:bool,memory_question:Option<&str>,cancel:&AtomicBool) -> Result<()> {
+    fn send_job(&self,args:&ChatRequest,text:&str,memory:bool,memory_question:Option<&str>,cancel:&AtomicBool,plan_id:&mut Option<String>) -> Result<()> {
         let route = json!([args.provider,args.model,args.endpoint,args.variant]).to_string();
         let nvidia = uses_nvidia(&args.provider);
         let (sequence, mut messages, memory_enabled) = {
@@ -326,6 +362,9 @@ impl Core {
             tx.execute("INSERT INTO chat_message VALUES (?,?,?,'user',?,?)",params![args.workspace,args.chat,seq,text,now()]).map_err(database_error)?;
             if seq == 1 { tx.execute("UPDATE conversation SET title=? WHERE workspace_id=? AND id=?",params![title,args.workspace,args.chat]).map_err(database_error)?; }
             tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
+            if args.plan && !memory && memory_question.is_none(){
+                *plan_id=Some(plans::begin(&tx,&args.workspace,&args.chat).map_err(database_error)?);
+            }
             tx.commit().map_err(database_error)?;
             (seq,messages,memory_enabled)
         };
@@ -372,6 +411,9 @@ impl Core {
             }
         }
         tx.execute("UPDATE desktop_chat SET updated=? WHERE workspace=? AND id=?",params![now(),args.workspace,args.chat]).map_err(database_error)?;
+        if let Some(id)=plan_id{
+            plans::finish(&tx,&args.workspace,id,"completed",&format!("Proposed plan saved in chat, message {}. No actions executed.",sequence+1)).map_err(database_error)?;
+        }
         tx.commit().map_err(database_error)?;
         if memory_enabled && !memory && memory_question.is_none()
             && workspace_flag(&store.db, &args.workspace, "automaticMemory", true).unwrap_or(false)

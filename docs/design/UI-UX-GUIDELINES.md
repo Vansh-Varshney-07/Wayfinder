@@ -212,6 +212,24 @@ Chats opens a new draft in the active workspace. The project rail groups its ses
 
 ## Live Tauri desktop
 
+Follow-up on 12 December 2026, same Windows fixture. The file picker selected two differently named 25-byte files. Find duplicates matched the second to the first and displayed identical hashes. Review later followed by Decline showed the cancellation in Activity. A full app restart retained the test browser receipt. Singular duplicate count wording was corrected after this pass and checked by the source suite.
+
+### Activity, deferred copies and browser test, 12 December 2026
+
+**Review later** stores the exact name and text locally for the selected workspace. Show pending copies in **Activity → Needs Attention**. Reopening uses the same dialog with read-only fields. Cancel leaves the decision pending. Decline clears the pending name and body. Saving creates a verified document and links it from the completed task. Never put the body in the Activity summary. Plan mode completes when the proposed reply is saved. It grants no permission to execute it.
+
+**Browser Sessions** offers a controlled local test only. Keep the separate practice window visibly identified. Use the fixed demo identity without credentials. Show the proposed action and account together before approval. After acceptance, **Needs reconciliation** offers a receipt check without a second submission.
+
+Windows Tauri debug, dark theme, disposable Review fixture workspace. From Chats, a local recall response moved through Review later, Activity, Review copy and Save to Library. Library displayed the expected 35-byte Markdown. Ctrl+K opened Browser Sessions. The separate 622 × 602 WebView2 window displayed the account, slot and no-charge wording. Closing it after approval and reopening recovered the unverified state. Check receipt returned a single verified local receipt. This does not establish live website, real account, high-contrast or screen-reader support.
+
+**Source review** also offers duplicate detection when multiple files are selected. Use exact original bytes, preserve originals, and include the UTC read time and SHA-256 in duplicate and phrase reports. Deterministic source tests cover renamed copies, different bytes, Unicode BOMs and line references. A digest identifies input bytes and does not validate model claims.
+
+### Chat and Library review, 12 December 2026
+
+In Chats, the plus menu opens **Review text files**. Show the active workspace, editable title, contents and explicit next actions. Keep original files intact. A local exact-phrase search identifies source number and line, reports missed sources and discloses the per-file limit. After manual edits, hide extraction controls to avoid overwriting the edits. **Add to draft** requires a separate Send. **Save to Library** creates a new Markdown document and opens the saved version. Responses also offer a reviewed copy. Never claim that generated citations are verified.
+
+Windows Tauri debug, dark theme, 1202 × 831 window, temporary empty workspace. Ctrl+K, workspace creation, Chats, local recall, the review dialog with initial name focus and saving a reply to Library were exercised. The reopened copy showed Markdown, the correct workspace, the original text, History and Export. After restart the selected workspace and chat remained available. The file picker opened the webview README, exact phrase Tauri showed 3 of 3 matching lines and keyboard activation of Add to draft placed the numbered evidence into Message without a send. The final source tests passed for Unicode, invalid selections, duplicate names, line attribution and the per-file limit. Provider calls, screen reader output, high contrast, DPI transitions and remote browser actions were outside this check.
+
 The Windows launcher opens the Tauri 2 frontend. It reuses the reviewed HTML layout, CSS tokens, and icons for the sidebar, toolbar, dashboard grid, and Chats panes. Workspace Overview spans two desktop columns. Connections displays the service, account, workspace, and last successful verification. Home cards route to scoped Activity tabs. Workspace creation, exact search results, and model selection use the main content region.
 
 Tauri commands connect React and TypeScript to the Rust workspace store, durable project chats, Iron Web, and the private provider worker. The live app uses its own app-data root. The previous executable is retained for rollback with its existing data directory.
@@ -265,4 +283,4 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: 67651738f0040f5977494f39f2ecafccc2423a530a2a587a2f54310770f493e5 -->
+<!-- wayfinder-desktop-ui-source: c774ea99380589f44fa9803e2710717fd2dba9e0ac380e9c5e87af5bf1ee7cf4 -->

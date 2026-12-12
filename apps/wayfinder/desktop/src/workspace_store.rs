@@ -215,6 +215,7 @@ impl Store {
             artifact_root: Some(root.to_owned()),
         };
         store.initialize()?;
+        crate::library::initialize_copy_tasks(&store.db)?;
         if crate::library::discard_unpublished(&store.db, root).is_err() {
             eprintln!("Wayfinder could not finish cleaning unpublished Library revisions.");
         }

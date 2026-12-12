@@ -10,6 +10,6 @@
   },
   "scripts": {
     "build": "node build-frontend.cjs",
-    "check": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --jsx react-jsx --allowArbitraryExtensions --skipLibCheck frontend/app.tsx"
+    "check": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --jsx react-jsx --allowArbitraryExtensions --skipLibCheck frontend/app.tsx frontend/trial.tsx"
   }
 }

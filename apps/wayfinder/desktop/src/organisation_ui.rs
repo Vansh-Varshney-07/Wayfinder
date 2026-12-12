@@ -401,7 +401,13 @@ impl Browser {
                 }
             });
             egui::CollapsingHeader::new("Collections").show(ui, |ui| {
-                for collection in self.listing.collections.clone().into_iter().filter(|c|c.workspace==doc.item.workspace) {
+                for collection in self
+                    .listing
+                    .collections
+                    .clone()
+                    .into_iter()
+                    .filter(|c| c.workspace == doc.item.workspace)
+                {
                     let mut included = doc.item.collections.contains(&collection.id);
                     if ui
                         .add_enabled(

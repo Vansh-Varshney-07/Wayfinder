@@ -1943,7 +1943,7 @@ mod tests {
                 document: Some(library::Document {
                     item,
                     text: "<b>Supplier review</b>".into(),
-                    warning:None,
+                    warning: None,
                 }),
                 ..Default::default()
             }));
