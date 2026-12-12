@@ -276,3 +276,7 @@ dialog:has(.copy-review) .dialog-foot{flex-wrap:wrap}
 .trial-site dt{color:var(--muted)}
 .trial-site dd{margin:0 0 8px}
 .copy-review .source-actions{flex-wrap:wrap;gap:8px}.copy-review .source-actions label{flex:1;min-width:180px}
+
+.batch-result{margin-bottom:14px;overflow-wrap:anywhere;line-height:1.5}
+.batch-result p,.batch-result ul{margin:4px 0;font-size:13px}
+.batch-result ul{padding-left:20px}

@@ -1,4 +1,4 @@
-import {duplicateReport,readSources,sourcePacket,type LocalSource} from './sources';
+import {duplicateReport,readSources,sourcePacket,skippedLine,type SourceBatch} from './sources';
 import {useEffect, useRef, useState, type FormEvent, type ReactNode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
@@ -294,7 +294,7 @@ function App() {
     window.addEventListener('keydown',keyboard);return()=>window.removeEventListener('keydown',keyboard);
   },[widget,shortcuts,loaded,themePreview,appearanceBusy,route]);
 
-  const [review,setReview]=useState<{channel:string;title:string;text:string;source:LocalSource[]|false;edited?:boolean;request:string;fingerprint?:string}|null>(null);
+  const [review,setReview]=useState<{channel:string;title:string;text:string;source:SourceBatch|false;edited?:boolean;request:string;fingerprint?:string}|null>(null);
   const copyTooLarge=!!review&&new TextEncoder().encode(review.text).length>1048576;
   const [phrase,setPhrase]=useState('');
   const [savingCopy,setSavingCopy]=useState(false);
@@ -304,10 +304,15 @@ function App() {
     if(review?.channel!==channel){setReview(null);return;}
     if(review){setCopyError('');reviewDialog.current?.showModal();}
   },[channel,review?.channel]);
+  const readVersion=useRef(0);
   async function reviewFiles(files:File[]) {
+    const version=++readVersion.current;
+    setError('');
     if(!active)throw Error('Choose a workspace first.');
-    const source=await readSources(files);
-    if(currentChannel.current!==channel)return;
+    const source=await readSources(files).catch(reason=>{
+      if(version===readVersion.current&&currentChannel.current===channel)fail(reason);
+    });
+    if(!source||version!==readVersion.current||currentChannel.current!==channel)return;
     setExtra('');
     setPhrase('');
     setReview({channel,request:crypto.randomUUID().replaceAll('-',''),title:'Source notes',text:sourcePacket(source),source});
@@ -649,13 +654,18 @@ function App() {
       <p>{workspace?.name} · {review.source?'Original files stay unchanged. Check for private information before adding text to chat.':'Check facts and citations before using this reply.'}</p></div></header>
       <div className="dialog-body copy-review">
         <p className="small">{review.fingerprint?'Save creates one new document in this workspace. Decline discards the pending text. Closing leaves the review pending.':'Review later stores this text locally in Activity under Needs Attention.'}</p>
+        {review.source&&<div role="status" className="batch-result">
+          <strong>{review.source.sources.length} of {review.source.sources.length+review.source.skipped.length} files ready</strong>
+          {review.source.skipped.length>0&&<><p>Skipped files are excluded from results. Their names and reasons appear in the draft.</p>
+            <ul>{review.source.skipped.map(file=><li key={file.position}>{skippedLine(file)}</li>)}</ul></>}
+        </div>}
         <label>Document name<input maxLength={120} value={review.title} readOnly={!!review.fingerprint} disabled={savingCopy} onChange={e=>setReview({...review,title:e.target.value})}/></label>
         {review.source&&!review.edited&&<div className="row source-actions">
           <label>Find evidence in selected files<input maxLength={120} value={phrase} placeholder="Exact phrase" disabled={savingCopy} onChange={e=>setPhrase(e.target.value)}/></label>
           <button className="btn" disabled={savingCopy} onClick={()=>{
             if(review.source)setReview({...review,text:sourcePacket(review.source,phrase)});
           }}>{phrase.trim()?'Extract matches':'Show all text'}</button>
-          {review.source.length>1&&<button className="btn" disabled={savingCopy} onClick={()=>{
+          {review.source.sources.length>1&&<button className="btn" disabled={savingCopy} onClick={()=>{
             if(review.source)setReview({...review,text:duplicateReport(review.source)});
           }}>Find duplicates</button>}
         </div>}

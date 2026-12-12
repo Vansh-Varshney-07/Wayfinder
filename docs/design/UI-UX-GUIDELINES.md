@@ -212,6 +212,10 @@ Chats opens a new draft in the active workspace. The project rail groups its ses
 
 ## Live Tauri desktop
 
+### Batch file review
+
+WF-FILE-06 applies to the Chats file picker. Within the eight-file and 1 MB selection limits, keep readable text and Markdown available when another input fails. Show the ready count, original selection numbers and actionable reasons. Include skipped names and reasons in the editable report and disclose that inclusion before adding to chat. With no readable inputs, show errors and leave the existing draft intact. Five source tests cover mixed and invalid batches, original positions, evidence and duplicate reports.
+
 Follow-up on 12 December 2026, same Windows fixture. The file picker selected two differently named 25-byte files. Find duplicates matched the second to the first and displayed identical hashes. Review later followed by Decline showed the cancellation in Activity. A full app restart retained the test browser receipt. Singular duplicate count wording was corrected after this pass and checked by the source suite.
 
 ### Activity, deferred copies and browser test, 12 December 2026
@@ -283,4 +287,5 @@ Keep Narrator, Windows contrast themes and monitor DPI as separate verification 
 
 See the [current qualification status](DESKTOP-UI-AUDIT.md#windows-accessibility-qualification-status) for the baseline findings and evidence still needed.
 
-<!-- wayfinder-desktop-ui-source: c774ea99380589f44fa9803e2710717fd2dba9e0ac380e9c5e87af5bf1ee7cf4 -->
+<!-- wayfinder-desktop-ui-source: 0a63c812af4b705a4e463a5ea37c95d9e627bb82b8cd36e00262827ed36fd2c2 -->
+Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.
