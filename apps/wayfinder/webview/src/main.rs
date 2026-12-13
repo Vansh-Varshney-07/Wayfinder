@@ -1,5 +1,8 @@
 #![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 
+mod browser;
+mod folder;
+mod lifecycle;
 use std::sync::Arc;
 use serde_json::Value;
 use tauri::{Manager, State};
@@ -13,6 +16,21 @@ fn core(state: &State<'_, App>) -> CommandResult<Arc<Core>> {
     state.inner().as_ref().map(Arc::clone).map_err(Clone::clone)
 }
 
+#[tauri::command]
+async fn public_pages(window:tauri::WebviewWindow,state:State<'_,App>,workspace:String,urls:Vec<String>)->CommandResult<Vec<Value>>{
+    if window.label()!="main"{return Err("Open the main workspace.".into())}
+    let worker=core(&state)?.prepare_worker(move |app|app.public_pages(&workspace,&urls,||{
+        #[cfg(windows)] {
+            use windows_sys::Win32::UI::WindowsAndMessaging::*;
+            let Ok(handle)=window.hwnd() else{return false};
+            let url=urls.join("\n");
+            let prompt:Vec<u16>=format!("Load each listed page once? Each site receives your IP address and the requested path. No cookies or account details are sent.\n\n{url}\0").encode_utf16().collect();
+            unsafe {MessageBoxW(handle.0,prompt.as_ptr(),"Wayfinder · Allow web access\0".encode_utf16().collect::<Vec<_>>().as_ptr(),MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)==IDYES}
+        }
+        #[cfg(not(windows))] {false}
+    }))?;
+    tauri::async_runtime::spawn_blocking(worker).await.map_err(|_|"Page request interrupted.")?
+}
 #[tauri::command]
 async fn office_text(state:State<'_,App>,workspace:String,format:String,encoded:String)->CommandResult<String>{
     let worker=core(&state)?.prepare_worker(move |app|app.office_text(&workspace,&format,encoded))?;
@@ -64,6 +82,20 @@ fn document_picker(window: &tauri::WebviewWindow, save_name: Option<&str>) -> Co
     if accepted==0 {return Ok(None);}
     let end=path.iter().position(|unit|*unit==0).ok_or("Invalid selected path.")?;
     Ok(Some(OsString::from_wide(&path[..end]).into()))
+}
+
+#[tauri::command]
+fn export_report(window:tauri::WebviewWindow,text:String)->CommandResult<bool>{
+    if window.label()!="main"||text.trim().is_empty(){return Err("Review a nonempty report first.".into());}
+    library::validate_text(&text).map_err(|e|e.to_string())?;
+    #[cfg(windows)] {
+        let Some(path)=document_picker(&window,Some("Research.md"))? else{return Ok(false)};
+        let ext=path.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
+        if !matches!(ext.as_str(),"txt"|"md"|"markdown"){return Err("Choose a Markdown or text file.".into());}
+        library::write_export(&path,text.as_bytes()).map_err(|e|e.to_string())?;
+        Ok(true)
+    }
+    #[cfg(not(windows))] {Err("Use Windows for export.".into())}
 }
 
 #[tauri::command]
@@ -121,7 +153,15 @@ fn messages(state: State<'_, App>, workspace: String, id: String) -> CommandResu
 #[tauri::command]
 fn update_chat(state: State<'_, App>, workspace: String, id: String, key: String, value: Value) -> CommandResult<()> { core(&state)?.update_chat(&workspace,&id,&key,value) }
 #[tauri::command]
-fn preference(state: State<'_, App>, key: String, value: Value) -> CommandResult<()> { core(&state)?.preferences(&key,value) }
+fn preference(window:tauri::WebviewWindow,state: State<'_, App>, key: String, value: Value) -> CommandResult<()> {
+    core(&state)?.preferences(&key,value.clone())?;
+    if let Some(w)=key.strip_prefix("publicPages:"){
+        if value==false {
+            if let Some(view)=window.app_handle().get_webview_window(&format!("browse-{w}")){view.destroy().map_err(|e|e.to_string())?;}
+        }
+    }
+    Ok(())
+}
 #[tauri::command]
 fn update_shortcut(state: State<'_, App>, revision: u32, edit: ShortcutEdit) -> CommandResult<ShortcutState> {
     core(&state)?.update_shortcut(revision, edit)
@@ -228,15 +268,44 @@ fn trial_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + 
     tauri::generate_handler![trial_step]
 }
 
+#[tauri::command]
+fn background(window:tauri::WebviewWindow)->CommandResult<()> {
+    use tauri::menu::{Menu,MenuItem};
+    use tauri::tray::TrayIconBuilder;
+    if window.label()!="main" {return Err("Use the main window.".into())}
+    let app=window.app_handle();
+    if app.tray_by_id("wayfinder-background").is_none(){
+        let show=MenuItem::with_id(app,"show-main","Open Wayfinder",true,None::<&str>).map_err(|e|e.to_string())?;
+        let menu=Menu::with_items(app,&[&show]).map_err(|e|e.to_string())?;
+        let icon=app.default_window_icon().ok_or("No tray icon available.")?.clone();
+        TrayIconBuilder::with_id("wayfinder-background")
+            .icon(icon).tooltip("Wayfinder · Background tasks").menu(&menu)
+            .show_menu_on_left_click(true)
+            .on_menu_event(|app,event|{
+                if event.id().as_ref()=="show-main" {
+                    if let Some(main)=app.get_webview_window("main"){
+                        let _=main.show();
+                        let _=main.unminimize();
+                        let _=main.set_focus();
+                    }
+                }
+            }).build(app).map_err(|e|e.to_string())?;
+    }
+    window.hide().map_err(|e|e.to_string())
+}
+
 fn main_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,stop_task,artifact,import_artifact,resources,send,provider,draft_workflow,workflow,control_workflow,review_workflow_copy,office_text,save_backup]
+    tauri::generate_handler![lifecycle::profile,lifecycle::windows_timer,folder::choose_folder,folder::file_plan,folder::local_decision,browser::browser_action,background,public_pages,export_report,open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,stop_task,artifact,import_artifact,resources,send,provider,draft_workflow,workflow,control_workflow,review_workflow_copy,office_text,save_backup]
 }
 
 fn main() -> tauri::Result<()> {
+    if std::env::args_os().nth(1).is_some_and(|arg|arg=="--check-due"){lifecycle::tick();return Ok(())}
     let main_commands=main_commands();
     let trial_commands=trial_commands();
     tauri::Builder::default()
+        .manage(folder::Grant::default())
         .setup(|app| {
+            if std::env::var_os("WAYFINDER_RECOVERED").is_some(){if let Some(win)=app.get_webview_window("main"){let _=win.set_title("Wayfinder · Recovered profile");}}
             let root = std::env::var_os("WAYFINDER_DESKTOP_DATA").map(std::path::PathBuf::from)
                 .filter(|path| path.is_absolute()).map_or_else(|| app.path().app_local_data_dir(), Ok);
             let state: App = root.map_err(|_| "Local app data is unavailable.".into())
@@ -248,9 +317,9 @@ fn main() -> tauri::Result<()> {
         .invoke_handler(move |request| {
             if request.message.webview().label()=="main" {
                 main_commands(request)
-            } else {
+            } else if request.message.webview().label().starts_with("trial-") {
                 trial_commands(request)
-            }
+            } else {false}
         })
         .run(tauri::generate_context!())
 }

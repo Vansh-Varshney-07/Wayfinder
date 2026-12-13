@@ -745,3 +745,20 @@ fn failed_publication_and_workspace_change_leave_the_review_pending() {
         1
     );
 }
+
+#[test]
+fn library_snapshot_roundtrips_memberships_and_favourites() {
+    let mut f=Fixture::new();
+    let item=f.create().item;
+    let w=f.workspace.clone();
+    let parent=f.run(Command::Collection{workspace:w.clone(),id:None,name:"Notes".into(),parent:None}).id.unwrap();
+    let child=f.run(Command::Collection{workspace:w.clone(),id:None,name:"Ideas".into(),parent:Some(parent)}).id.unwrap();
+    f.run(Command::Organize{workspace:w.clone(),collection:child,documents:vec![(item.id.clone(),item.revision)]});
+    f.run(Command::Favorite{workspace:w.clone(),id:item.id,favorite:true});
+    let saved=f.run(Command::StageLibrary{workspace:w.clone()}).backup;
+    assert_eq!(saved[0].paths,vec![vec!["Notes","Ideas"]]);
+    f.run(Command::RestoreBackup{workspace:w.clone(),documents:saved,archive:"c".repeat(32)});
+    let result=f.run(Command::StageLibrary{workspace:w}).backup;
+    assert_eq!(result.len(),2);
+    assert!(result.iter().all(|doc|doc.favorite&&doc.paths==vec![vec!["Notes","Ideas"]]));
+}

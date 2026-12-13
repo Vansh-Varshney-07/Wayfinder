@@ -42,6 +42,7 @@ impl Fixture {
     }
     fn cmd(&self, action: &str) -> WorkflowAction {
         WorkflowAction {
+            scheduled: false,
             due: None,
             workspace: self.w.clone(),
             task: self.id.clone(),
@@ -182,7 +183,11 @@ fn scheduled_review_survives_restart_and_becomes_due_once() {
     let f = f.reopen();
     assert_eq!(f.app.snapshot().unwrap()["tasks"][0]["state"], "scheduled");
     assert!(f.app.run_workflow(f.cmd("run"), reply).is_err());
-    let tick = |time| scheduler::evaluate(&mut f.app.store().unwrap().db, time).unwrap();
+    let tick = |time| {
+        scheduler::evaluate(&mut f.app.store().unwrap().db, time)
+            .unwrap()
+            .0
+    };
     assert_eq!(tick(due - 1), Some(due));
     assert_eq!(tick(due), None);
     assert_eq!(f.view()["state"], "needs_attention");
@@ -325,4 +330,94 @@ fn pause_then_cancel_during_provider_call() {
             }
         );
     }
+}
+
+#[test]
+fn local_schedule_is_single_use_and_bound_to_revision() {
+    let f = Fixture::new();
+    let due = now() + 60000;
+    f.app
+        .preferences(&format!("localSchedules:{}", f.w), json!(true))
+        .unwrap();
+    let mut cmd = f.cmd("schedule_local");
+    cmd.due = Some(due);
+    f.app.control_workflow(cmd).unwrap();
+    let f = f.reopen();
+    let tick = |t| {
+        scheduler::evaluate(&mut f.app.store().unwrap().db, t)
+            .unwrap()
+            .1
+    };
+    assert!(tick(due - 1).is_empty());
+    let run = tick(due).pop().unwrap();
+    assert!(tick(due).is_empty());
+    f.app
+        .run_workflow(run, |_, _| Ok(json!({"text":"done"})))
+        .unwrap();
+    assert_eq!(f.view()["state"], "completed");
+    assert!(
+        provider_policy::scheduled(&json!({"route":{"provider":"google"},"steps":["hello"]}))
+            .is_err()
+    );
+}
+
+#[test]
+fn cancelled_schedule_cannot_dispatch() {
+    let f = Fixture::new();
+    let due = now() + 60000;
+    f.app
+        .preferences(&format!("localSchedules:{}", f.w), json!(true))
+        .unwrap();
+    let mut cmd = f.cmd("schedule_local");
+    cmd.due = Some(due);
+    f.app.control_workflow(cmd).unwrap();
+    f.app.control_workflow(f.cmd("unschedule")).unwrap();
+    assert_eq!(f.view()["automatic"], 0);
+    assert!(
+        scheduler::evaluate(&mut f.app.store().unwrap().db, due)
+            .unwrap()
+            .1
+            .is_empty()
+    );
+    f.app.control_workflow(f.cmd("cancel")).unwrap();
+}
+
+#[test]
+fn permission_revocation_clears_queued_grants() {
+    let f = Fixture::new();
+    let due = now() + 60000;
+    let schedule = || {
+        let mut cmd = f.cmd("schedule_local");
+        cmd.due = Some(due);
+        f.app.control_workflow(cmd)
+    };
+    assert!(schedule().is_err());
+    let key = format!("localSchedules:{}", f.w);
+    f.app.preferences(&key, json!(true)).unwrap();
+    schedule().unwrap();
+    f.app.preferences(&key, json!(false)).unwrap();
+    f.app.preferences(&key, json!(true)).unwrap();
+    assert!(
+        scheduler::evaluate(&mut f.app.store().unwrap().db, due)
+            .unwrap()
+            .1
+            .is_empty()
+    );
+    assert_eq!(f.view()["state"], "needs_attention");
+    assert!(
+        f.app
+            .public_pages(&f.w, &["https://example.org/".into()], || panic!("blocked"))
+            .is_err()
+    );
+    let key = format!("publicPages:{}", f.w);
+    f.app.preferences(&key, json!(true)).unwrap();
+    assert!(
+        f.app
+            .public_pages(&f.w, &["https://example.org/".into()], || {
+                f.app.preferences(&key, json!(false)).unwrap();
+                true
+            })
+            .unwrap_err()
+            .contains("Security")
+    );
 }

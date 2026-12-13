@@ -307,5 +307,17 @@ The Windows WebView2 development build exercised keyboard approval, pause, editi
 - Browser Sessions handed off to a local test account, accepted a changed reservation time, requested approval and verified its local receipt. Scheduled review moved to Needs Attention at the chosen time with zero model requests.
 - These checks used synthetic documents, a loopback model fixture and separate application profiles. Screen-reader, contrast theme and mixed-display coverage remain open.
 
-<!-- wayfinder-desktop-ui-source: e08952f213f47660ec6d1beefa14d90087eb6264bb64eb5498283835a086ed69 -->
+<!-- wayfinder-desktop-ui-source: 4555212418566485d8ae83dd2c193772fcf31a6e13be18090b693aef39044f35 -->
 Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.
+
+### Workspace permissions and review checks · 13 December 2026
+
+Security exposes separate workspace choices for public pages and local schedules. Both default to off. An individual web request needs a native confirmation and a local run needs a separate schedule approval. Archive preview lets the user inspect document text before restoring copies.
+
+Strict TypeScript checking and frontend bundling passed. Tests covered permission revocation during confirmation, schedule removal and restart, evidence provenance after filtering, and rejection of altered encrypted backups. The Windows smoke check covers launch and shutdown in a separate profile. It does not verify keyboard navigation, assistive technology or the new controls visually.
+
+Windows development build, 13 December 2026. UI Automation opened Browser Sessions and Automations in a fresh profile. Read page, Open test session, Review workflows and Permissions were accessible. Run in background hid the main window while the process stayed alive. The hidden test window accepted a close request. Tray reactivation was not exercised.
+
+### Development workspace checks · 13 December 2026
+
+The staged Windows build exposed Files, Choose folder, Start local agent, Add action and Run reviewed actions in a populated synthetic profile. Settings → Data created a local snapshot through the native confirmation and displayed Verify and open copy. Browser Sessions opened and closed a private Python.org window in an isolated test profile. Browser matching, fill, password rejection and covered-element refusal used simulated DOM fixtures. Two headless checks against one approved two-step job produced exactly two model calls against a loopback fixture. A temporary Windows scheduler registration was queried and removed. Live model performance, arbitrary third-party forms and a complete accessibility review remain unverified.

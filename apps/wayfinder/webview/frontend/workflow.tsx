@@ -3,7 +3,7 @@ import {invoke} from '@tauri-apps/api/core';
 
 type Workflow = {
   revision: number;
-  due: number|null;
+  due: number|null; automatic:number;
   state: string;
   steps: string[];
   outputs: number[];
@@ -41,7 +41,7 @@ export function WorkflowPanel({workspace,task,refresh,fail}:Props) {
         }
         if(next.due){
           timer=window.setTimeout(load,Math.max(1000,Math.min(60000,next.due-Date.now()+300)));
-        }else if(next.state==='running'||busy) {
+        }else if(next.state==='running'||next.state==='queued'||busy) {
           timer=window.setTimeout(load,750);
         }
       } catch(error){if(!disposed)fail(error);}
@@ -57,7 +57,7 @@ export function WorkflowPanel({workspace,task,refresh,fail}:Props) {
     try {
       await invoke('control_workflow',{request:{
         workspace,task,revision:flow.revision,action,steps:editing||[],allow_remote:allowed,
-        due:action==='schedule'?new Date(time).getTime():null
+        due:action.startsWith('schedule')?new Date(time).getTime():null
       }});
       if(action==='pause')setNotice('Pausing after the current reply.');
       if(action==='cancel')setNotice('Cancellation requested.');
@@ -105,12 +105,16 @@ export function WorkflowPanel({workspace,task,refresh,fail}:Props) {
           </button>
           <button className="btn" disabled={busy} onClick={()=>setEditing(steps.slice(outputs.length))}>Edit remaining steps</button>
         </div>
-        <details><summary>Schedule review</summary>
-          <p>Wayfinder will ask for approval at this time or when next opened.</p>
+        <details><summary>Schedule</summary>
+          <p>Schedule a reminder to review these steps at the selected time or when Wayfinder next opens.</p>
           <label>Local date and time<input type="datetime-local" value={time} onChange={event=>setTime(event.target.value)}/></label>
           <button className="btn" disabled={busy||!time} onClick={()=>void change('schedule')}>Schedule review</button>
+          {!remote&&steps.every(s=>!s.trimStart().startsWith('/'))&&<>
+            <p>Or approve all remaining steps now. Ollama will run once at this time or when Wayfinder next opens. If this workspace is inactive or busy, review the task manually.</p>
+            <button className="btn" disabled={busy||!time} onClick={()=>void change('schedule_local')}>Approve scheduled local run</button>
+          </>}
         </details></>}
-      {flow.due&&<><p>Review due {new Date(flow.due).toLocaleString()}</p>
+      {flow.due&&<><p>{flow.automatic?'Local run scheduled':'Review due'} {new Date(flow.due).toLocaleString()}</p>
         <button className="btn" onClick={()=>void change('unschedule')}>Remove schedule</button></>}
       <div className="row">
         {state==='running'&&outputs.length+1<steps.length&&<button className="btn" disabled={!!notice} onClick={()=>void change('pause')}>Pause after step</button>}

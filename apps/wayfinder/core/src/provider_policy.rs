@@ -79,10 +79,12 @@ pub(super) fn update(store: &mut Store, workspace: &str, kind: &str, value: &Val
                 )
             }
         }
-        "nvidiaAllowed" | "automaticMemory" | "reviewPlans" => {
+        "nvidiaAllowed" | "automaticMemory" | "reviewPlans" | "publicPages" | "localSchedules" => {
             let label = match kind {
                 "nvidiaAllowed" => "NVIDIA access",
                 "automaticMemory" => "Iron Web memory",
+                "publicPages" => "Public page reads",
+                "localSchedules" => "Scheduled local runs",
                 _ => "Chat review",
             };
             format!(
@@ -96,6 +98,14 @@ pub(super) fn update(store: &mut Store, workspace: &str, kind: &str, value: &Val
         }
         _ => return Err("Invalid workspace policy.".into()),
     };
+    if kind == "localSchedules" && value == &json!(false) {
+        tx.execute("UPDATE task SET revision=revision+1 WHERE workspace_id=?1 AND id IN (SELECT task FROM scheduled_local_v1 WHERE workspace=?1)",[workspace]).map_err(database_error)?;
+        tx.execute(
+            "DELETE FROM scheduled_local_v1 WHERE workspace=?",
+            [workspace],
+        )
+        .map_err(database_error)?;
+    }
     tx.execute("INSERT INTO desktop_preferences VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",params![key,encoded]).map_err(database_error)?;
     tx.execute(
         "INSERT INTO activity_event(workspace_id,id,kind,redacted_summary,recorded_at_ms)
@@ -104,4 +114,27 @@ pub(super) fn update(store: &mut Store, workspace: &str, kind: &str, value: &Val
     )
     .map_err(database_error)?;
     tx.commit().map_err(database_error)
+}
+
+pub(super) fn scheduled(flow: &Value) -> Result<()> {
+    if flow["route"]["provider"] != "ollama"
+        || !flow["steps"].as_array().is_some_and(|steps| {
+            !steps.is_empty()
+                && steps
+                    .iter()
+                    .all(|s| s.as_str().is_some_and(|v| !v.trim_start().starts_with('/')))
+        })
+    {
+        return Err(
+            "Only local Ollama instructions without slash commands can run on a schedule.".into(),
+        );
+    }
+    Ok(())
+}
+
+pub(super) fn require(db: &rusqlite::Connection, workspace: &str, kind: &str) -> Result<()> {
+    if !workspace_flag(db, workspace, kind, false)? {
+        return Err("Enable this action in Security for this workspace first.".into());
+    }
+    Ok(())
 }

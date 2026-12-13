@@ -20,7 +20,11 @@ mod plans;
 mod execution;
 mod workflow;
 mod scheduler;
+mod recovery;
+mod local_agent;
+#[cfg(windows)] mod file_tools;
 mod provider_policy;
+mod public_page;
 pub use workflow::WorkflowAction;
 type Adapter = fn(Value, &AtomicBool) -> Result<Value>;
 pub use shortcuts::{ShortcutEdit, ShortcutState};
@@ -32,7 +36,7 @@ use serde_json::{Value, json};
 use workspace_store::{Request, Store, report};
 
 type Result<T> = std::result::Result<T, String>;
-const WORKSPACE_PREFERENCES: &[&str] = &["searchShortcuts", "activityViews", "nvidiaAllowed", "automaticMemory", "reviewPlans", "hostedProviders"];
+const WORKSPACE_PREFERENCES: &[&str] = &["searchShortcuts", "activityViews", "nvidiaAllowed", "automaticMemory", "reviewPlans", "hostedProviders", "publicPages", "localSchedules"];
 const PROVIDERS: &[(&str, &str, &str)] = &[
     ("ollama", "Ollama", "This computer · 127.0.0.1:11434"), ("nvidia", "NVIDIA", "integrate.api.nvidia.com"),
     ("openai", "OpenAI", "api.openai.com"), ("anthropic", "Anthropic", "api.anthropic.com"),
@@ -49,6 +53,7 @@ fn workspace_flag(db: &rusqlite::Connection, workspace: &str, key: &str, default
 
 #[derive(Default)]
 struct ChatJob {
+    scheduled: bool,
     workflow: bool,
     pause: AtomicBool,
     cancelled: AtomicBool,
@@ -260,7 +265,7 @@ impl Core {
         if let Some((kind, workspace)) = key.split_once(':') {
             let valid = match kind {
                 "searchShortcuts" | "activityViews" => value.as_array().is_some_and(|items| items.len() <= 48),
-                "nvidiaAllowed" | "automaticMemory" | "reviewPlans" | "hostedProviders" =>
+                "nvidiaAllowed" | "automaticMemory" | "reviewPlans" | "hostedProviders" | "publicPages" | "localSchedules" =>
                     return provider_policy::update(&mut store,workspace,kind,&value),
                 _ => false,
             };
@@ -441,6 +446,7 @@ impl Core {
                     if memory_enabled && !workspace_flag(&store.db, &args.workspace, "automaticMemory", true)? {
                         return Err("Iron Web was turned off. Send again to continue without its context.".into());
                     }
+                    if job.scheduled { provider_policy::require(&store.db,&args.workspace,"localSchedules")?; }
                     provider_policy::authorize(&store,args)?
                 };
                 let mut request = json!({"version":1,"operation":"chat","workspace_id":args.workspace,"provider":args.provider,"model":args.model,"endpoint":args.endpoint,"allow_remote":allow_remote,"mode":"chat","language":"English","variant":args.variant,"messages":messages});

@@ -19,6 +19,11 @@ pub(super) fn initialize(db: &mut Connection) -> Result<()> {
         PRIMARY KEY(workspace,task),
         FOREIGN KEY(workspace,task) REFERENCES chat_workflow_v1(workspace,task)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS scheduled_local_v1(
+        workspace TEXT NOT NULL, task TEXT NOT NULL, revision INTEGER NOT NULL,
+        PRIMARY KEY(workspace,task),
+        FOREIGN KEY(workspace,task) REFERENCES workflow_review_v1(workspace,task) ON DELETE CASCADE
+    ) STRICT;
     CREATE INDEX IF NOT EXISTS workflow_review_due ON workflow_review_v1(due);",
     )
     .map_err(database_error)?;
@@ -89,16 +94,18 @@ fn validate(steps: &[String]) -> Result<()> {
 
 #[derive(Deserialize)]
 pub struct WorkflowAction {
+    #[serde(skip)]
+    pub(super) scheduled: bool,
     #[serde(default)]
-    due: Option<i64>,
-    workspace: String,
-    task: String,
-    revision: i64,
-    action: String,
+    pub(super) due: Option<i64>,
+    pub(super) workspace: String,
+    pub(super) task: String,
+    pub(super) revision: i64,
+    pub(super) action: String,
     #[serde(default)]
-    steps: Vec<String>,
+    pub(super) steps: Vec<String>,
     #[serde(default)]
-    allow_remote: bool,
+    pub(super) allow_remote: bool,
 }
 
 impl WorkflowAction {
@@ -247,7 +254,12 @@ impl Core {
         } else if !matches!(state, "paused" | "needs_attention" | "failed") {
             return Err("This task has ended.".into());
         }
-        if cmd.action == "schedule" {
+        if matches!(cmd.action.as_str(), "schedule" | "schedule_local") {
+            let automatic = cmd.action == "schedule_local";
+            if automatic {
+                provider_policy::require(&tx, w, "localSchedules")?;
+                provider_policy::scheduled(&current)?;
+            }
             let due = cmd.due.ok_or("Choose a time.")?;
             if due <= now() || due > now() + 366 * 86_400_000 {
                 return Err("Choose a future time within a year.".into());
@@ -262,8 +274,19 @@ impl Core {
                 w,
                 id,
                 "queued",
-                "Scheduled for review. Approval required before sending.",
+                if automatic {
+                    "Approved one scheduled local run."
+                } else {
+                    "Scheduled for review. Approval required before sending."
+                },
             )?;
+            if automatic {
+                tx.execute(
+                    "INSERT INTO scheduled_local_v1 VALUES(?,?,?)",
+                    params![w, id, cmd.revision + 1],
+                )
+                .map_err(database_error)?;
+            }
             tx.commit().map_err(database_error)?;
             if let Some(worker) = self.scheduler.get() {
                 worker.unpark();
@@ -336,7 +359,12 @@ impl Core {
             return Err("Confirm this provider before starting.".into());
         }
         args.allow_remote = cmd.allow_remote;
+        if cmd.scheduled {
+            provider_policy::require(&tx, w, "localSchedules")?;
+            provider_policy::scheduled(&current)?;
+        }
         let job = Arc::new(ChatJob {
+            scheduled: cmd.scheduled,
             workflow: true,
             ..Default::default()
         });
@@ -413,10 +441,11 @@ impl Core {
     }
 }
 
-fn read(db: &Connection, w: &str, id: &str) -> Result<Value> {
+pub(super) fn read(db: &Connection, w: &str, id: &str) -> Result<Value> {
     let text: String = db
         .query_row(
             "SELECT json_object('revision',revision,'state',state,'chat',conversation_id,
+        'automatic',EXISTS(SELECT 1 FROM scheduled_local_v1 a WHERE a.workspace=f.workspace AND a.task=f.task),
         'due',(SELECT due FROM workflow_review_v1 r WHERE r.workspace=f.workspace AND r.task=f.task),
         'route',json(route),'steps',json(steps),'outputs',json(outputs)) FROM chat_workflow_v1 f
         JOIN task t ON t.workspace_id=f.workspace AND t.id=f.task WHERE f.workspace=? AND f.task=?",

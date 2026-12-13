@@ -48,3 +48,13 @@ test('detects renamed duplicates but distinguishes different bytes and Unicode B
   assert.match(report,/b.txt\n\nMatches source \[1\]/);
   assert.match(report,/ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad/);
 });
+
+test('web evidence retains origin, timestamp and digest across filtering',async()=>{
+  const batch=await readSources([new File(['first\nsecond'],'example.org.txt')]);
+  batch.sources[0].url='https://example.org/docs';
+  for(const text of [sourcePacket(batch),sourcePacket(batch,'second')]){
+    assert.ok(text.includes(batch.sources[0].url));
+    assert.ok(text.includes(batch.sources[0].hash));
+    assert.ok(text.includes(batch.sources[0].readAt));
+  }
+});

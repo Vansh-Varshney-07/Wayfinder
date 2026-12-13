@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parent
 PYTHON = Path(sys.base_prefix)
 WORKERS = (
     "artifacts.py", "google_connection.py", "meeting_agent.py", "office_text.py",
-    "provider_chat.py", "tool_library.json", "web_source.py", "windows_credentials.py",
+    "provider_chat.py", "tool_library.json", "web_source.py", "public_page.py", "windows_credentials.py",
 )
 
 
@@ -49,7 +49,7 @@ def stage_runtime(runtime):
     for name in WORKERS:
         shutil.copyfile(ROOT.parent / "Googleagent" / name, workers / name)
     subprocess.run([runtime / "python.exe", "-I", "-S", "-B", "-c",
-                    "import sys, provider_chat, office_text, ssl; "
+                    "import sys, provider_chat, office_text, public_page, ssl; "
                     "assert sys.version_info[:3] == (3,13,2); "
                     "assert office_text.word_copy('Preview').startswith(b'PK')"],
                    cwd=runtime, check=True, timeout=20)
@@ -66,6 +66,19 @@ def package():
         stage_runtime(stage / "runtime")
         shutil.copyfile(ROOT / "target/release/wayfinder-webview.exe", stage / "Wayfinder.exe")
         shutil.copyfile(ROOT / "node_modules/pdfjs-dist/LICENSE", stage / "PDFJS-LICENSE.txt")
+        # Check the actual worker protocol under the private runtime before archiving.
+        runtime = stage / "runtime"
+        for worker, request, expected in (
+            ("public_page.py", {"url": "http://localhost/"}, "error"),
+            ("office_text.py", {"operation": "word_copy", "text": "Release check"}, "bytes"),
+        ):
+            check = subprocess.run([runtime / "python.exe", "-E", "-s", "-S", "-B",
+                                    runtime / "workers" / worker],
+                                   input=json.dumps(request).encode(), capture_output=True,
+                                   check=True, timeout=20, cwd=runtime)
+            reply = json.loads(check.stdout)
+            if reply.get("version") != 1 or not reply.get(expected):
+                raise RuntimeError(f"{worker} protocol check failed")
         hashes = {p.relative_to(stage).as_posix(): digest(p)
                   for p in sorted(stage.rglob("*")) if p.is_file()}
         (stage / "SHA256.json").write_text(json.dumps(hashes, indent=2), encoding="utf-8")

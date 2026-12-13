@@ -8,9 +8,9 @@ publish = false
 tauri-build = "=2.8.0"
 
 [dependencies]
-tauri = "=2.13.0"
+tauri = { version = "=2.13.0", features = ["tray-icon"] }
 serde_json = "=1.0.154"
 wayfinder-core = { path = "../core" }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_UI_Controls_Dialogs"] }
+windows-sys = { version = "0.61.2", features = ["Win32_UI_Controls_Dialogs","Win32_UI_WindowsAndMessaging","Win32_UI_Shell_Common","Win32_System_Com"] }

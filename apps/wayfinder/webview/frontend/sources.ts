@@ -1,5 +1,5 @@
 // Read only the files selected in this interaction. Never submit from here.
-type LocalSource = {position:number;name:string;text:string;hash:string;bytes:number;readAt:string};
+type LocalSource = {url?:string;links?:string[];position:number;name:string;text:string;hash:string;bytes:number;readAt:string};
 type Skipped = {position:number;name:string;reason:string};
 export type SourceBatch = {sources:LocalSource[];skipped:Skipped[]};
 
@@ -67,12 +67,13 @@ export function duplicateReport({sources,skipped}:SourceBatch):string {
 }
 
 export function sourcePacket({sources,skipped}:SourceBatch, phrase=''):string {
+  const online=sources.some(s=>s.url);
   const query = phrase.trim().toLowerCase();
   const sections = sources.map(source => {
     const {name,text}=source;
     const title = '## [' + (source.position) + '] ' + name;
-    const origin=/\.html?$/i.test(name)?text.split('\n',1)[0]:'';
-    if (!query) return [title,origin?sourceRecord(source):'',text].filter(Boolean).join('\n\n');
+    const origin=source.url||(/\.html?$/i.test(name)?text.split('\n',1)[0]:'');
+    if (!query) return [title,source.url,origin?sourceRecord(source):'',text].filter(Boolean).join('\n\n');
     const matches:string[] = [];
     let count = 0;
     for (const [line,body] of text.split(/\r\n?|\n/).entries()) {
@@ -81,6 +82,6 @@ export function sourcePacket({sources,skipped}:SourceBatch, phrase=''):string {
     }
     return [title,sourceRecord(source),origin, count ? 'Showing '+matches.length+' of '+count+' matching lines.' : 'No matching lines.', ...matches].filter(Boolean).join('\n\n');
   });
-  if (!query) return ['# Local sources', ...sections].join('\n\n')+limitations(skipped);
-  return ['# Local evidence', 'Exact phrase “'+phrase.trim()+'”. References identify the selected file and original line number. Only the first 20 matches per file are shown.', ...sections].join('\n\n')+limitations(skipped);
+  if (!query) return [online?'# Web sources':'# Local sources', ...sections].join('\n\n')+limitations(skipped);
+  return [online?'# Web evidence':'# Local evidence', 'Exact phrase “'+phrase.trim()+'”. References identify the selected file and original line number. Only the first 20 matches per file are shown.', ...sections].join('\n\n')+limitations(skipped);
 }

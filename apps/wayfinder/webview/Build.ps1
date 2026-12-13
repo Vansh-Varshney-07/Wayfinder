@@ -35,7 +35,7 @@ try {
         if ($Verify) {
             & python.exe -B ../../../testing/verify_desktop_ui.py --check
             if ($LASTEXITCODE) { throw "Desktop review evidence is out of date." }
-            & node.exe --test sources.test.mjs
+            & node.exe --test sources.test.mjs archive.test.mjs agent.test.mjs browser.test.mjs
             if ($LASTEXITCODE) { throw "Source processing tests failed." }
             & python.exe -B -m unittest discover -s ../Googleagent -p 'test_*.py'
             if ($LASTEXITCODE) { throw "Provider fixture tests failed." }

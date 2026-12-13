@@ -22,11 +22,40 @@ The build checks TypeScript, bundles the frontend, and produces `target/debug/wa
 
 The live identifier is `local.wayfinder.desktop`. Its SQLite records and Iron Web notes use a fresh app-data directory under the V1 storage decision. An absolute `WAYFINDER_DESKTOP_DATA` value can isolate a test installation. The egui checkpoint and its data are available through the preserved backup. [Architecture](../../../docs/architecture/ARCHITECTURE.md)
 
+## Development features
+
+The current debug build lives in Builds/Wayfinder Dev alongside its private runtime. No installation is required.
+
+- **Files** opens a local folder for the session. Use relative paths. List and search names, read UTF-8 text, hash, create folders, write, edit, copy, move, rename, trash and restore. Choose History to see recovery IDs. Edited and trashed originals stay under .wayfinder-history in the selected folder. Restore to an unused name with the original extension. A batch accepts 20 steps and stops at the first error. Earlier successful operations remain. Writing or editing accepts up to 1 MiB of supported text. Reads display up to 32,000 characters. Search stops after 500 results or 10,000 entries. Links and reserved paths are excluded.
+- **Files → Local agent** accepts a goal and an installed local Ollama model ID. It can inspect files with up to eight list, search, read or hash operations. The agent uses excerpts, stops repeated calls and presents proposed changes for review. To request a batch from a chat model instead, type /files followed by a task. That route uses normal chat context. Choose Review file actions on a valid response, select a folder and approve changes.
+- **Browser Sessions** offers both text extraction and a separate private interactive window. Enable web access in Security, type a public HTTPS address and choose Open. Use Find, Fill and Click with exact visible labels. Browser commands require confirmation. Only the current origin is allowed for top-level navigation. Pop-ups and downloads are blocked. Handle sensitive input manually. Check the page after a command. Cross-origin sign-ins, embedded frames and custom widgets may require manual intervention.
+- **Settings → Data** saves local, unencrypted snapshots of all workspace records, including chats, workflows, preferences, Library revisions, meeting artifacts and Iron Web memory. Verify and open copy checks file digests and SQLite integrity. The recovered profile is separate. Reopen it from Data. Restore clears connection records and web, hosted-provider and unattended grants. External working folders, Windows credentials, browser profiles and the Windows task are outside the snapshot. Keep sensitive backups protected. This is local recovery and will not protect against disk loss.
+- **Automations** optionally registers a per-user Windows task checking approved local runs every minute while signed in. The primary profile uses the EXE at its current path. Disable the task before moving that folder. When Wayfinder owns the database its in-process scheduler handles dispatch. Missed checks resume at the next launch or timer tick. Use the tray for a running session.
+
+## Development build
+
+Keep Wayfinder.exe beside the runtime folder. To reproduce the local build with CPython 3.13.2, run these commands from apps/wayfinder/webview.
+
+```powershell
+npm.cmd run check
+npm.cmd run build
+$env:WAYFINDER_PORTABLE = '1'
+cargo build --locked
+python.exe -E -s -S -B development.py
+```
+
+Choose Automations → Run in background to hide the window and keep the scheduler active. Use the Windows notification area icon to reopen Wayfinder. Closing the application ends the process.
+
 ## Running a workflow
+
+Choose Plan with agent or type /agent followed by a goal. When the selected model returns a valid two-to-eight-step JSON plan, choose Review proposed workflow. Edit or approve the steps in Activity. The model performs text tasks and cannot dispatch tools from generated instructions.
+
 
 In **Security**, allow the hosted provider for the current workspace before granting chat or workflow permission. NVIDIA and its Llama route share the NVIDIA setting in Providers. Ollama uses the local adapter. Activity records changes to workspace policy.
 
-**Add to chat → Team review** or `/team` creates a three-call draft, review and final edit using the selected model. Include the needed material directly in the request. This mode excludes unrelated chat history and automatic memory. In **Activity**, choose **Schedule review** for a one-time reminder. At the due time or next launch, the task waits for approval. Closing the application stops the review timer.
+**Add to chat → Team review** or `/team` creates a three-call draft, review and final edit using the selected model. Include the needed material directly in the request. This mode excludes unrelated chat history and automatic memory. In **Activity**, choose **Schedule review** for a one-time reminder. At the due time or next launch, the task waits for approval. Closing the application stops the review timer. Enable scheduled Ollama runs in **Security** first. For Ollama instructions without slash commands, **Approve scheduled local run** permits one run at the due time or next launch. A stale revision, busy worker pool or inactive workspace leaves the task for manual review.
+
+Enable public page reads in **Security**. **Browser Sessions → Browse public pages** reads an approved public HTTPS page. Select same-site links and confirm the listed addresses together. Export the reviewed report as Markdown or plain text. Collect up to eight sources, filter by phrase and save the result in Library. The worker accepts UTF-8 HTML and text up to 1 MB and 80,000 extracted bytes per page. It rejects redirects, query strings, credentials, custom ports and nonpublic IPv4 destinations. Digests cover the extracted text. The reader does not execute scripts or submit forms.
 
 Choose a model in Chats. Select **Add to chat → Create workflow** or start the draft with `/steps`. Write one instruction per line. For example, paste this into a chat containing meeting notes.
 
@@ -49,7 +78,7 @@ Each workflow accepts up to 12 instructions totaling 23,900 UTF-8 bytes. A works
 
 In **Library**, select documents and choose **Add to collection** to keep existing memberships. **Export Word** writes plain paragraphs with literal Markdown syntax. It accepts up to 90,000 UTF-8 bytes and verifies the text and saved bytes.
 
-**Back up** saves 1–100 selected Library documents totaling up to 4 MiB of saved text. The password cannot be reset. **Restore backup** previews titles before adding copies to the selected workspace. Each archive restores once per workspace. This version includes names, formats and current text. It excludes unsaved drafts, collections, prior versions, chat history, memory, permissions, account credentials and browser profiles. Sensitive material typed into a document is part of its text. Existing backups survive deletion of the originals.
+**Back up** saves 1–100 selected Library documents totaling up to 4 MiB of saved text. The password cannot be reset. **Restore backup** previews titles and saved text before adding copies to the selected workspace. Each archive restores once per workspace. Back up library includes every saved, non-trashed document within the same limits. Archives include names, formats, current text, favourites and collection paths. They exclude unsaved drafts, prior versions, chat history, memory, permissions, account credentials and browser profiles. Sensitive material typed into a document is part of its text. Existing backups survive deletion of the originals.
 
 ## Local Windows preview package
 
@@ -64,3 +93,11 @@ python.exe -I -S -B apps/wayfinder/webview/package_preview.py
 ```
 
 Extract the entire ZIP under `target/preview` before running Wayfinder.exe. The development package includes a private interpreter, worker scripts, license files and SHA-256 manifest. The archive is unsigned. Installer, migration, repair, update and production-signing qualification remain release work.
+
+Run `./Test-Package.ps1 -Archive <freshly-built-zip>` from the webview directory on a trusted local build. It checks the archive digest and file manifest, launches with isolated data and WebView2 directories, and requests a clean shutdown. Add `-RequireSignature` to reject unsigned executables. The digest and manifest detect accidental damage. They cannot establish publisher identity. Test profiles remain under target for inspection.
+
+### Side-by-side Windows installation
+
+Use `Install-Wayfinder.ps1 -Archive <zip> -ExpectedSHA256 <trusted-release-digest>` only with an independently authenticated digest. Production mode requires a valid Authenticode signature on Wayfinder.exe and creates a launcher under the current user's LocalAppData/Programs/Wayfinder directory. Close Wayfinder before switching versions. The installer verifies staged files before changing the launcher. Run `Install-Wayfinder.ps1 -Rollback` to switch to the previous verified package. This changes only the executable selection. It does not restore a database or prove schema compatibility.
+
+For locally built unsigned test packages only, add `-TestProfile` to install and rollback commands. This selects target/install-test for binaries and shortcuts. Launching a shortcut manually still uses normal app data unless you explicitly set WAYFINDER_DESKTOP_DATA. Use Test-Package.ps1 for an isolated startup check.

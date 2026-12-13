@@ -9,6 +9,7 @@ use std::{
 };
 pub fn run_adapter(request: Value, cancellation: &AtomicBool) -> Result<Value, String> {
     let (script_name,timeout) = match request["operation"].as_str() {
+        Some("public_page") => ("public_page.py",20),
         Some("office_text" | "word_copy") => ("office_text.py",15),
         Some("gmail_connect") => ("provider_chat.py",205),
         _ => ("provider_chat.py",65),

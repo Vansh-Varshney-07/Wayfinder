@@ -180,6 +180,10 @@ pub struct Reply {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BackupDocument {
+    #[serde(default)]
+    pub favorite:bool,
+    #[serde(default)]
+    pub paths:Vec<Vec<String>>,
     pub name:String,
     pub format:String,
     pub text:String,
@@ -260,6 +264,7 @@ pub enum Command {
         collection: String,
         documents: Vec<(String, i64)>,
     },
+    StageLibrary { workspace:String },
     StageBackup {
         workspace:String,
         documents:Vec<(String,i64)>,
@@ -737,6 +742,38 @@ fn history(db: &Connection, workspace: &str, id: &str) -> Result<Vec<Version>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
+fn stage_documents(db:&Connection,root:&Path,workspace:&str,documents:Vec<(String,i64)>,reply:&mut Reply)->Result<()>{
+    if documents.is_empty() || documents.len()>100 {
+        return Err("Back up 1–100 documents at a time. For larger libraries select a group.".into());
+    }
+    let mut size=0;
+    for (id,revision) in documents {
+        let doc=document(db,root,workspace,&id)?;
+        expected_revision(&doc.item,revision)?;
+        if doc.warning.is_some() || doc.item.trashed.is_some() {
+            return Err("Review the selected documents before backing up.".into());
+        }
+        size+=doc.text.len();
+        if size>4*MAX_BYTES {return Err("Choose up to 4 MiB of text per backup.".into());}
+        let mut paths=Vec::new();
+        if doc.item.collections.len()>100 {return Err("Too many collection memberships.".into());}
+        for collection in doc.item.collections {
+            let mut next=Some(collection);
+            let mut path=Vec::new();
+            while let Some(current)=next {
+                if path.len()>=33 {return Err("Collection hierarchy too deep.".into());}
+                let (name,parent):(String,Option<String>)=db.query_row("SELECT name,parent_id FROM library_collection WHERE workspace_id=? AND id=?",params![workspace,current],|r|Ok((r.get(0)?,r.get(1)?)))?;
+                path.push(name);
+                next=parent;
+            }
+            path.reverse();
+            paths.push(path);
+        }
+        reply.backup.push(BackupDocument{favorite:doc.item.favorite,paths,name:doc.item.name,format:doc.item.format,text:doc.text});
+    }
+    Ok(())
+}
+
 pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> Result<Reply> {
     if let Command::List { query } = &command {
         return Ok(Reply {
@@ -915,22 +952,15 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
             )?;
             reply.document = Some(document(&tx, root, &workspace, &id)?);
         }
+        Command::StageLibrary { workspace } => {
+            writable_workspace(&tx,&workspace)?;
+            let mut query=tx.prepare("SELECT id,revision FROM library_item WHERE workspace_id=? AND trashed_at_ms IS NULL ORDER BY name,id LIMIT 101")?;
+            let documents=query.query_map([&workspace],|r|Ok((r.get(0)?,r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
+            stage_documents(&tx,root,&workspace,documents,&mut reply)?;
+        }
         Command::StageBackup { workspace, documents } => {
             writable_workspace(&tx,&workspace)?;
-            if documents.is_empty() || documents.len()>100 {
-                return Err("Select 1–100 documents.".into());
-            }
-            let mut size=0;
-            for (id,revision) in documents {
-                let doc=document(&tx,root,&workspace,&id)?;
-                expected_revision(&doc.item,revision)?;
-                if doc.warning.is_some() || doc.item.trashed.is_some() {
-                    return Err("Review the selected documents before backing up.".into());
-                }
-                size+=doc.text.len();
-                if size>4*MAX_BYTES {return Err("Choose up to 4 MiB of text per backup.".into());}
-                reply.backup.push(BackupDocument{name:doc.item.name,format:doc.item.format,text:doc.text});
-            }
+            stage_documents(&tx,root,&workspace,documents,&mut reply)?;
         }
         Command::RestoreBackup { workspace, documents, archive } => {
             writable_workspace(&tx,&workspace)?;
@@ -947,6 +977,28 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
             for doc in &documents {
                 validate_text(&doc.text)?;
                 let id=insert_document(&tx,root,&workspace,&doc.name,&doc.format,&doc.text,"created",None,now)?;
+                if doc.favorite {
+                    tx.execute("UPDATE library_item SET favorite=1 WHERE workspace_id=? AND id=?",params![workspace,id])?;
+                }
+                if doc.paths.len()>100 {return Err("Too many collection memberships.".into());}
+                for path in &doc.paths {
+                    if path.is_empty() || path.len()>33 {return Err("Invalid collection path.".into());}
+                    let mut parent:Option<String>=None;
+                    for part in path {
+                        let name=validate_name(part,64)?;
+                        let key=name.to_lowercase();
+                        let existing:Option<String>=tx.query_row("SELECT id FROM library_collection WHERE workspace_id=? AND parent_id IS ? AND name_key=?",params![workspace,parent,key],|r|r.get(0)).optional()?;
+                        parent=Some(match existing {
+                            Some(found)=>found,
+                            None=>{
+                                let child=new_id(&tx)?;
+                                tx.execute("INSERT INTO library_collection VALUES(?,?,?,?,?)",params![workspace,child,name,key,parent])?;
+                                child
+                            }
+                        });
+                    }
+                    tx.execute("INSERT INTO library_membership VALUES(?,?,?)",params![workspace,id,parent])?;
+                }
                 let restored=document(&tx,root,&workspace,&id)?;
                 if restored.warning.is_some() || restored.text!=doc.text {
                     return Err("Restore verification failed.".into());
@@ -1270,15 +1322,23 @@ pub fn export(
 
 pub fn write_export(destination: &Path, bytes: &[u8]) -> Result<()> {
     // The native picker grants one destination. Existing files always survive.
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(destination)
+    let mut options = OpenOptions::new();
+    options.read(true).write(true).create_new(true);
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt;
+        options.share_mode(0);
+    }
+    let mut file = options.open(destination)
         .map_err(|_| "Choose an unused filename. Existing files have been kept.")?;
     let result = (|| -> Result<()> {
         file.write_all(bytes)?;
         file.sync_all()?;
-        if fs::read(destination)? != bytes {
+        use std::io::Seek;
+        file.rewind()?;
+        let mut saved = Vec::with_capacity(bytes.len());
+        (&mut file).take(bytes.len() as u64 + 1).read_to_end(&mut saved)?;
+        if saved != bytes {
             return Err("Could not verify the exported copy.".into());
         }
         Ok(())

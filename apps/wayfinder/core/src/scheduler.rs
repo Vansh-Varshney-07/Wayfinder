@@ -1,6 +1,9 @@
 use super::*;
 
-pub(super) fn evaluate(db: &mut rusqlite::Connection, time: i64) -> Result<Option<i64>> {
+pub(super) fn evaluate(
+    db: &mut rusqlite::Connection,
+    time: i64,
+) -> Result<(Option<i64>, Vec<WorkflowAction>)> {
     let tx = db.transaction().map_err(database_error)?;
     let due = {
         let mut query = tx
@@ -16,7 +19,29 @@ pub(super) fn evaluate(db: &mut rusqlite::Connection, time: i64) -> Result<Optio
         rows.collect::<rusqlite::Result<Vec<_>>>()
             .map_err(database_error)?
     };
+    let mut runs = Vec::new();
     for (workspace, task) in due {
+        let flow = workflow::read(&tx, &workspace, &task)?;
+        let revision = flow["revision"].as_i64().ok_or("Missing revision.")?;
+        let approved = tx
+            .execute(
+                "DELETE FROM scheduled_local_v1 WHERE workspace=? AND task=? AND revision=?",
+                params![workspace, task, revision],
+            )
+            .map_err(database_error)?
+            == 1;
+        if approved && flow["state"] == "queued" && provider_policy::scheduled(&flow).is_ok() {
+            runs.push(WorkflowAction {
+                scheduled: true,
+                workspace: workspace.clone(),
+                task: task.clone(),
+                revision: revision + 1,
+                action: "run".into(),
+                steps: vec![],
+                due: None,
+                allow_remote: false,
+            });
+        }
         workflow::transition(
             &tx,
             &workspace,
@@ -36,10 +61,20 @@ pub(super) fn evaluate(db: &mut rusqlite::Connection, time: i64) -> Result<Optio
         })
         .map_err(database_error)?;
     tx.commit().map_err(database_error)?;
-    Ok(next)
+    Ok((next, runs))
 }
 
 impl Core {
+    pub fn run_due_once(&self) -> Result<usize> {
+        let (_, runs) = evaluate(&mut self.store()?.db, now())?;
+        let count = runs.len();
+        for run in runs {
+            if self.control_workflow(run).is_err() {
+                eprintln!("Scheduled workflow requires review.")
+            }
+        }
+        Ok(count)
+    }
     pub fn start_scheduler(self: &Arc<Self>) {
         let core = Arc::downgrade(self);
         std::thread::spawn(move || {
@@ -52,7 +87,19 @@ impl Core {
                 let delay = app
                     .store()
                     .and_then(|mut store| evaluate(&mut store.db, now()))
-                    .map(|due| due.map_or(60_000, |time| (time - now()).clamp(50, 60_000)))
+                    .map(|(due, runs)| {
+                        for run in runs {
+                            if let Ok(work) = app
+                                .clone()
+                                .prepare_worker(move |core| core.control_workflow(run))
+                            {
+                                let _ = std::thread::Builder::new()
+                                    .name("scheduled-local".into())
+                                    .spawn(work);
+                            }
+                        }
+                        due.map_or(60_000, |time| (time - now()).clamp(50, 60_000))
+                    })
                     .unwrap_or_else(|_| {
                         eprintln!("Could not evaluate scheduled reviews.");
                         10_000
