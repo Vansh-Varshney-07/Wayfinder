@@ -1,3 +1,4 @@
+import {useLayoutEffect} from 'react';
 import {FilesPanel,Recovery,WindowsTimer,BrowserPanel} from './operations';
 import {filePrompt,parseActions,type Step} from './file-agent';
 import {plannerPrompt,proposedSteps} from './agent';
@@ -13,6 +14,7 @@ import {applyAppearance, builtinThemes, defaultAppearance, ThemeCatalog, type Ap
 import {defaultLayout, LayoutSettings, SettingsFrame, type Layout} from './settings';
 import {ariaKeys, bindingFor, commands, defaultShortcuts, keyLabel, pressedBinding, ShortcutEditor, type ShortcutEdit, type ShortcutState} from './shortcuts';
 import './style.css';
+import './workspace.css';
 import {LibraryPage, type LibraryItem, type DocumentRequest} from './library';
 import {WorkspacesPage, type Workspace} from './workspaces';
 
@@ -37,10 +39,10 @@ const cards: Record<Card,[string,Glyph,string]> = {
   running:['Running Tasks','play','No running tasks.'], needs_attention:['Needs Attention','alert','No items need attention.'], scheduled:['Scheduled','calendar','No scheduled tasks.'], completed:['Completed','done','No completed tasks.'], overview:['Workspace Overview','folder','No projects yet.'], connections:['Connections','link','No verified connections in this workspace.'],
   recent_activity:['Recent Activity','activity','No activity recorded in this workspace.'], widget:['Widget','chat','']
 };
-const defaultCards = Object.keys(cards).map(id=>({id:id as Card,visible:true}));
+const defaultCards = (['needs_attention','running','scheduled','completed','widget','overview','connections','recent_activity'] as Card[]).map(id=>({id,visible:true}));
 const taskTab=(state:string):Tab=>Object.hasOwn(tabs,state)?state as Tab:'history';
 const activityLabel=(state:string)=>tabs[taskTab(state)]||state.replaceAll('_',' ');
-const routes = [['home','Home','home'],['chats','Chats','chat'],['activity','Activity','activity'],['library','Library','file'],['files','Files','folder'],['automations','Automations','automation'],['browser','Browser Sessions','globe']] as const;
+const routes = [['home','Home','home'],['chats','Chats','chat'],['activity','Activity','activity'],['library','Library','file'],['files','Files','folder'],['browser','Browser Sessions','globe'],['automations','Automations','automation']] as const;
 const resources = [['agents','Agents','shield'],['skills','Skills','layers'],['tools','Tools','sliders']] as const;
 const names: Record<string,string> = Object.fromEntries([...routes,...resources,['workspaces','Workspaces'],['new-workspace','New workspace'],['connections','Connections'],['security','Security'],['settings','Settings'],['customize','Customize Home'],['profile','Profile'],['data','Data']].map(([id,name])=>[id,name]));
 const initialModel: Model = {provider:'nvidia',id:'nvidia/nemotron-3.5-lightning-30b-a3b'};
@@ -258,7 +260,13 @@ function App() {
     system.addEventListener('change',update);
     return()=>system.removeEventListener('change',update);
   },[]);
-  useEffect(()=>{applyAppearance(theme,preset);contours(canvas.current);},[theme,preset,route]);
+  useLayoutEffect(()=>{
+    applyAppearance(theme,preset);
+    contours(canvas.current);
+    if(loaded&&!themePreview){
+      try { localStorage.setItem('wayfinder.display',JSON.stringify({theme,preset})); } catch { /* Optional practice-window mirror */ }
+    }
+  },[theme,preset,route,loaded,themePreview]);
   useEffect(()=>{const resize=()=>contours(canvas.current);window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize);},[]);
   useEffect(()=>{
     setMessages([]); if(!active||!chat)return;
@@ -497,48 +505,69 @@ function App() {
   ];
 
   const nav=(id:string,title:string,glyph:Glyph)=><button type="button" key={id} className="nav-button" aria-label={title} title={title} aria-keyshortcuts={id==='settings'?ariaKeys(bindingFor(shortcuts,'settings')):undefined} aria-current={route===id?'page':undefined} onClick={()=>navigate(id)}><Icon name={glyph}/><span className="nav-label">{title}</span></button>;
-  const taskItem=(t:Task,selectedTab:Tab)=><li className="item" key={t.id}><button className="item-btn" onClick={()=>openActivity(selectedTab,t.id)}><span className="item-token"><span className="dot"/></span><span className="truncate"><strong className="item-name truncate">{t.title}</strong><span className="item-sub truncate">{t.stage||workspace?.name}</span></span><time className="item-time">{t.recorded}</time></button></li>;
+  const agendaTime=(stamp:string|null)=>{
+    if(!stamp)return null;
+    const instant=new Date(stamp.replace(' ','T'));
+    const label=Number.isNaN(instant.getTime())?stamp:instant.toLocaleDateString()===new Date().toLocaleDateString()
+      ?instant.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})
+      :instant.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    return <time className="item-time" title={stamp}>{label}</time>;
+  };
+  const taskItem=(t:Task,selectedTab:Tab)=><li className="item" key={t.id}><button className="item-btn" onClick={()=>openActivity(selectedTab,t.id)}><span className="item-token"><span className="dot"/></span><span className="truncate"><strong className="item-name truncate">{t.title}</strong><span className="item-sub truncate">{t.stage||workspace?.name}</span></span>{agendaTime(t.recorded)}</button></li>;
   function renderHome() {
     const list=homeCards.filter(card=>card.visible&&Object.hasOwn(cards,card.id));
     const current=new Date(); const greeting=current.getHours()<12?'Good morning':current.getHours()<18?'Good afternoon':'Good evening';
     const visibleTasks=data.tasks.filter(t=>(projectFilter==='all'||t.project===projectFilter)&&(!t.recorded||Date.parse(t.recorded.replace(' ','T'))>=Date.now()-days*86400000));
     const recent=data.events.filter(e=>Date.parse(e.when.replace(' ','T'))>=Date.now()-days*86400000);
     const relatedTask=chat?visibleTasks.find(t=>t.conversation===chat):undefined;
-    return <div className="page"><div className="page-heading"><h1>Home</h1><Button glyph="sliders" action={()=>navigate('customize')}>Customize Home</Button></div>
-      <section className="hero" aria-label="Workspace welcome"><canvas ref={canvas} aria-hidden="true"/><div><h2>{greeting}{data.preferences.profile?`, ${data.preferences.profile}`:''}</h2><time>{new Intl.DateTimeFormat(undefined,{dateStyle:'full',timeStyle:'short'}).format(current)}</time></div><button className="hero-work" onClick={()=>navigate('workspaces')}><span className="small">Active workspace</span><span className="workspace-name"><Icon name="layers" size="sm"/><span className="truncate">{workspace?.name||'Choose workspace'}</span><span className="end"><Icon name="right" size="sm"/></span></span><span className="small">{data.projects.length} projects</span></button></section>
-      <div className="overview-heading"><h2>Workspace activity</h2><div className="filters"><label className="select-wrap"><Icon name="folder" size="sm"/><span className="sr-only">Project overview filter</span><select value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}><option value="all">All projects</option>{data.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label className="select-wrap"><Icon name="calendar" size="sm"/><span className="sr-only">History range</span><select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,14,30].map(n=><option key={n} value={n}>{n===1?'Last 24 hours':`Last ${n} days`}</option>)}</select></label></div></div>
-      <div className="grid">{list.map(({id})=>{
+    const section=({id}:HomeCard)=>{
         const [title,glyph,emptyText]=cards[id];
         const items=visibleTasks.filter(task=>task.state===id);
         const projects=data.projects.filter(p=>projectFilter==='all'||p.id===projectFilter);
         const count=id==='overview'?projects.length:id==='connections'?data.connections.length:id==='recent_activity'?recent.length:items.length;
         const activityTab=taskTab(id);
-        const latest=id==='connections'?recent.find(event=>/connection|provider|gmail/i.test(event.kind)):recent[0];
+        const latest=id==='connections'?recent.find(event=>/connection|provider|gmail/i.test(event.kind)):undefined;
         const openCard=()=>id==='widget'?toggleWidget():id==='overview'?navigate('workspaces'):id==='connections'?navigate('connections'):openActivity(activityTab);
-        return <section className={['card',id==='overview'?'home-wide':id==='connections'?'home-connections':id==='widget'?'home-widget':''].join(' ')} key={id} aria-label={title}>
+        return <section className={['card',id==='overview'?'home-wide':id==='connections'?'home-connections':id==='widget'?'home-widget':''].join(' ')} key={id} aria-label={title} data-section={id}>
           <div className="card-heading"><span className={'tile-icon '+(id==='needs_attention'?'attention':id==='completed'?'done':id==='scheduled'?'scheduled':'')}><Icon name={glyph} size="sm"/></span>
-            <h3>{title}</h3>{id!=='widget'&&<span className="count">{count}</span>}<Square label={'View '+title} glyph="right" action={openCard}/></div>
+            <h3>{id==='widget'?'Quick Chat':title}</h3>{id!=='widget'&&<span className="count">{count}</span>}<Square label={'View '+title} glyph="right" action={openCard}/></div>
           {id==='widget'?<><p className="card-empty">{activeChat?.title||'Open the Chats composer for this workspace.'}</p>
             <div className="row wrap-actions"><Button primary glyph="chat" action={toggleWidget}>Open Quick Chat</Button>{quickChatBinding&&<kbd>{keyLabel(quickChatBinding)}</kbd>}</div>
             {relatedTask&&<ul className="items">{taskItem(relatedTask,taskTab(relatedTask.state))}</ul>}</>:
             count===0?<p className="card-empty">{active?emptyText:'Choose a workspace to see its records.'}</p>:
-            <ul className="items">{id==='overview'?projects.map(p=><li className="item" key={p.id}>
+            <ul className="items">{id==='overview'?projects.map(p=>{const total=data.chats.filter(c=>c.project===p.id&&!c.archived).length;return <li className="item" key={p.id}>
               <button className="item-btn" onClick={()=>{navigate('chats');newChat(p.id);}}><span className="item-token"><Icon name="folder" size="sm"/></span>
-                <span className="item-name truncate">{p.name}</span><span className="badge">{data.chats.filter(c=>c.project===p.id&&!c.archived).length} chats</span></button></li>):
+                <span className="item-name truncate">{p.name}</span><span className="badge">{total} {total===1?'chat':'chats'}</span></button></li>}):
               id==='connections'?data.connections.map(c=><li className="item" key={c.service+':'+c.account}><button className="item-btn" onClick={()=>navigate('connections')}>
                 <span className="item-token"><Icon name="link" size="sm"/></span><span><strong className="item-name">{c.service} · {c.account}</strong><span className="item-sub">{workspace?.name}</span></span>
                 <span className="badge badge-done">Verified {date(c.verified)}</span></button></li>):
               id==='recent_activity'?recent.slice(0,3).map(event=><li className="item" key={event.id}>
                 <button className="item-btn" onClick={()=>openActivity('history',event.id)}><span className="item-token"><Icon name="clock" size="sm"/></span>
-                  <span className="item-name truncate">{event.summary}</span><time className="item-time">{event.when}</time></button></li>):
+                  <span className="item-name truncate">{event.summary}</span>{agendaTime(event.when)}</button></li>):
               items.slice(0,3).map(t=>taskItem(t,activityTab))}</ul>}
-          <div className="home-activity-link">
+          <div className="home-activity-link" hidden={id==="widget"?!relatedTask:!count}>
             {(id==='overview'||id==='connections')&&latest&&<button type="button" className="truncate" onClick={()=>openActivity('history',latest.id)}>{latest.summary}</button>}
             <button type="button" aria-label={'Open Activity for '+title} onClick={()=>relatedTask&&id==='widget'
               ?openActivity(taskTab(relatedTask.state),relatedTask.id):openActivity(activityTab)}>Open in Activity <Icon name="right" size="sm"/></button>
           </div>
         </section>;
-      })}</div>{!list.length&&<p className="card-empty">Show cards in Customize Home.</p>}</div>;
+
+    };
+    const split=list.findIndex(({id})=>['overview','connections','recent_activity','widget'].includes(id));
+    const columns=split>0&&list.slice(split).every(({id})=>['overview','connections','recent_activity','widget'].includes(id));
+    const waiting=visibleTasks.filter(task=>task.state==='needs_attention').length;
+    return <div className="page agenda">
+      <section className="agenda-intro">
+        <canvas ref={canvas} aria-hidden="true"/>
+        <div className="agenda-meta"><button onClick={()=>navigate('workspaces')}>{workspace?.name||'Choose workspace'}</button> · <time>{new Intl.DateTimeFormat(undefined,{dateStyle:'full',timeStyle:'short'}).format(current)}</time></div>
+        <h1>{greeting}{data.preferences.profile?', '+data.preferences.profile:''}</h1>
+        <p>{!active?'Choose a workspace to get started.':waiting?waiting+(waiting===1?' task needs':' tasks need')+' your attention.':'No tasks need attention in this view.'}</p>
+      </section>
+      <div className="overview-heading"><Button glyph="sliders" action={()=>navigate('customize')}>Customize Home</Button><div className="filters"><label className="select-wrap"><Icon name="folder" size="sm"/><span className="sr-only">Project overview filter</span><select value={projectFilter} onChange={e=>setProjectFilter(e.target.value)}><option value="all">All projects</option>{data.projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><label className="select-wrap"><Icon name="calendar" size="sm"/><span className="sr-only">History range</span><select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,7,14,30].map(n=><option key={n} value={n}>{n===1?'Last 24 hours':`Last ${n} days`}</option>)}</select></label></div></div>
+      <div className={columns?'agenda-list paired':'agenda-list'}>
+        <div>{list.slice(0,columns?split:list.length).map(section)}</div>
+        {columns&&<div>{list.slice(split).map(section)}</div>}
+      </div>{!list.length&&<p className="card-empty">Show cards in Customize Home.</p>}</div>;
   }
 
   function chooseActivityItem(id:string, origin:HTMLElement) {
@@ -780,8 +809,8 @@ function App() {
         <p className="card-empty">{route==='security'?'Manage NVIDIA access in Settings → Providers. Other hosted models use chat permissions.':'Workspace records are stored in the live Wayfinder data directory.'}</p><Button action={()=>navigate(route==='security'?'connections':'activity')}>{route==='security'?'Open Connections':'Open Activity'}</Button></section>}</div>;
   }
 
-  return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Agents, Skills & Tools</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
-    <header className="topbar"><div className="top-left"><Square label="Toggle main sidebar" glyph="sidebar" action={()=>void saveLayout({...layout,sidebar:!layout.sidebar})}/><WorkspaceSearch binding={searchBinding} control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title={quickChatBinding?`Quick Chat (${keyLabel(quickChatBinding)})`:'Quick Chat'} aria-keyshortcuts={ariaKeys(quickChatBinding)} aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
+  return <div className={`app ${!layout.sidebar?'collapsed':''}`}><aside className="sidebar" aria-label="Wayfinder navigation"><nav className="nav" aria-label="Main navigation">{routes.map(([id,title,glyph])=>nav(id,title,glyph))}<div className="nav-rule"><button className="nav-button" title="Agents, Skills & Tools" aria-label="Resources — Agents, Skills & Tools" aria-expanded={group} onClick={()=>setGroup(!group)}><Icon name="box"/><span className="nav-label">Resources</span><span className="end"><Icon name={group?'down':'right'} size="sm"/></span></button>{group&&<div className="nav sub-nav">{resources.map(([id,title,glyph])=>nav(id,title,glyph))}</div>}</div></nav><nav className="nav nav-end" aria-label="App controls"><div className="nav-rule">{nav("connections","Connections","link")}{nav("data","Data","layers")}{nav('security','Security','shield')}{nav('settings','Settings','sliders')}</div></nav></aside>
+    <header className="topbar"><div className="top-left"><button className="brand" onClick={()=>navigate('home')} aria-label="Home"><Icon name="logo" size="brand-mark"/><span className="brand-name">Wayfinder</span></button><Square label="Toggle main sidebar" glyph="sidebar" action={()=>void saveLayout({...layout,sidebar:!layout.sidebar})}/><Button glyph="layers" action={()=>navigate('workspaces')}><strong className="truncate">{workspace?.name||'Workspaces'}</strong><Icon name="down" size="sm"/></Button><button className="btn workspace-new" aria-label="New workspace" title="New workspace" onClick={()=>navigate('new-workspace')}><Icon name="plus" size="sm"/><span className="ws-long">New workspace</span></button><WorkspaceSearch binding={searchBinding} control={searchControl} workspace={active} records={searchRecords} shortcuts={data.preferences.searchShortcuts||[]} saveShortcuts={value=>scopedPref('searchShortcuts',value)} attach={addReference}/></div><div className="top-right"><button className="btn quick-chat-button" type="button" aria-label="Quick Chat" title={quickChatBinding?`Quick Chat (${keyLabel(quickChatBinding)})`:'Quick Chat'} aria-keyshortcuts={ariaKeys(quickChatBinding)} aria-pressed={widget} onClick={toggleWidget}><Icon name="chat" size="sm"/><span>Quick Chat</span></button><div className="theme-switch" aria-label="Appearance"><Square label="Light theme" glyph="sun" pressed={theme==='light'} action={()=>setThemeMode('light')}/><Square label="Dark theme" glyph="moon" pressed={theme==='dark'} action={()=>setThemeMode('dark')}/></div><button className="avatar" aria-label="Profile" onClick={()=>{navigate('profile');setForm(data.preferences.profile||'');}}>{(data.preferences.profile||'WF').slice(0,2).toUpperCase()}</button></div></header>
     {review&&review.channel===channel&&<dialog ref={reviewDialog} aria-labelledby="copy-heading" onCancel={e=>{if(savingCopy)e.preventDefault();}} onClose={()=>{readVersion.current++;setReview(null)}}>
       <header className="dialog-head"><div><h2 id="copy-heading">Review Markdown copy</h2>
       <p>{workspace?.name} · {review.source?'Original files stay unchanged. Check for private information before adding text to chat.':'Check facts and citations before using this reply.'}</p></div></header>

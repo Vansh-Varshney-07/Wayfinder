@@ -321,3 +321,10 @@ Windows development build, 13 December 2026. UI Automation opened Browser Sessio
 ### Development workspace checks · 13 December 2026
 
 The staged Windows build exposed Files, Choose folder, Start local agent, Add action and Run reviewed actions in a populated synthetic profile. Settings → Data created a local snapshot through the native confirmation and displayed Verify and open copy. Browser Sessions opened and closed a private Python.org window in an isolated test profile. Browser matching, fill, password rejection and covered-element refusal used simulated DOM fixtures. Two headless checks against one approved two-step job produced exactly two model calls against a loopback fixture. A temporary Windows scheduler registration was queried and removed. Live model performance, arbitrary third-party forms and a complete accessibility review remain unverified.
+
+## Stitch desktop adaptation, 13 December 2026
+
+The 58 exported HTML views inform one shared workspace strip, an agenda on Home, speaker columns in Chats and semantic palette roles across routes. Use the existing Rust snapshot and preference commands. Keep full keyboard navigation, active workspace and local versus hosted scope visible when adapting a frame.
+
+Compiled WebView assets were rendered in Edge with synthetic records at 1200 × 800 and Home at 700 × 520. The frontend fixture exercised preview, cancel and apply for 34 themes. The core appearance integration test separately saved both mode choices and reopened each palette in explicit and System mode. These checks do not establish complete visual parity across 58 exports, live provider behavior or native assistive technology support.
+Home task summaries were verified as a two-by-two grid at 1200 × 800 in Dracula and 700 × 520 in Wayfinder Light with sample records. Below 580 px of available grid width they stack.

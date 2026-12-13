@@ -9,8 +9,8 @@ export type Appearance = {mode:AppearanceMode; light:string; dark:string};
 export const defaultAppearance = (mode:AppearanceMode='system'):Appearance=>({mode,light:'base-light',dark:'base-dark'});
 
 export const builtinThemes:ThemePreset[] = [
-  {id:'base-light',name:'Wayfinder Light',light:true,canvas:'#efede8',surface:'#faf9f6',accent:'#006b68'},
-  {id:'base-dark',name:'Wayfinder Dark',light:false,canvas:'#181924',surface:'#1e2130',accent:'#c5baff'},
+  {id:'base-light',name:'Wayfinder Light',light:true,canvas:'#fcfcf9',surface:'#fcfcf9',accent:'#006451'},
+  {id:'base-dark',name:'Wayfinder Dark',light:false,canvas:'#17221f',surface:'#17221f',accent:'#72dec1'},
   {id:'moonlight',name:'Moonlight Silver',light:true,canvas:'#f2f3f8',surface:'#ffffff',accent:'#4637a7'},
   {id:'amethyst',name:'Royal Amethyst',light:false,canvas:'#151722',surface:'#1e2130',accent:'#c5baff'},
 ];

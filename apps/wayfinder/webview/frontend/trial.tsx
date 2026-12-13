@@ -1,3 +1,4 @@
+import {applyAppearance} from './theme-catalog';
 import {useEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {invoke} from '@tauri-apps/api/core';
@@ -6,6 +7,15 @@ type Trial = {
   phase:''|'handoff'|'review'|'unknown'|'complete'|'declined';
   workspace:string;site:string;account:string;slot:string;alternate:string;task:string;fingerprint:string;
 };
+
+function mirrorAppearance(){
+  try {
+    const display=JSON.parse(localStorage.getItem('wayfinder.display')||'null');
+    if(display && ['light','dark'].includes(display.theme))applyAppearance(display.theme,display.preset);
+  } catch { /* Keep the default when local storage is unavailable. */ }
+}
+mirrorAppearance();
+window.addEventListener('storage',event=>{if(event.key==='wayfinder.display')mirrorAppearance()});
 
 function TrialSite(){
   const [state,setState]=useState<Trial|null>(null);

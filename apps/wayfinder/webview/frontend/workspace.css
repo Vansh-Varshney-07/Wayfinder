@@ -1,0 +1,179 @@
+/* Base palettes only. Custom themes retain their own surface and ink pairs. */
+:root:not([data-palette]) {
+  --canvas:#fcfcf9; --surface:#fcfcf9; --sidebar:#f4f5f0; --soft:#edf2ee;
+  --ink:#172521; --muted:#52625d; --faint:#52625d; --line:#dce0d9; --rule:#dee5df;
+  --accent:#006451; --on-accent:#fcfcf9; --accent-line:#98bfb2;
+  --selected:#d7ebe3; --tint:#e6f2ef; --focus:#2257bc; --control:#74827b;
+  --amber:#8a4900; --amber-bg:#fdf3e7;
+}
+:root[data-theme=dark]:not([data-palette]) {
+  --canvas:#17221f; --surface:#17221f; --sidebar:#1e2c28; --soft:#22322d;
+  --ink:#f4f7f3; --muted:#b2c1ba; --faint:#b2c1ba; --line:#2e403a; --rule:#31443e;
+  --accent:#72dec1; --on-accent:#17221f; --accent-line:#487b6c;
+  --selected:#25483f; --tint:#1d3831; --focus:#96bbff; --control:#869890;
+  --amber:#ffc581; --amber-bg:#332514;
+}
+:focus-visible {outline:2px solid var(--focus,var(--accent)); outline-offset:2px}
+time,.count,kbd {font-variant-numeric:tabular-nums}
+@media(min-width:1040px){:root{--rail:184px}}
+.app {grid-template-rows:54px minmax(0,1fr)}
+.app .sidebar {overflow-y:auto; overflow-x:hidden; scrollbar-width:thin}
+.sidebar .brand {height:54px;flex:none}
+.sidebar .nav {gap:2px}
+.sidebar .nav-button {height:36px;gap:8px;border-radius:6px;font-size:13px}
+.nav-button[aria-current=page] {box-shadow:inset 3px 0 var(--accent)}
+.topbar {background:var(--surface)}
+.page h1 {font-size:26px;line-height:32px;letter-spacing:-.035em}
+.page .page-heading {margin-bottom:18px}
+.btn,.icon-btn,.org-tabs button {border-radius:6px;min-height:32px}
+.inline-form input:not([type=checkbox]),.inline-form select,.inline-form textarea {border-color:var(--control,var(--line))}
+.agenda-list {display:grid;gap:24px}
+.agenda-list>div {min-width:0}
+.agenda-list .card {min-height:0;border:0;border-radius:0;border-top:1px solid var(--line);padding:14px 0;background:transparent;box-shadow:none}
+.agenda-list .card-heading {margin:0}
+.agenda-list .card-heading h3 {font-size:16px;font-weight:600}
+.agenda-list .card-empty {padding:4px 0 4px 39px}
+.agenda-list .tile-icon {background:transparent}
+.agenda-list .card[data-section=needs_attention]:has(.items) {
+  padding:14px 16px;border:0;border-left:3px solid var(--amber);background:var(--amber-bg)
+}
+.agenda-list .item-btn {padding-block:9px}
+.agenda-list .item-name,.agenda-list .item-sub {white-space:normal;overflow-wrap:anywhere}
+.agenda-list .home-widget .wrap-actions {margin:8px 0 0 39px}
+.agenda-list .home-activity-link {padding-left:34px}
+.chat-messages .message {width:100%;max-width:100%;font-size:16px;line-height:1.6;padding:12px 4px}
+.chat-messages .message.user {background:transparent;border:0;border-top:1px solid var(--rule);border-radius:0;align-self:stretch}
+.chat-messages .message>strong {display:block;margin-bottom:6px;font-size:13px;color:var(--accent)}
+.chat-messages .message.user>strong {color:var(--muted)}
+.composer {border-radius:12px;box-shadow:none}
+.composer:focus-within {border-color:var(--accent)}
+.page .settings-section,.settings-section.activity-panel {
+  background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:18px 4px;margin-bottom:6px
+}
+.settings-section h2 {font-size:18px;line-height:24px}
+.settings-section :is(p,label,pre),.org-record {overflow-wrap:anywhere}
+.settings-section :is(input,textarea,select) {max-width:100%;min-width:0}
+.settings-section textarea {padding:10px;background:var(--surface);border:1px solid var(--control,var(--line));border-radius:6px}
+.activity-page .page-tabs {gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.activity-page .page-tabs .btn {border-color:transparent}
+.activity-page .page-tabs [aria-pressed=true] {box-shadow:inset 0 -2px var(--accent)}
+.organisation .document-card,.workspace-grid .workspace-card,.document-layout .document-sheet,
+.document-layout .document-properties,.org-rail {border-radius:6px;box-shadow:none}
+.document-preview,.document-editor {font-size:16px;line-height:1.65}
+.org-dialog,dialog {border-radius:12px;max-height:calc(100dvh - 32px);max-width:calc(100vw - 32px)}
+@media(min-width:960px){
+  .agenda-list.paired {grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr)}
+  .agenda-list.paired>div+div {border-left:1px solid var(--line);padding-left:22px}
+  .activity-page .activity-workspace.has-inspector:not([data-inspector=below]) {grid-template-columns:minmax(245px,32%) minmax(0,1fr);gap:24px}
+  .activity-page .activity-workspace:not([data-inspector=below]) .activity-inspector {border-left:1px solid var(--line);padding-left:22px}
+}
+@media(max-width:959px){
+  .activity-page .activity-workspace.has-inspector {grid-template-columns:minmax(0,1fr)}
+  .activity-page .activity-inspector {position:static}
+  .agenda-list {gap:0}
+  .app .page {padding:16px}
+  .settings-section .row {flex-wrap:wrap}
+}
+@media(prefers-reduced-motion:no-preference){
+  :is(.item-btn,.nav-button,.btn):hover {transition:background-color 90ms ease-out}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+/* Stitch desktop frame: shared workspace strip, navigation and reading pane. */
+.app {grid-template-rows:52px minmax(0,1fr)}
+.app .topbar {grid-area:1/1/2/-1;padding-inline:18px;background:var(--surface)}
+.app .sidebar {grid-area:2/1/3/2;padding-top:16px}
+.app .surface {grid-area:2/2/3/3}
+.topbar .brand {width:auto;height:30px;font-size:15px;letter-spacing:-.35px;gap:7px;padding:0 16px 0 0;border-right:1px solid var(--line)}
+.topbar .brand-mark {width:21px;height:21px}
+.topbar .top-left {flex:1}
+.top-left>.btn strong {max-width:155px}
+.top-left>.btn {border-color:transparent;background:transparent}
+.top-left>.btn:hover {background:var(--soft)}
+.topbar .workspace-search {flex:1;max-width:310px}
+.topbar .search-trigger {width:100%;height:32px}
+.topbar .workspace-search-panel {position:fixed;inset:58px 0 auto;margin:auto;width:min(760px,calc(100vw - 32px))}
+.topbar .top-right {flex:none}
+.app .sidebar .nav-button {font-weight:500}
+.app .sidebar .nav-button[aria-current=page] {font-weight:650;background:var(--tint);color:var(--accent)}
+.agenda-intro {position:relative;isolation:isolate;overflow:hidden;padding:4px 0 8px}
+.agenda-intro canvas {position:absolute;right:0;top:0;width:40%;height:100%;opacity:.52;z-index:-1;pointer-events:none}
+.agenda-intro h1 {margin:8px 0 4px;overflow-wrap:anywhere}
+.agenda-intro p,.agenda-meta {color:var(--muted);line-height:1.55}
+.agenda-meta {font-size:13px}
+.agenda-meta button {padding:0;color:var(--accent);font-weight:600;overflow-wrap:anywhere}
+.agenda .overview-heading {margin:12px 0 18px;flex-wrap:wrap}
+.agenda-list .item-btn:has(.item-time) {grid-template-columns:70px minmax(0,1fr)}
+.agenda-list .item-btn:has(.item-time) .item-time {grid-area:1/1;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.agenda-list .item-btn:has(.item-time) .item-token {display:none}
+.agenda-list .card[data-section=needs_attention]:has(.items) .home-activity-link button {background:var(--accent);color:var(--on-accent);padding:8px 14px}
+.agenda-list .card[data-section=needs_attention]:has(.items) .home-activity-link {padding-left:0}
+.chat-messages .message {display:grid;grid-template-columns:80px minmax(0,1fr);gap:8px}
+.chat-messages .message>* {grid-column:2;justify-self:start}
+.chat-messages .message>strong {grid-column:1;grid-row:1;padding-top:2px}
+.quick-chat-widget .chat-messages .message {display:block}
+.theme-catalog .theme-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.theme-option {min-width:0;overflow-wrap:anywhere}
+.theme-option[data-preview=true] {outline:2px solid var(--focus,var(--accent));outline-offset:1px}
+:root[data-palette] {
+  --muted:color-mix(in srgb,var(--ink) 78%,var(--surface));
+  --faint:var(--muted);--control:color-mix(in srgb,var(--ink) 64%,var(--surface));
+  --focus:var(--accent);
+  --amber-bg:color-mix(in srgb,var(--surface) 92%,var(--amber));
+  --purple-bg:color-mix(in srgb,var(--surface) 92%,var(--accent));--purple:var(--accent);
+}
+@media(min-width:1040px){
+  .agenda-list.paired {grid-template-columns:minmax(0,1fr) 318px}
+}
+@media(max-width:1100px){
+  .topbar .ws-long,.topbar .search-trigger kbd {display:none}
+  .top-left>.btn strong {max-width:125px}
+}
+@media(max-width:960px){
+  .topbar .brand-name,.topbar .quick-chat-button span {display:none}
+  .topbar .brand {padding-right:8px}
+  .app .topbar {padding-inline:10px;gap:6px}
+  .topbar .top-left,.topbar .top-right {gap:4px}
+  .top-left>.btn strong {max-width:94px}
+  .topbar .search-trigger {overflow:hidden;white-space:nowrap}
+  .theme-catalog .theme-grid {grid-template-columns:1fr}
+}
+@media(max-width:800px){
+  .topbar .search-trigger {width:100%;padding:0 6px;font-size:12px}
+  .topbar .workspace-search {flex:1;min-width:80px;max-width:180px}
+  .chat-messages .message {display:block}
+}
+
+.agenda-list .item-btn:has(.badge) {grid-template-columns:auto minmax(0,1fr) auto}
+.agenda-list .item-time {font-size:12px}
+.agenda-list .item-name {font-size:14px}
+
+/* Only task summaries share a grid. Other Home sections keep their saved order. */
+.agenda-list > div:first-child {
+  container-type:inline-size;
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;
+  align-content:start;
+}
+.agenda-list > div:first-child > .card {grid-column:1/-1}
+.agenda-list > div:first-child > .card:is([data-section=needs_attention],[data-section=running],[data-section=scheduled],[data-section=completed]) {
+  grid-column:auto;
+  min-height:138px;
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--surface);
+}
+.agenda-list > div:first-child > .card[data-section=needs_attention]:has(.items) {
+  border-color:color-mix(in srgb,var(--amber) 45%,var(--line));
+  background:var(--amber-bg);
+}
+.agenda-list .card .card-heading h3 {min-width:0;overflow-wrap:anywhere}
+.agenda-list > div:first-child .card-empty {padding:12px 0 0 39px}
+.agenda-list > div:first-child .home-activity-link {padding-left:0}
+@container (width < 580px) {
+  .agenda-list > div:first-child > .card[data-section] {grid-column:1/-1;min-height:0}
+}
