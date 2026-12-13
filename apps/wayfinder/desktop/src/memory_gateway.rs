@@ -4,9 +4,17 @@ use iron_web::{retrieval, storage};
 use serde::Serialize;
 
 const COMMANDS: [&str; 3] = ["/remember", "/recall", "/forget"];
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 const MODEL_MEMORY_BUDGET: usize = 8_000;
 
 #[derive(Serialize)]
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub(crate) struct MemoryExcerpt {
     id: i64,
     text: String,
@@ -31,6 +39,10 @@ pub fn context(workspace: &str, query: &str) -> Result<String, String> {
     run(workspace, &format!("/recall {query}"))
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub(crate) fn question(prompt: &str) -> Option<&str> {
     let (command, question) = prompt
         .split_once(char::is_whitespace)
@@ -48,6 +60,10 @@ fn note_path(
     Ok(root.join("memory").join(format!("{workspace}.sqlite3")))
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub(crate) fn model_context_at(
     root: &Path,
     workspace: &str,
@@ -74,6 +90,10 @@ pub(crate) fn model_context_at(
         .collect())
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub(crate) fn automatic_context(
     root: &Path,
     workspace: &str,
@@ -122,6 +142,10 @@ pub(crate) fn automatic_context(
     model_context_at(root, workspace, &query)
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 fn is_chat_fact(text: &str) -> bool {
     if text.len() > 1_200
         || text.starts_with('/')
@@ -195,6 +219,10 @@ fn is_chat_fact(text: &str) -> bool {
     .any(|predicate| lower.contains(predicate))
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub(crate) fn record_chat_fact(
     root: &Path,
     workspace: &str,

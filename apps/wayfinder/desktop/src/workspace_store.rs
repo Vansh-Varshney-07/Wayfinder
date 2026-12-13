@@ -20,6 +20,10 @@ pub struct WorkspaceRow {
 
 pub struct ActivityEvent {
     pub id: String,
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub task_id: Option<String>,
     pub workspace: String,
     pub kind: String,
@@ -33,6 +37,10 @@ pub struct TaskRow {
     pub state: String,
     pub stage: Option<String>,
     pub recorded: Option<String>,
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub conversation: Option<String>,
 }
 
@@ -49,6 +57,10 @@ pub struct Snapshot {
     pub management: Option<ManagementReply>,
 }
 
+#[expect(
+    clippy::large_enum_variant,
+    reason = "Only one management reply is consumed at a time"
+)]
 pub enum ManagementReply {
     Library(crate::library::Reply),
     Workspace(crate::workspace_organisation::Reply),
@@ -62,10 +74,18 @@ pub enum Request {
         id: String,
         confirmation: String,
     },
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     ImportMeetingArtifact {
         workspace: String,
         source: PathBuf,
     },
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     PreviewMeetingArtifact {
         workspace: String,
         id: String,

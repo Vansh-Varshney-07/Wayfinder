@@ -17,6 +17,10 @@ type Section = (
 );
 const ACTIVITY: Option<(&str, &str)> = Some(("View activity", "Activity"));
 
+#[allow(
+    dead_code,
+    reason = "Legacy meeting artifacts view retained for the desktop checkpoint"
+)]
 pub fn artifacts(ui: &mut Ui, frame: Option<&eframe::Frame>, workspaces: &mut Workspaces) {
     ui_parts::page_intro(
         ui,

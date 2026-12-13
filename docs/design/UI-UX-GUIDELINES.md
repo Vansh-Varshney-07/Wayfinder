@@ -307,7 +307,7 @@ The Windows WebView2 development build exercised keyboard approval, pause, editi
 - Browser Sessions handed off to a local test account, accepted a changed reservation time, requested approval and verified its local receipt. Scheduled review moved to Needs Attention at the chosen time with zero model requests.
 - These checks used synthetic documents, a loopback model fixture and separate application profiles. Screen-reader, contrast theme and mixed-display coverage remain open.
 
-<!-- wayfinder-desktop-ui-source: c80417f614cd7604258f233eb55c51438e8696561dee97bf8961394c3eed776a -->
+<!-- wayfinder-desktop-ui-source: 1299873ed9ef0606100ff23fadc1aefc5061d443c1eeb0a796bc301c5cae3ad1 -->
 Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.
 
 ### Workspace permissions and review checks · 13 December 2026
@@ -336,3 +336,7 @@ The Tauri application and practice window now use SolidJS. Retain the existing s
 - The compiled shell in headless Edge used synthetic workspace data, mocked IPC and the default appearance. At 1200 × 800 it recovered from a simulated lock, preserved a chat draft across Activity navigation, closed Quick Chat with Escape, filtered and restored the model list, and added a reviewed text file to a draft. At 700 × 520 it navigated through Library, Files, Browser Sessions, Automations, Connections, Security, Settings and Home, and accepted a new workspace name.
 - Isolated 1200 × 800 Edge fixtures exercised dark Settings search, keyboard focus, theme preview and application, failed layout persistence, shortcut editing and the practice approval receipt. Component tests without production styling exercised workspace changes, search, editor focus, Library autosave and late replies, browser address changes, backup and workflow editing.
 - A Windows executable with a disposable profile passed startup, shutdown, failed scheduler write rollback, retry and two approved local steps across repeated checks. These checks leave native screen reader behavior, full visual parity, real provider connections and second-device qualification open.
+
+### Review reminders and local text tools
+
+A bundled SolidJS shell test in Edge at 700 × 520 selected a workflow, submitted a review time with remote access disabled and verified the revision sent to mocked IPC. The Tools page removed duplicate lines, sorted the remaining lines and updated word and character counts. Desktop rustfmt changes and targeted legacy lint annotations preserve the existing checkpoint UI. The fixture does not verify native screen reader behavior.

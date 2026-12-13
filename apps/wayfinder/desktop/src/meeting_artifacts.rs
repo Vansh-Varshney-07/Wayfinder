@@ -22,11 +22,19 @@ impl std::fmt::Display for ArtifactError {
 
 impl std::error::Error for ArtifactError {}
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub struct Artifact {
     pub id: String,
     pub name: String,
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub struct Preview {
     pub artifact: Artifact,
     pub text: String,

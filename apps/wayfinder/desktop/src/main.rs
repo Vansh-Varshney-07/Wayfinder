@@ -1,12 +1,12 @@
 #![cfg_attr(all(target_os = "windows", not(test)), windows_subsystem = "windows")]
 
 mod activity;
+mod approvals;
 mod brand;
 mod chat_page;
 mod home;
 mod icons;
 mod library;
-mod approvals;
 mod meeting_artifacts;
 mod memory_gateway;
 mod motion;

@@ -269,6 +269,107 @@ function contours(canvas: HTMLCanvasElement | null) {
   }
 }
 
+function TextTools() {
+  const [text, setText] = createSignal('');
+  const lines = () => text().split('\n');
+  return (
+    <section class="settings-section">
+      <h2>Local text tools</h2>
+      <label>
+        Source text
+        <textarea rows={5} value={text()} onInput={(e) => setText(e.currentTarget.value)} />
+      </label>
+      <p role="status">
+        {text().match(/\S+/gu)?.length ?? 0} words · {Array.from(text()).length} characters
+      </p>
+      <div class="row">
+        <Button action={() => setText([...new Set(lines())].join('\n'))}>Remove duplicate lines</Button>
+        <Button
+          action={() =>
+            setText(
+              lines()
+                .sort((a, b) => a.localeCompare(b))
+                .join('\n'),
+            )
+          }
+        >
+          Sort lines
+        </Button>
+        <Button action={() => setText('')}>Clear text</Button>
+      </div>
+    </section>
+  );
+}
+
+function Reminder(props: {
+  workspace: string;
+  tasks: Task[];
+  refresh: () => Promise<void>;
+  fail: (error: unknown) => void;
+}) {
+  const [busy, setBusy] = createSignal(false);
+  const [notice, setNotice] = createSignal('');
+  const candidates = () =>
+    props.tasks.filter(
+      (t) => t.id.startsWith('flow-') && ['needs_attention', 'paused', 'failed'].includes(t.state),
+    );
+  async function schedule(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
+    event.preventDefault();
+    if (busy()) return;
+    const form = new FormData(event.currentTarget);
+    const task = String(form.get('workflow'));
+    const due = new Date(String(form.get('due'))).getTime();
+    const workspace = props.workspace;
+    if (!Number.isFinite(due) || due <= Date.now()) {
+      setNotice('Choose a future time.');
+      return;
+    }
+    setBusy(true);
+    setNotice('');
+    try {
+      const { revision } = await invoke<{ revision: number }>('workflow', { workspace, task });
+      if (workspace !== props.workspace) return;
+      await invoke('control_workflow', {
+        request: { workspace, task, revision, action: 'schedule', due, steps: [], allow_remote: false },
+      });
+      setNotice('Review scheduled for ' + new Date(due).toLocaleString());
+      await props.refresh();
+    } catch (error) {
+      props.fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form class="settings-section" onSubmit={schedule}>
+      <h2>One-time review reminder</h2>
+      <p>Move a workflow to Needs Attention when due. Sending still requires approval.</p>
+      {candidates().length ? (
+        <>
+          <label>
+            Workflow
+            <select name="workflow" required>
+              {candidates().map((t) => (
+                <option value={t.id}>{t.title}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Local time
+            <input required name="due" type="datetime-local" />
+          </label>
+          <Button disabled={busy()} type="submit">
+            Schedule review
+          </Button>
+        </>
+      ) : (
+        <p>Draft a workflow with /steps in Chats to schedule its review.</p>
+      )}
+      <p role="status">{notice()}</p>
+    </form>
+  );
+}
+
 function App() {
   const [data, setData] = createSignal(empty),
     [loaded, setLoaded] = createSignal(false),
@@ -3129,6 +3230,11 @@ function App() {
         ) : route() === 'automations' ? (
           <section class="settings-section">
             <WindowsTimer />
+            <Show when={active()} keyed>
+              {(workspace) => (
+                <Reminder workspace={workspace} tasks={data().tasks} refresh={refresh} fail={fail} />
+              )}
+            </Show>
             <h2>Scheduled workflows</h2>
             <p>
               Approve a local Ollama workflow or set a reminder in Activity. Keep Wayfinder in the Windows
@@ -3162,6 +3268,11 @@ function App() {
           </section>
         ) : ['agents', 'skills', 'tools'].includes(route()) ? (
           <section class="settings-section">
+            {route() === 'tools' && (
+              <Show when={active()} keyed>
+                {(_workspace) => <TextTools />}
+              </Show>
+            )}
             {library().length ? (
               library().map((item, index) => (
                 <div class="setting">

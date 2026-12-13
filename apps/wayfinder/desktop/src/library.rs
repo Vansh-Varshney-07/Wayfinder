@@ -181,12 +181,12 @@ pub struct Reply {
 #[serde(deny_unknown_fields)]
 pub struct BackupDocument {
     #[serde(default)]
-    pub favorite:bool,
+    pub favorite: bool,
     #[serde(default)]
-    pub paths:Vec<Vec<String>>,
-    pub name:String,
-    pub format:String,
-    pub text:String,
+    pub paths: Vec<Vec<String>>,
+    pub name: String,
+    pub format: String,
+    pub text: String,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -264,15 +264,17 @@ pub enum Command {
         collection: String,
         documents: Vec<(String, i64)>,
     },
-    StageLibrary { workspace:String },
+    StageLibrary {
+        workspace: String,
+    },
     StageBackup {
-        workspace:String,
-        documents:Vec<(String,i64)>,
+        workspace: String,
+        documents: Vec<(String, i64)>,
     },
     RestoreBackup {
-        workspace:String,
-        documents:Vec<BackupDocument>,
-        archive:String,
+        workspace: String,
+        documents: Vec<BackupDocument>,
+        archive: String,
     },
     Collection {
         workspace: String,
@@ -474,7 +476,12 @@ fn index_text(db: &Connection, workspace: &str, id: &str, name: &str, text: &str
     Ok(())
 }
 
-pub(crate) fn document(db: &Connection, root: &Path, workspace: &str, id: &str) -> Result<Document> {
+pub(crate) fn document(
+    db: &Connection,
+    root: &Path,
+    workspace: &str,
+    id: &str,
+) -> Result<Document> {
     known_workspace(db, workspace)?;
     let row = item(db, workspace, id)?;
     let text = version_text(db, root, workspace, id, &row.version)?;
@@ -742,34 +749,58 @@ fn history(db: &Connection, workspace: &str, id: &str) -> Result<Vec<Version>> {
         .collect::<rusqlite::Result<_>>()?)
 }
 
-fn stage_documents(db:&Connection,root:&Path,workspace:&str,documents:Vec<(String,i64)>,reply:&mut Reply)->Result<()>{
-    if documents.is_empty() || documents.len()>100 {
-        return Err("Back up 1–100 documents at a time. For larger libraries select a group.".into());
+fn stage_documents(
+    db: &Connection,
+    root: &Path,
+    workspace: &str,
+    documents: Vec<(String, i64)>,
+    reply: &mut Reply,
+) -> Result<()> {
+    if documents.is_empty() || documents.len() > 100 {
+        return Err(
+            "Back up 1–100 documents at a time. For larger libraries select a group.".into(),
+        );
     }
-    let mut size=0;
-    for (id,revision) in documents {
-        let doc=document(db,root,workspace,&id)?;
-        expected_revision(&doc.item,revision)?;
+    let mut size = 0;
+    for (id, revision) in documents {
+        let doc = document(db, root, workspace, &id)?;
+        expected_revision(&doc.item, revision)?;
         if doc.warning.is_some() || doc.item.trashed.is_some() {
             return Err("Review the selected documents before backing up.".into());
         }
-        size+=doc.text.len();
-        if size>4*MAX_BYTES {return Err("Choose up to 4 MiB of text per backup.".into());}
-        let mut paths=Vec::new();
-        if doc.item.collections.len()>100 {return Err("Too many collection memberships.".into());}
+        size += doc.text.len();
+        if size > 4 * MAX_BYTES {
+            return Err("Choose up to 4 MiB of text per backup.".into());
+        }
+        let mut paths = Vec::new();
+        if doc.item.collections.len() > 100 {
+            return Err("Too many collection memberships.".into());
+        }
         for collection in doc.item.collections {
-            let mut next=Some(collection);
-            let mut path=Vec::new();
-            while let Some(current)=next {
-                if path.len()>=33 {return Err("Collection hierarchy too deep.".into());}
-                let (name,parent):(String,Option<String>)=db.query_row("SELECT name,parent_id FROM library_collection WHERE workspace_id=? AND id=?",params![workspace,current],|r|Ok((r.get(0)?,r.get(1)?)))?;
+            let mut next = Some(collection);
+            let mut path = Vec::new();
+            while let Some(current) = next {
+                if path.len() >= 33 {
+                    return Err("Collection hierarchy too deep.".into());
+                }
+                let (name, parent): (String, Option<String>) = db.query_row(
+                    "SELECT name,parent_id FROM library_collection WHERE workspace_id=? AND id=?",
+                    params![workspace, current],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )?;
                 path.push(name);
-                next=parent;
+                next = parent;
             }
             path.reverse();
             paths.push(path);
         }
-        reply.backup.push(BackupDocument{favorite:doc.item.favorite,paths,name:doc.item.name,format:doc.item.format,text:doc.text});
+        reply.backup.push(BackupDocument {
+            favorite: doc.item.favorite,
+            paths,
+            name: doc.item.name,
+            format: doc.item.format,
+            text: doc.text,
+        });
     }
     Ok(())
 }
@@ -953,62 +984,110 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
             reply.document = Some(document(&tx, root, &workspace, &id)?);
         }
         Command::StageLibrary { workspace } => {
-            writable_workspace(&tx,&workspace)?;
+            writable_workspace(&tx, &workspace)?;
             let mut query=tx.prepare("SELECT id,revision FROM library_item WHERE workspace_id=? AND trashed_at_ms IS NULL ORDER BY name,id LIMIT 101")?;
-            let documents=query.query_map([&workspace],|r|Ok((r.get(0)?,r.get(1)?)))?.collect::<rusqlite::Result<Vec<_>>>()?;
-            stage_documents(&tx,root,&workspace,documents,&mut reply)?;
+            let documents = query
+                .query_map([&workspace], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            stage_documents(&tx, root, &workspace, documents, &mut reply)?;
         }
-        Command::StageBackup { workspace, documents } => {
-            writable_workspace(&tx,&workspace)?;
-            stage_documents(&tx,root,&workspace,documents,&mut reply)?;
+        Command::StageBackup {
+            workspace,
+            documents,
+        } => {
+            writable_workspace(&tx, &workspace)?;
+            stage_documents(&tx, root, &workspace, documents, &mut reply)?;
         }
-        Command::RestoreBackup { workspace, documents, archive } => {
-            writable_workspace(&tx,&workspace)?;
-            if !id_valid(&archive) || documents.is_empty() || documents.len()>100 ||
-                documents.iter().map(|d|d.text.len()).sum::<usize>()>4*MAX_BYTES {
+        Command::RestoreBackup {
+            workspace,
+            documents,
+            archive,
+        } => {
+            writable_workspace(&tx, &workspace)?;
+            if !id_valid(&archive)
+                || documents.is_empty()
+                || documents.len() > 100
+                || documents.iter().map(|d| d.text.len()).sum::<usize>() > 4 * MAX_BYTES
+            {
                 return Err("Invalid Library backup.".into());
             }
-            tx.execute_batch("CREATE TABLE IF NOT EXISTS library_restore_v1(
+            tx.execute_batch(
+                "CREATE TABLE IF NOT EXISTS library_restore_v1(
                 workspace TEXT NOT NULL REFERENCES workspace(id) ON DELETE CASCADE,
-                archive TEXT NOT NULL, PRIMARY KEY(workspace,archive)) STRICT;")?;
-            if tx.execute("INSERT OR IGNORE INTO library_restore_v1 VALUES (?,?)",params![workspace,archive])?==0 {
+                archive TEXT NOT NULL, PRIMARY KEY(workspace,archive)) STRICT;",
+            )?;
+            if tx.execute(
+                "INSERT OR IGNORE INTO library_restore_v1 VALUES (?,?)",
+                params![workspace, archive],
+            )? == 0
+            {
                 return Err("This backup was already restored in this workspace.".into());
             }
             for doc in &documents {
                 validate_text(&doc.text)?;
-                let id=insert_document(&tx,root,&workspace,&doc.name,&doc.format,&doc.text,"created",None,now)?;
+                let id = insert_document(
+                    &tx,
+                    root,
+                    &workspace,
+                    &doc.name,
+                    &doc.format,
+                    &doc.text,
+                    "created",
+                    None,
+                    now,
+                )?;
                 if doc.favorite {
-                    tx.execute("UPDATE library_item SET favorite=1 WHERE workspace_id=? AND id=?",params![workspace,id])?;
+                    tx.execute(
+                        "UPDATE library_item SET favorite=1 WHERE workspace_id=? AND id=?",
+                        params![workspace, id],
+                    )?;
                 }
-                if doc.paths.len()>100 {return Err("Too many collection memberships.".into());}
+                if doc.paths.len() > 100 {
+                    return Err("Too many collection memberships.".into());
+                }
                 for path in &doc.paths {
-                    if path.is_empty() || path.len()>33 {return Err("Invalid collection path.".into());}
-                    let mut parent:Option<String>=None;
+                    if path.is_empty() || path.len() > 33 {
+                        return Err("Invalid collection path.".into());
+                    }
+                    let mut parent: Option<String> = None;
                     for part in path {
-                        let name=validate_name(part,64)?;
-                        let key=name.to_lowercase();
+                        let name = validate_name(part, 64)?;
+                        let key = name.to_lowercase();
                         let existing:Option<String>=tx.query_row("SELECT id FROM library_collection WHERE workspace_id=? AND parent_id IS ? AND name_key=?",params![workspace,parent,key],|r|r.get(0)).optional()?;
-                        parent=Some(match existing {
-                            Some(found)=>found,
-                            None=>{
-                                let child=new_id(&tx)?;
-                                tx.execute("INSERT INTO library_collection VALUES(?,?,?,?,?)",params![workspace,child,name,key,parent])?;
+                        parent = Some(match existing {
+                            Some(found) => found,
+                            None => {
+                                let child = new_id(&tx)?;
+                                tx.execute(
+                                    "INSERT INTO library_collection VALUES(?,?,?,?,?)",
+                                    params![workspace, child, name, key, parent],
+                                )?;
                                 child
                             }
                         });
                     }
-                    tx.execute("INSERT INTO library_membership VALUES(?,?,?)",params![workspace,id,parent])?;
+                    tx.execute(
+                        "INSERT INTO library_membership VALUES(?,?,?)",
+                        params![workspace, id, parent],
+                    )?;
                 }
-                let restored=document(&tx,root,&workspace,&id)?;
-                if restored.warning.is_some() || restored.text!=doc.text {
+                let restored = document(&tx, root, &workspace, &id)?;
+                if restored.warning.is_some() || restored.text != doc.text {
                     return Err("Restore verification failed.".into());
                 }
             }
-            let message=format!("Restored and verified {} Library documents as new copies.",documents.len());
-            activity(&tx,&workspace,"library_restored",&message,now)?;
-            reply.message=Some(message);
+            let message = format!(
+                "Restored and verified {} Library documents as new copies.",
+                documents.len()
+            );
+            activity(&tx, &workspace, "library_restored", &message, now)?;
+            reply.message = Some(message);
         }
-        Command::Organize { workspace, collection, documents } => {
+        Command::Organize {
+            workspace,
+            collection,
+            documents,
+        } => {
             writable_workspace(&tx, &workspace)?;
             collection_exists(&tx, &workspace, &collection)?;
             if documents.is_empty() || documents.len() > 100 {
@@ -1023,7 +1102,11 @@ pub fn execute(db: &mut Connection, root: &Path, command: Command, now: i64) -> 
                     params![workspace, id, collection],
                 )?;
             }
-            let summary = format!("Added {added} of {} selected documents to the collection. {} already included.",documents.len(),documents.len()-added);
+            let summary = format!(
+                "Added {added} of {} selected documents to the collection. {} already included.",
+                documents.len(),
+                documents.len() - added
+            );
             if added > 0 {
                 activity(&tx, &workspace, "library_organized", &summary, now)?;
             }
@@ -1329,7 +1412,8 @@ pub fn write_export(destination: &Path, bytes: &[u8]) -> Result<()> {
         use std::os::windows::fs::OpenOptionsExt;
         options.share_mode(0);
     }
-    let mut file = options.open(destination)
+    let mut file = options
+        .open(destination)
         .map_err(|_| "Choose an unused filename. Existing files have been kept.")?;
     let result = (|| -> Result<()> {
         file.write_all(bytes)?;
@@ -1337,7 +1421,9 @@ pub fn write_export(destination: &Path, bytes: &[u8]) -> Result<()> {
         use std::io::Seek;
         file.rewind()?;
         let mut saved = Vec::with_capacity(bytes.len());
-        (&mut file).take(bytes.len() as u64 + 1).read_to_end(&mut saved)?;
+        (&mut file)
+            .take(bytes.len() as u64 + 1)
+            .read_to_end(&mut saved)?;
         if saved != bytes {
             return Err("Could not verify the exported copy.".into());
         }

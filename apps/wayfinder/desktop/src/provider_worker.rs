@@ -8,20 +8,32 @@ use std::{
     time::{Duration, Instant},
 };
 pub fn run_adapter(request: Value, cancellation: &AtomicBool) -> Result<Value, String> {
-    let (script_name,timeout) = match request["operation"].as_str() {
-        Some("public_page") => ("public_page.py",20),
-        Some("office_text" | "word_copy") => ("office_text.py",15),
-        Some("gmail_connect") => ("provider_chat.py",205),
-        _ => ("provider_chat.py",65),
+    let (script_name, timeout) = match request["operation"].as_str() {
+        Some("public_page") => ("public_page.py", 20),
+        Some("office_text" | "word_copy") => ("office_text.py", 15),
+        Some("gmail_connect") => ("provider_chat.py", 205),
+        _ => ("provider_chat.py", 65),
     };
-    let (python,script) = if option_env!("WAYFINDER_PORTABLE")==Some("1"){
-        let executable=std::env::current_exe().map_err(|_|"Cannot locate the installed runtime.")?;
-        let runtime=executable.parent().ok_or("Missing application directory.")?.join("runtime");
-        (runtime.join("python.exe"),runtime.join("workers").join(script_name))
-    }else{
+    let (python, script) = if option_env!("WAYFINDER_PORTABLE") == Some("1") {
+        let executable =
+            std::env::current_exe().map_err(|_| "Cannot locate the installed runtime.")?;
+        let runtime = executable
+            .parent()
+            .ok_or("Missing application directory.")?
+            .join("runtime");
+        (
+            runtime.join("python.exe"),
+            runtime.join("workers").join(script_name),
+        )
+    } else {
         let python = option_env!("WAYFINDER_PROVIDER_PYTHON")
             .ok_or("Build Wayfinder with Python available to use model providers.")?;
-        (Path::new(python).to_owned(),Path::new(env!("CARGO_MANIFEST_DIR")).join("../Googleagent").join(script_name))
+        (
+            Path::new(python).to_owned(),
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../Googleagent")
+                .join(script_name),
+        )
     };
     let mut command = Command::new(python);
     command

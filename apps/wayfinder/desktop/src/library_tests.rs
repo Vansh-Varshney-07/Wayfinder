@@ -7,26 +7,40 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 #[test]
 fn backup_restore_is_atomic_and_archive_replay_is_rejected() {
-    let mut f=Fixture::new();
-    let first=f.create().item;
-    let second=f.create().item;
-    let workspace=f.workspace.clone();
-    let staged=f.run(Command::StageBackup{
-        workspace:workspace.clone(),
-        documents:vec![(first.id,first.revision),(second.id,second.revision)]
-    }).backup;
-    let restore=|documents|Command::RestoreBackup{workspace:workspace.clone(),documents,archive:"a".repeat(32)};
-    let count=|fixture:&Fixture|fixture.store.db.query_row(
-        "SELECT count(*) FROM library_item WHERE workspace_id=?",[&workspace],|row|row.get::<_,i64>(0)
-    ).unwrap();
-    let mut invalid=staged.clone();
-    invalid[1].format="unexpected".into();
-    assert!(execute(&mut f.store.db,&f.root,restore(invalid),100_000).is_err());
-    assert_eq!(count(&f),2);
+    let mut f = Fixture::new();
+    let first = f.create().item;
+    let second = f.create().item;
+    let workspace = f.workspace.clone();
+    let staged = f
+        .run(Command::StageBackup {
+            workspace: workspace.clone(),
+            documents: vec![(first.id, first.revision), (second.id, second.revision)],
+        })
+        .backup;
+    let restore = |documents| Command::RestoreBackup {
+        workspace: workspace.clone(),
+        documents,
+        archive: "a".repeat(32),
+    };
+    let count = |fixture: &Fixture| {
+        fixture
+            .store
+            .db
+            .query_row(
+                "SELECT count(*) FROM library_item WHERE workspace_id=?",
+                [&workspace],
+                |row| row.get::<_, i64>(0),
+            )
+            .unwrap()
+    };
+    let mut invalid = staged.clone();
+    invalid[1].format = "unexpected".into();
+    assert!(execute(&mut f.store.db, &f.root, restore(invalid), 100_000).is_err());
+    assert_eq!(count(&f), 2);
     f.run(restore(staged.clone()));
-    assert_eq!(count(&f),4);
-    assert!(execute(&mut f.store.db,&f.root,restore(staged),100_000).is_err());
-    assert_eq!(count(&f),4);
+    assert_eq!(count(&f), 4);
+    assert!(execute(&mut f.store.db, &f.root, restore(staged), 100_000).is_err());
+    assert_eq!(count(&f), 4);
 }
 
 #[test]
@@ -34,16 +48,44 @@ fn bulk_organization_rolls_back_stale_selections_and_retries_once() {
     let mut f = Fixture::new();
     let first = f.create().item;
     let second = f.create().item;
-    let collection = f.run(Command::Collection {
-        workspace: f.workspace.clone(), id: None, name: "Reviewed".into(), parent: None,
-    }).id.unwrap();
+    let collection = f
+        .run(Command::Collection {
+            workspace: f.workspace.clone(),
+            id: None,
+            name: "Reviewed".into(),
+            parent: None,
+        })
+        .id
+        .unwrap();
     let organize = |revision| Command::Organize {
-        workspace: first.workspace.clone(), collection: collection.clone(),
-        documents: vec![(first.id.clone(),first.revision),(second.id.clone(),revision)],
+        workspace: first.workspace.clone(),
+        collection: collection.clone(),
+        documents: vec![
+            (first.id.clone(), first.revision),
+            (second.id.clone(), revision),
+        ],
     };
-    assert!(execute(&mut f.store.db, &f.root, organize(second.revision+1), 100_000).is_err());
-    assert!(f.run(organize(second.revision)).message.unwrap().starts_with("Added 2 of 2"));
-    assert!(f.run(organize(second.revision)).message.unwrap().starts_with("Added 0 of 2"));
+    assert!(
+        execute(
+            &mut f.store.db,
+            &f.root,
+            organize(second.revision + 1),
+            100_000
+        )
+        .is_err()
+    );
+    assert!(
+        f.run(organize(second.revision))
+            .message
+            .unwrap()
+            .starts_with("Added 2 of 2")
+    );
+    assert!(
+        f.run(organize(second.revision))
+            .message
+            .unwrap()
+            .starts_with("Added 0 of 2")
+    );
 }
 
 #[test]
@@ -748,17 +790,53 @@ fn failed_publication_and_workspace_change_leave_the_review_pending() {
 
 #[test]
 fn library_snapshot_roundtrips_memberships_and_favourites() {
-    let mut f=Fixture::new();
-    let item=f.create().item;
-    let w=f.workspace.clone();
-    let parent=f.run(Command::Collection{workspace:w.clone(),id:None,name:"Notes".into(),parent:None}).id.unwrap();
-    let child=f.run(Command::Collection{workspace:w.clone(),id:None,name:"Ideas".into(),parent:Some(parent)}).id.unwrap();
-    f.run(Command::Organize{workspace:w.clone(),collection:child,documents:vec![(item.id.clone(),item.revision)]});
-    f.run(Command::Favorite{workspace:w.clone(),id:item.id,favorite:true});
-    let saved=f.run(Command::StageLibrary{workspace:w.clone()}).backup;
-    assert_eq!(saved[0].paths,vec![vec!["Notes","Ideas"]]);
-    f.run(Command::RestoreBackup{workspace:w.clone(),documents:saved,archive:"c".repeat(32)});
-    let result=f.run(Command::StageLibrary{workspace:w}).backup;
-    assert_eq!(result.len(),2);
-    assert!(result.iter().all(|doc|doc.favorite&&doc.paths==vec![vec!["Notes","Ideas"]]));
+    let mut f = Fixture::new();
+    let item = f.create().item;
+    let w = f.workspace.clone();
+    let parent = f
+        .run(Command::Collection {
+            workspace: w.clone(),
+            id: None,
+            name: "Notes".into(),
+            parent: None,
+        })
+        .id
+        .unwrap();
+    let child = f
+        .run(Command::Collection {
+            workspace: w.clone(),
+            id: None,
+            name: "Ideas".into(),
+            parent: Some(parent),
+        })
+        .id
+        .unwrap();
+    f.run(Command::Organize {
+        workspace: w.clone(),
+        collection: child,
+        documents: vec![(item.id.clone(), item.revision)],
+    });
+    f.run(Command::Favorite {
+        workspace: w.clone(),
+        id: item.id,
+        favorite: true,
+    });
+    let saved = f
+        .run(Command::StageLibrary {
+            workspace: w.clone(),
+        })
+        .backup;
+    assert_eq!(saved[0].paths, vec![vec!["Notes", "Ideas"]]);
+    f.run(Command::RestoreBackup {
+        workspace: w.clone(),
+        documents: saved,
+        archive: "c".repeat(32),
+    });
+    let result = f.run(Command::StageLibrary { workspace: w }).backup;
+    assert_eq!(result.len(), 2);
+    assert!(
+        result
+            .iter()
+            .all(|doc| doc.favorite && doc.paths == vec![vec!["Notes", "Ideas"]])
+    );
 }

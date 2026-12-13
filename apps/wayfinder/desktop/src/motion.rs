@@ -1,7 +1,15 @@
 use eframe::egui::{self, Context};
 
 pub const CONTROL: f32 = 0.120;
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub const MENU_IN: f64 = 0.165;
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub const MENU_OUT: f64 = 0.120;
 pub const VIEW: f64 = 0.190;
 pub const DIALOG_IN: f64 = 0.230;

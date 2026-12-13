@@ -71,6 +71,10 @@ pub fn choose_attachment(frame: &eframe::Frame) -> Option<PathBuf> {
 }
 
 #[cfg(windows)]
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub fn choose_meeting_text(frame: &eframe::Frame) -> Option<PathBuf> {
     choose_file(frame, "Text files\0*.txt\0\0")
 }

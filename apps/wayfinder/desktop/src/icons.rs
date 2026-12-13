@@ -36,9 +36,17 @@ pub enum Icon {
     Alert = 27,
     Calendar = 28,
     CheckCircle = 29,
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     Check = 30,
     Folder = 31,
     Plus = 32,
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     Trash = 33,
     Chat = 35,
 }

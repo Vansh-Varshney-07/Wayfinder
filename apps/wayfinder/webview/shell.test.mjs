@@ -24,7 +24,12 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
     let locked = true;
     const workspace = { id: 'demo', name: 'Example', description: '', sections: [] };
     window.__TAURI_INTERNALS__ = {
-      async invoke(command) {
+      async invoke(command, args) {
+        if (command === 'workflow') return { revision: 3 };
+        if (command === 'control_workflow') {
+          window.lastAction = args.request;
+          return;
+        }
         if (command === 'snapshot') {
           if (locked) {
             locked = false;
@@ -35,7 +40,7 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
             workspaces: [workspace],
             projects: [],
             chats: [],
-            tasks: [],
+            tasks: [{ id: 'flow-demo', title: 'Review notes', state: 'needs_attention', recorded: null }],
             events: [],
             globalEvents: [],
             providers: [{ id: 'ollama', name: 'Ollama' }],
@@ -103,6 +108,22 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
     'Home',
   ])
     await visit(name);
+  await visit('Automations');
+  await page.locator('input[name=due]').fill('2030-01-01T10:00');
+  await button('Schedule review').click();
+  await page.getByText(/Review scheduled for/).waitFor();
+  const action = await page.evaluate(() => window.lastAction);
+  assert.equal(action.action, 'schedule');
+  assert.equal(action.allow_remote, false);
+  assert.equal(action.revision, 3);
+  await button('Resources — Agents, Skills & Tools').click();
+  await visit('Tools');
+  const source = page.getByLabel('Source text');
+  await source.fill('z\na\nz');
+  await button('Remove duplicate lines').click();
+  await button('Sort lines').click();
+  assert.equal(await source.inputValue(), 'a\nz');
+  await page.getByText('2 words · 3 characters').waitFor();
   await button('New workspace').click();
   const name = page.getByLabel('Workspace name', { exact: true });
   await name.pressSequentially('Second workspace');

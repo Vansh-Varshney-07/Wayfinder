@@ -285,12 +285,20 @@ pub fn finish_dialog_motion(ctx: &egui::Context) {
 }
 
 #[derive(Clone, Default)]
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 struct PopupMotion {
     opened: Option<f64>,
     closed: Option<f64>,
     shapes: Vec<egui::epaint::ClippedShape>,
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Vec2) {
     let ctx = &anchor.ctx;
     let id = anchor.id.with("popover motion");
@@ -342,6 +350,10 @@ pub fn animate_popup(anchor: &Response, popup: Option<&Response>, from: egui::Ve
     ctx.data_mut(|data| data.insert_temp(id, motion));
 }
 
+#[allow(
+    dead_code,
+    reason = "Retained for the legacy desktop checkpoint and its tests"
+)]
 fn fade_shapes(paint: &mut egui::layers::PaintList, opacity: f32) {
     for index in 0..paint.next_idx().0 {
         paint.mutate_shape(egui::layers::ShapeIdx(index), |shape| {

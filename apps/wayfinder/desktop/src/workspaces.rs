@@ -252,6 +252,10 @@ impl Workspaces {
         self.error.as_deref()
     }
 
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub fn import_artifact(&mut self, source: PathBuf) {
         if let Some(index) = self.active {
             self.send(Request::ImportMeetingArtifact {
@@ -261,6 +265,10 @@ impl Workspaces {
         }
     }
 
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub fn preview_artifact(&mut self, id: String) {
         if let Some(index) = self.active {
             self.send(Request::PreviewMeetingArtifact {
@@ -285,6 +293,10 @@ impl Workspaces {
             .map(|workspace| (workspace.id.as_str(), workspace.name.as_str()))
     }
 
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub fn show_page(&mut self, ui: &mut Ui, selected: &mut Option<String>) -> bool {
         let mut create = false;
         ui.horizontal_wrapped(|ui| {
@@ -397,6 +409,10 @@ impl Workspaces {
         .inner
     }
 
+    #[allow(
+        dead_code,
+        reason = "Retained for the legacy desktop checkpoint and its tests"
+    )]
     pub fn popup(&mut self, anchor: &Response) {
         let mut chosen = None;
         let mut deleting = None;
