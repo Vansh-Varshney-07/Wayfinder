@@ -129,7 +129,7 @@ function App() {
   async function refresh() {
     const version=++requestVersion.current;
     const next=await invoke<Snapshot>('snapshot');
-    if(version===requestVersion.current) {setData(next);setLoaded(true);}
+    if(version===requestVersion.current) {if(!loaded)setError('');setData(next);setLoaded(true);}
   }
   useEffect(()=>{
     const onFocus=()=>{if(loaded)void refresh().catch(fail);};

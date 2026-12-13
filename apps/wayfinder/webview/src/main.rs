@@ -9,11 +9,49 @@ use tauri::{Manager, State};
 use wayfinder_core::{ChatRequest, Core, ProviderRequest, ShortcutEdit, ShortcutState};
 use wayfinder_core::{library, workspace_organisation};
 
-type App = Result<Arc<Core>, String>;
+struct App {
+    root: Option<std::path::PathBuf>,
+    opened: std::sync::Mutex<Option<Arc<Core>>>,
+}
 type CommandResult<T> = Result<T, String>;
 
+impl App {
+    fn connect(&self) -> CommandResult<Arc<Core>> {
+        let mut opened = self.opened.lock().map_err(|_| "Restart Wayfinder to reopen the workspace.")?;
+        if let Some(core) = opened.as_ref() {
+            return Ok(Arc::clone(core));
+        }
+        let root = self.root.as_deref().ok_or("Local app data is unavailable.")?;
+        let core = Arc::new(Core::open(root)?);
+        core.start_scheduler();
+        *opened = Some(Arc::clone(&core));
+        Ok(core)
+    }
+}
+
 fn core(state: &State<'_, App>) -> CommandResult<Arc<Core>> {
-    state.inner().as_ref().map(Arc::clone).map_err(Clone::clone)
+    state.inner().connect()
+}
+
+#[test]
+fn retry_opens_after_other_instance_releases_workspace() {
+    let root = std::env::temp_dir().join(format!("wayfinder-retry-{}", std::process::id()));
+    std::fs::create_dir(&root).unwrap();
+    let owner = Core::open(&root).unwrap();
+    owner.create_workspace("Preserved".into()).unwrap();
+    let app = App { root: Some(root.clone()), opened: Default::default() };
+    assert!(app.connect().err().unwrap().contains("another Wayfinder instance"));
+    drop(owner);
+    let connection = app.connect().unwrap();
+    assert_eq!(connection.snapshot().unwrap()["workspaces"][0]["name"], "Preserved");
+    assert!(Arc::ptr_eq(&connection, &app.connect().unwrap()));
+    drop(connection);
+    drop(app);
+    for _ in 0..50 {
+        if std::fs::remove_dir_all(&root).is_ok() { return; }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    panic!("Temporary workspace remained busy");
 }
 
 #[tauri::command]
@@ -308,9 +346,9 @@ fn main() -> tauri::Result<()> {
             if std::env::var_os("WAYFINDER_RECOVERED").is_some(){if let Some(win)=app.get_webview_window("main"){let _=win.set_title("Wayfinder · Recovered profile");}}
             let root = std::env::var_os("WAYFINDER_DESKTOP_DATA").map(std::path::PathBuf::from)
                 .filter(|path| path.is_absolute()).map_or_else(|| app.path().app_local_data_dir(), Ok);
-            let state: App = root.map_err(|_| "Local app data is unavailable.".into())
-                .and_then(|path| Core::open(&path).map(Arc::new));
-            if let Ok(core)=&state {core.start_scheduler();}
+            let state = App { root: root.ok(), opened: Default::default() };
+            // Start background work immediately. A failed open remains retryable.
+            let _ = state.connect();
             app.manage(state);
             Ok(())
         })

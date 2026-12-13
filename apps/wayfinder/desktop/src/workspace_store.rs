@@ -208,7 +208,13 @@ impl Store {
             .create(true)
             .truncate(false)
             .open(root.join("workspace-store.lock"))?;
-        owner.try_lock()?;
+        match owner.try_lock() {
+            Ok(()) => {}
+            Err(std::fs::TryLockError::WouldBlock) => {
+                return Err("This workspace is open in another Wayfinder instance. Close the other copy, including any running in the Windows tray, then choose Retry.".into());
+            }
+            Err(std::fs::TryLockError::Error(error)) => return Err(error.into()),
+        }
         let store = Self {
             db: Connection::open(root.join("workspaces.sqlite3"))?,
             _owner: Some(owner),
