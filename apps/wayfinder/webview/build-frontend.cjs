@@ -1,28 +1,42 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const esbuild = require('esbuild');
+const babel = require('@babel/core');
 
-const root = __dirname;
-const dist = path.join(root, 'dist');
-const source = path.join(root, 'frontend');
-fs.mkdirSync(dist, {recursive: true});
-fs.copyFileSync(path.join(source, 'index.html'), path.join(dist, 'index.html'));
-fs.copyFileSync(require.resolve('pdfjs-dist/build/pdf.worker.mjs'), path.join(dist, 'pdf.worker.js'));
+const dist = path.join(__dirname, 'dist');
+const source = path.join(__dirname, 'frontend');
+const solid = {
+  name: 'solid-tsx',
+  setup(build) {
+    build.onLoad({ filter: /\.tsx$/ }, async ({ path: filename }) => {
+      const result = await babel.transformFileAsync(filename, {
+        babelrc: false,
+        configFile: false,
+        presets: ['babel-preset-solid', '@babel/preset-typescript'],
+      });
+      return { contents: result.code, loader: 'js' };
+    });
+  },
+};
 
-esbuild.buildSync({
-  entryPoints: [path.join(source, 'app.tsx')],
-  outfile: path.join(dist, 'app.js'),
-  bundle: true,
-  format: 'esm',
-  jsx: 'automatic',
-  minify: true,
-  target: 'chrome110',
-  define: {'process.env.NODE_ENV': '"production"'},
-});
+async function build() {
+  await esbuild.build({
+    entryPoints: ['app', 'trial'].map((name) => path.join(source, name + '.tsx')),
+    outdir: dist,
+    bundle: true,
+    format: 'esm',
+    plugins: [solid],
+    minify: true,
+    target: 'chrome110',
+    define: { 'process.env.NODE_ENV': '"production"' },
+  });
+  for (const name of ['index.html', 'trial.html']) {
+    fs.copyFileSync(path.join(source, name), path.join(dist, name));
+  }
+  fs.copyFileSync(require.resolve('pdfjs-dist/build/pdf.worker.mjs'), path.join(dist, 'pdf.worker.js'));
+}
 
-fs.copyFileSync(path.join(source, 'trial.html'), path.join(dist, 'trial.html'));
-esbuild.buildSync({
-  entryPoints:[path.join(source,'trial.tsx')],outfile:path.join(dist,'trial.js'),
-  bundle:true,format:'esm',jsx:'automatic',minify:true,target:'chrome110',
-  define:{'process.env.NODE_ENV':'"production"'}
+build().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
 });

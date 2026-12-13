@@ -6,11 +6,11 @@ For the portable Windows GNU toolchain in this checkout, run from the repository
 & ./apps/wayfinder/webview/Build.ps1 -Offline -Verify -ToolchainBin .wayfinder-toolchain/w64devkit/bin -ResourceBin .wayfinder-toolchain/llvm-mingw-20260616-ucrt-x86_64/bin
 ```
 
-The optional `-Verify` switch checks the UI fingerprint, source processing, provider fixtures, core tests and launcher targets, then prints a SHA-256 digest of the debug executable. It uses no live provider key and does not sign or publish anything. Run the script from the root with Wayfinder closed.
+The optional `-Verify` switch checks the UI fingerprint, frontend tests (including a headless Edge shell fixture), provider fixtures, core and WebView tests and launcher targets, then prints a SHA-256 digest of the debug executable. It uses no live provider key and does not sign or publish anything. Use Node 24 and installed Microsoft Edge. To avoid replacing a running development executable, pass `-Output test` to use `target/verification/debug` and leave the desktop shortcuts untouched.
 
 GCC links against the Rust GNU import libraries. LLVM windres handles spaces in the project path. Both directories are local build prerequisites and are excluded from Git. The standard MSVC build remains available below.
 
-The Windows Tauri 2 host builds the React and TypeScript interface in `frontend/`. The layout, CSS tokens, and icons come from the reviewed Wayfinder HTML. Workspace, task, chat, preference, and connection data use Tauri commands backed by the Rust core. The provider adapter uses a bounded private pipe and Windows credential storage.
+The Windows Tauri 2 host builds the SolidJS and TypeScript interface in `frontend/`. Babel compiles Solid TSX and esbuild bundles the main and trial windows. The layout, CSS tokens, and icons come from the reviewed Wayfinder HTML. Workspace, task, chat, preference, and connection data use Tauri commands backed by the Rust core. The provider adapter uses a bounded private pipe and Windows credential storage.
 
 From the repository root, use PowerShell and a supported [Tauri Windows toolchain](https://v2.tauri.app/start/prerequisites/#windows):
 
@@ -24,7 +24,7 @@ The live identifier is `local.wayfinder.desktop`. Its SQLite records and Iron We
 
 ## Development features
 
-The current debug build lives in Builds/Wayfinder Dev alongside its private runtime. No installation is required.
+The development build uses this checkout and the configured Python runtime. To exercise the executable with disposable data and a local model fixture, run `python -B apps/wayfinder/webview/test_development.py apps/wayfinder/webview/target/debug/wayfinder-webview.exe --fixture` from the repository root with port 11434 free. The scheduled `--check-due` command returns a nonzero exit status on profile, evaluation or dispatch failure.
 
 - **Files** opens a local folder for the session. Use relative paths. List and search names, read UTF-8 text, hash, create folders, write, edit, copy, move, rename, trash and restore. Choose History to see recovery IDs. Edited and trashed originals stay under .wayfinder-history in the selected folder. Restore to an unused name with the original extension. A batch accepts 20 steps and stops at the first error. Earlier successful operations remain. Writing or editing accepts up to 1 MiB of supported text. Reads display up to 32,000 characters. Search stops after 500 results or 10,000 entries. Links and reserved paths are excluded.
 - **Files → Local agent** accepts a goal and an installed local Ollama model ID. It can inspect files with up to eight list, search, read or hash operations. The agent uses excerpts, stops repeated calls and presents proposed changes for review. To request a batch from a chat model instead, type /files followed by a task. That route uses normal chat context. Choose Review file actions on a valid response, select a folder and approve changes.

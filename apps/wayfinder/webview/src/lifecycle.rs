@@ -142,17 +142,20 @@ pub async fn windows_timer(
     .map_err(|_| "Windows scheduler unavailable.")?
 }
 
-pub fn tick() {
-    let Some(base) = std::env::var_os("LOCALAPPDATA") else {
-        return;
-    };
-    let root = std::env::var_os("WAYFINDER_DESKTOP_DATA")
-        .map(PathBuf::from)
-        .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| PathBuf::from(base).join("local.wayfinder.desktop"));
-    if root.join("workspaces.sqlite3").is_file() {
-        if let Ok(app) = Core::open(&root) {
-            let _ = app.run_due_once();
+pub fn tick() -> Result<(), &'static str> {
+    let root = match std::env::var_os("WAYFINDER_DESKTOP_DATA") {
+        Some(profile) => PathBuf::from(profile),
+        None => {
+            PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Local app data unavailable.")?)
+                .join("local.wayfinder.desktop")
         }
+    };
+    // Never create a replacement database or silently switch profiles on a timer tick.
+    if !root.is_absolute() || !root.join("workspaces.sqlite3").is_file() {
+        return Err("Scheduled workspace is unavailable.");
     }
+    let app = Core::open(&root).map_err(|_| "Could not open scheduled workspace.")?;
+    app.run_due_once()
+        .map_err(|_| "Scheduled check failed. Review Activity.")?;
+    Ok(())
 }

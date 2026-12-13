@@ -67,13 +67,21 @@ pub(super) fn evaluate(
 impl Core {
     pub fn run_due_once(&self) -> Result<usize> {
         let (_, runs) = evaluate(&mut self.store()?.db, now())?;
-        let count = runs.len();
+        // Evaluation has already committed all claims. Continue with independent
+        // runs on failure, but never acknowledge a partial batch as successful.
+        let mut completed = 0;
+        let mut failed = false;
         for run in runs {
             if self.control_workflow(run).is_err() {
-                eprintln!("Scheduled workflow requires review.")
+                failed = true;
+            } else {
+                completed += 1;
             }
         }
-        Ok(count)
+        if failed {
+            return Err("One or more scheduled workflows require review.".into());
+        }
+        Ok(completed)
     }
     pub fn start_scheduler(self: &Arc<Self>) {
         let core = Arc::downgrade(self);
@@ -89,13 +97,22 @@ impl Core {
                     .and_then(|mut store| evaluate(&mut store.db, now()))
                     .map(|(due, runs)| {
                         for run in runs {
-                            if let Ok(work) = app
+                            let Ok(work) = app
                                 .clone()
                                 .prepare_worker(move |core| core.control_workflow(run))
-                            {
-                                let _ = std::thread::Builder::new()
-                                    .name("scheduled-local".into())
-                                    .spawn(work);
+                            else {
+                                eprintln!("No capacity for scheduled workflow. Review Activity.");
+                                continue;
+                            };
+                            let started = std::thread::Builder::new()
+                                .name("scheduled-local".into())
+                                .spawn(move || {
+                                    if work().is_err() {
+                                        eprintln!("Scheduled workflow requires review.");
+                                    }
+                                });
+                            if started.is_err() {
+                                eprintln!("Scheduled workflow could not start. Review Activity.");
                             }
                         }
                         due.map_or(60_000, |time| (time - now()).clamp(50, 60_000))

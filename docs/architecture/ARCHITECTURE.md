@@ -14,7 +14,7 @@ Wayfinder is a local-first, single-user Windows desktop assistant. This plan def
 
 ### Scope and dependencies
 
-Build a fresh Tauri 2, React, and TypeScript desktop app with a trusted Rust core and a supervised Python runtime for Hermes and qualifying parsing or analysis jobs. Integrate the existing Iron Web 1.0 Rust library into the core process behind the Memory Gateway and keep it independently testable. Start V1 with separate app data and a fresh Iron Web store. The Electron preview serves as historical reference.
+Build a fresh Tauri 2, SolidJS, and TypeScript desktop app with a trusted Rust core and a supervised Python runtime for Hermes and qualifying parsing or analysis jobs. Integrate the existing Iron Web 1.0 Rust library into the core process behind the Memory Gateway and keep it independently testable. Start V1 with separate app data and a fresh Iron Web store. The Electron preview serves as historical reference.
 
 The release must complete J1 authorized file and document work, J2 source-backed research through artifact export, and J3 browser-assisted work with visible user handoff and verifiable outcomes. Qualify support per file format and operation, site workflow, provider, and Windows environment. The product design governs scope and exclusions. Design normal use for local-first operation with standard Windows user privileges. Approved remote services remain subject to workspace policy and authorization. New workspaces use the explicitly configured app processing policy, with Local Models Only as the initial default when none is set. [V1 journey acceptance](../design/design.md#first-release) · PRD constraints
 
@@ -22,7 +22,7 @@ The release must complete J1 authorized file and document work, J2 source-backed
 
 ~~~mermaid
 flowchart LR
-    UI["Tauri desktop shell and React UI"]
+    UI["Tauri desktop shell and SolidJS UI"]
     CORE["Trusted Rust core"]
     WORKER["Supervised Python and Hermes jobs"]
     APPDB[("App SQLite")]
@@ -63,7 +63,7 @@ All rebuild source and rebuild-specific tests live under `apps/wayfinder/`. Shar
 
 ~~~text
 apps/wayfinder/
-├── frontend/                   React and TypeScript
+├── frontend/                   SolidJS and TypeScript
 ├── src-tauri/                  Windows shell and desktop command bindings
 ├── crates/
 │   ├── wayfinder-core/         Permissions, execution, storage, and adapters
@@ -145,7 +145,7 @@ The decision records below cover all ten parts.
 
 ## Part 1 — System and process boundaries
 
-The PRD records Tauri 2, React and TypeScript, a trusted Rust core, and a Python AI and data runtime as the inherited architecture baseline. The questions below define how the fresh application will be built. PRD §1.2
+The inherited architecture baseline in PRD §1.2 included Tauri 2, React and TypeScript, a trusted Rust core, and a Python AI and data runtime. A03 records the migration to SolidJS.
 
 ### A01 — What carries forward into the rebuild?
 
@@ -172,10 +172,9 @@ Both options put memory access behind Wayfinder's Memory Gateway, which controls
 | --- | --- | --- |
 | A | Confirm the PRD baseline of Tauri 2, React, and TypeScript for the fresh frontend. | The architecture and packaging work can proceed against a defined stack. Windows integration still needs validation. |
 | B | Prototype a Windows-native shell and UI stack before deciding. | Gives us evidence about native integration at the cost of prototype work before the frontend stack is set. |
+| C | Keep Tauri 2 and TypeScript and use SolidJS for both the main and trial windows. | Existing JSX and styles can be reused. State, effects, event handling and focus restoration require conversion and regression testing. |
 
-**Recommendation** · A. Use the documented baseline and test the specific Windows capabilities this app needs.
-
-**Decision** · A for V1. Build the new desktop frontend with Tauri 2, React, and TypeScript.
+**Decision** · C for V1, revised 13 December 2026. The requested framework migration supersedes the React choice in the inherited PRD baseline. SolidJS uses signals for view state. Rust retains authority over persistent state, commands and approvals. Verify both windows on Windows before release and measure startup and memory on the target machines before claiming a performance improvement.
 
 ### A04 — How broad should the Python runtime be in V1?
 
@@ -867,7 +866,7 @@ Activity keeps the actionable item available under either option. Windows notifi
 
 ## Part 9 — Desktop interface and input
 
-React and TypeScript render the desktop interface in Tauri. Typed desktop commands and scoped events connect it to the Rust core under A05. Rust owns workspace, task, and approval state. The product design governs visual and interaction behavior, including keyboard operation, focus return, scalable text, reduced motion, and screen-reader announcements. [Shared visual and interaction design](../design/design.md#shared-visual-and-interaction-design) · PRD user experience
+SolidJS and TypeScript render the desktop interface in Tauri. Typed desktop commands and scoped events connect it to the Rust core under A05. Rust owns workspace, task, and approval state. The product design governs visual and interaction behavior, including keyboard operation, focus return, scalable text, reduced motion, and screen-reader announcements. [Shared visual and interaction design](../design/design.md#shared-visual-and-interaction-design) · PRD user experience
 
 ### P9-Q1 — How should the frontend stay in sync with the core?
 
