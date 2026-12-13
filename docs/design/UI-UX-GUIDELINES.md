@@ -307,7 +307,7 @@ The Windows WebView2 development build exercised keyboard approval, pause, editi
 - Browser Sessions handed off to a local test account, accepted a changed reservation time, requested approval and verified its local receipt. Scheduled review moved to Needs Attention at the chosen time with zero model requests.
 - These checks used synthetic documents, a loopback model fixture and separate application profiles. Screen-reader, contrast theme and mixed-display coverage remain open.
 
-<!-- wayfinder-desktop-ui-source: 1299873ed9ef0606100ff23fadc1aefc5061d443c1eeb0a796bc301c5cae3ad1 -->
+<!-- wayfinder-desktop-ui-source: d3ea86176800d5ddb7e8f2461093342094077bbb56664b593dd5895e3b8429da -->
 Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.
 
 ### Workspace permissions and review checks · 13 December 2026
@@ -340,3 +340,7 @@ The Tauri application and practice window now use SolidJS. Retain the existing s
 ### Review reminders and local text tools
 
 A bundled SolidJS shell test in Edge at 700 × 520 selected a workflow, submitted a review time with remote access disabled and verified the revision sent to mocked IPC. The Tools page removed duplicate lines, sorted the remaining lines and updated word and character counts. Desktop rustfmt changes and targeted legacy lint annotations preserve the existing checkpoint UI. The fixture does not verify native screen reader behavior.
+
+### Home layout persistence
+
+The bundled SolidJS shell in headless Edge at 1200 × 800 used the default appearance and mocked workspace data. Home recovered from unknown, duplicate and null card records. A rejected save kept Running Tasks checked and displayed the error. Retrying hid the card, and resetting the layout restored it. This fixture verifies the UI response to storage outcomes. Native keyboard and screen reader checks remain open.

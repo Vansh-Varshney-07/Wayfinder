@@ -22,6 +22,8 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
   });
   await page.addInitScript(() => {
     let locked = true;
+    let rejectLayout = true;
+    let home = [null, {id:'obsolete',visible:true}, ...Array(2).fill({id:'running',visible:true})];
     const workspace = { id: 'demo', name: 'Example', description: '', sections: [] };
     window.__TAURI_INTERNALS__ = {
       async invoke(command, args) {
@@ -46,13 +48,22 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
             providers: [{ id: 'ollama', name: 'Ollama' }],
             connections: [],
             library: [],
-            preferences: {},
+            preferences: {home},
           };
         }
         if (command === 'resources') return [];
         if (command === 'workspace_command') return { workspaces: [workspace], detail: null };
         if (command === 'library_command') return { listing: null };
-        if (command === 'preference') return;
+        if (command === 'preference') {
+          if (args.key === 'home') {
+            if (rejectLayout) {
+              rejectLayout = false;
+              throw Error('Layout save failed');
+            }
+            home = args.value;
+          }
+          return;
+        }
         throw Error('Unexpected IPC: ' + command);
       },
     };
@@ -66,6 +77,21 @@ test('desktop shell recovers from a lock and preserves drafts across routes', as
   await page.goto('https://wayfinder.test/index.html');
   await button('Retry').click();
   await page.locator('.card').first().waitFor();
+  await button('Customize Home').click();
+  const running = page.getByRole('checkbox', {name:'Running Tasks'});
+  assert.equal(await running.count(),1);
+  await running.click();
+  await page.getByText(/Layout save failed/).waitFor();
+  assert.equal(await running.isChecked(),true);
+  await running.click();
+  await page.locator('.choice-row input:not(:checked)').first().waitFor();
+  await button('Back to Home').click();
+  assert.equal(await page.locator('.card h3').getByText('Running Tasks').count(),0);
+  await button('Customize Home').click();
+  await button('Reset layout').click();
+  await page.locator('.choice-row input:not(:checked)').waitFor({state:'detached'});
+  await button('Back to Home').click();
+  await page.locator('.card h3').getByText('Running Tasks').waitFor();
   await visit('Chats');
   const draft = page.getByLabel('Message', { exact: true });
   await draft.pressSequentially('Keep this text');

@@ -446,14 +446,32 @@ function App() {
     projectName = createMemo(
       () => data().projects.find((p) => p.id === project())?.name || 'Workspace chats',
     );
-  const homeCards = createMemo(() =>
-    data().preferences.home
-      ? [
-          ...data().preferences.home!,
-          ...defaultCards.filter((card) => !data().preferences.home?.some((saved) => saved.id === card.id)),
-        ]
-      : defaultCards,
-  );
+  const [homeBusy, setHomeBusy] = createSignal(false);
+  const homeCards = createMemo(() => {
+    const saved = data().preferences.home;
+    if (!Array.isArray(saved)) return defaultCards;
+    const seen = new Set<Card>();
+    const valid = saved.filter((item) => {
+      if (!item || typeof item.id !== 'string' || !Object.hasOwn(cards, item.id) ||
+          typeof item.visible !== 'boolean' || seen.has(item.id)) return false;
+      seen.add(item.id);
+      return true;
+    });
+    return [...valid, ...defaultCards.filter((item) => !seen.has(item.id))];
+  });
+
+  async function saveHome(next: HomeCard[]) {
+    if (homeBusy()) return;
+    setHomeBusy(true);
+    setError('');
+    try {
+      await savePreference('home', next);
+    } catch (reason) {
+      fail(reason);
+    } finally {
+      setHomeBusy(false);
+    }
+  }
   const appearance = createMemo(
     () => data().preferences.appearance || defaultAppearance(data().preferences.theme),
   );
@@ -550,7 +568,7 @@ function App() {
     setData((previous) => ({ ...previous, preferences: { ...previous.preferences, [name]: value } }));
     void invoke('preference', { key: name, value }).catch(fail);
   }
-  async function savePreference<K extends 'appearance' | 'layout'>(name: K, value: Preferences[K]) {
+  async function savePreference<K extends 'appearance' | 'layout' | 'home'>(name: K, value: Preferences[K]) {
     await invoke('preference', { key: name, value });
     setData((previous) => ({ ...previous, preferences: { ...previous.preferences, [name]: value } }));
   }
@@ -3177,14 +3195,13 @@ function App() {
                   <input
                     type="checkbox"
                     checked={card.visible}
-                    onInput={(e) =>
-                      pref(
-                        'home',
-                        home().map((item) =>
-                          item.id === card.id ? { ...item, visible: e.target.checked } : item,
-                        ),
-                      )
-                    }
+                    disabled={homeBusy()}
+                    onInput={(e) => {
+                      e.currentTarget.checked = card.visible;
+                      void saveHome(home().map((item) =>
+                        item.id === card.id ? { ...item, visible: !card.visible } : item,
+                      ));
+                    }}
                   />
                   {cards[card.id]?.[0]}
                 </label>
@@ -3192,14 +3209,14 @@ function App() {
                   {[-1, 1].map((delta) => (
                     <Button
                       glyph={delta < 0 ? 'up' : 'down'}
-                      disabled={index + delta < 0 || index + delta >= home().length}
+                      disabled={homeBusy() || index + delta < 0 || index + delta >= home().length}
                       action={() => {
                         const reordered = [...home()];
                         [reordered[index], reordered[index + delta]] = [
                           reordered[index + delta],
                           reordered[index],
                         ];
-                        pref('home', reordered);
+                        void saveHome(reordered);
                       }}
                     >
                       {delta < 0 ? 'Move up' : 'Move down'}
@@ -3208,7 +3225,8 @@ function App() {
                 </div>
               </div>
             ))}
-            <Button action={() => pref('home', defaultCards)}>Reset layout</Button>
+            <Button disabled={homeBusy()} action={() => void saveHome(defaultCards)}>Reset layout</Button>
+            <span role="status">{homeBusy() ? 'Saving Home layout…' : ''}</span>
           </section>
         ) : route() === 'profile' ? (
           <form
