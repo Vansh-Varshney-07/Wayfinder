@@ -1,4 +1,5 @@
-param([switch] $Offline, [switch] $Verify, [string] $ToolchainBin, [string] $ResourceBin)
+param([switch] $Offline, [switch] $Verify, [string] $ToolchainBin, [string] $ResourceBin,
+      [ValidateSet('dev','test')][string] $Output = 'dev')
 
 $ErrorActionPreference = 'Stop'
 $savedEnv = @{}
@@ -20,7 +21,13 @@ try {
     }
     Push-Location -LiteralPath $PSScriptRoot
     try {
-        if (-not (Test-Path -LiteralPath 'node_modules/.bin/tsc.cmd')) {
+        $target = if ($Output -eq 'test') { 'target/verification' } else { 'target' }
+        $binary = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot "$target/debug/wayfinder-webview.exe"))
+        if (Get-Process -Name wayfinder-webview -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $binary }) {
+            throw "Wayfinder is using $binary. Close that instance or select the other -Output (dev or test)."
+        }
+        if ((@('node_modules/.bin/tsc.cmd','node_modules/solid-js/package.json','node_modules/babel-preset-solid/package.json') |
+            Where-Object { -not (Test-Path -LiteralPath $_) })) {
             & npm.cmd ci --ignore-scripts --no-fund --no-audit
             if ($LASTEXITCODE) { throw "Frontend dependency installation failed ($LASTEXITCODE)." }
         }
@@ -35,8 +42,8 @@ try {
         if ($Verify) {
             & python.exe -B ../../../testing/verify_desktop_ui.py --check
             if ($LASTEXITCODE) { throw "Desktop review evidence is out of date." }
-            & node.exe --test sources.test.mjs archive.test.mjs agent.test.mjs browser.test.mjs
-            if ($LASTEXITCODE) { throw "Source processing tests failed." }
+            & node.exe --test sources.test.mjs archive.test.mjs agent.test.mjs browser.test.mjs shell.test.mjs
+            if ($LASTEXITCODE) { throw "Frontend tests failed." }
             & python.exe -B -m unittest discover -s ../Googleagent -p 'test_*.py'
             if ($LASTEXITCODE) { throw "Provider fixture tests failed." }
             $testArgs = @('test','--locked','--manifest-path','../core/Cargo.toml')
@@ -44,12 +51,21 @@ try {
             & cargo @testArgs
             if ($LASTEXITCODE) { throw "Rust core tests failed." }
         }
-        $arguments = @('build', '--locked')
+        $arguments = @('build', '--locked', '--target-dir', $target)
         if ($Offline) { $arguments += '--offline' }
+        if ($Verify) {
+            $webTests = @('test') + $arguments[1..($arguments.Length-1)]
+            & cargo @webTests
+            if ($LASTEXITCODE) { throw "WebView tests failed ($LASTEXITCODE)." }
+        }
         & cargo @arguments
         if ($LASTEXITCODE) { throw "Wayfinder Tauri build failed ($LASTEXITCODE)." }
 
-        $exe = Get-Item -LiteralPath 'target/debug/wayfinder-webview.exe'
+        $exe = Get-Item -LiteralPath $binary
+        if ($Output -eq 'test') {
+            Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256
+            return
+        }
         $root = (Resolve-Path -LiteralPath '../../..').Path
         $shell = New-Object -ComObject WScript.Shell
         foreach ($name in @('Wayfinder Preview', 'Wayfinder')) {

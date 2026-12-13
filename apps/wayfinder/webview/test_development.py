@@ -88,6 +88,8 @@ def main(exe):
     root = Path(tempfile.mkdtemp(prefix="wayfinder-timer-test-"))
     env = dict(os.environ, WAYFINDER_DESKTOP_DATA=str(root), WEBVIEW2_USER_DATA_FOLDER=str(root / "browser"))
     db = root / "workspaces.sqlite3"
+    missing = subprocess.run([exe, "--check-due"], env=env, cwd=exe.parent, timeout=20)
+    assert missing.returncode == 1 and not db.exists(), "Missing profile must fail without creating a database"
     process = subprocess.Popen([exe], cwd=exe.parent, env=env)
     try:
         time.sleep(4)
@@ -111,6 +113,15 @@ def main(exe):
         store.execute("""INSERT INTO chat_workflow_v1(workspace,task,route,steps)
                       VALUES (?,'flow-test','{"provider":"ollama","model":"test"}','["Example"]')""",(workspace,))
         store.execute("INSERT INTO workflow_review_v1 VALUES (?,'flow-test',1)",(workspace,))
+        store.execute("""CREATE TRIGGER reject_review_delete BEFORE DELETE ON workflow_review_v1
+                         BEGIN SELECT RAISE(ABORT, 'test write failure'); END""")
+    store.close()
+    failed = subprocess.run([exe, "--check-due"], env=env, cwd=exe.parent, timeout=20)
+    assert failed.returncode == 1, "Failed transaction must report failure to Windows"
+    with sqlite3.connect(db) as store:
+        assert store.execute("SELECT state, revision FROM task WHERE id='flow-test'").fetchone() == ("queued", 0)
+        assert store.execute("SELECT count(*) FROM workflow_review_v1 WHERE task='flow-test'").fetchone() == (1,)
+        store.execute("DROP TRIGGER reject_review_delete")
     store.close()
     for _ in range(2):
         subprocess.run([exe, "--check-due"], env=env, cwd=exe.parent, check=True, timeout=20)
@@ -118,7 +129,7 @@ def main(exe):
         assert store.execute("SELECT state, revision FROM task WHERE id='flow-test'").fetchone()==("needs_attention",1)
         assert store.execute("SELECT count(*) FROM workflow_review_v1").fetchone()==(0,)
         assert store.execute("SELECT count(*) FROM chat_message").fetchone()==(0,)
-    print("PASS: main window startup, shutdown and two closed-window ticks with one review, no provider requests.")
+    print("PASS: missing profile, startup, shutdown, failed tick rollback, one review after retry and no replay.")
     print(root)
     if "--fixture" in sys.argv:
         scheduled_run(exe,env,db,workspace)

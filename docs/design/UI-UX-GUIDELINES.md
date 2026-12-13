@@ -307,7 +307,7 @@ The Windows WebView2 development build exercised keyboard approval, pause, editi
 - Browser Sessions handed off to a local test account, accepted a changed reservation time, requested approval and verified its local receipt. Scheduled review moved to Needs Attention at the chosen time with zero model requests.
 - These checks used synthetic documents, a loopback model fixture and separate application profiles. Screen-reader, contrast theme and mixed-display coverage remain open.
 
-<!-- wayfinder-desktop-ui-source: 4555212418566485d8ae83dd2c193772fcf31a6e13be18090b693aef39044f35 -->
+<!-- wayfinder-desktop-ui-source: c80417f614cd7604258f233eb55c51438e8696561dee97bf8961394c3eed776a -->
 Windows Tauri debug, isolated Review fixture, 12 December 2026. Selected Alpha.txt, Empty.txt and Beta.md. The review identified the empty second file. Library displayed Saved with source 3 matching source 1 and the skipped file and reason preserved.
 
 ### Workspace permissions and review checks · 13 December 2026
@@ -328,3 +328,11 @@ The 58 exported HTML views inform one shared workspace strip, an agenda on Home,
 
 Compiled WebView assets were rendered in Edge with synthetic records at 1200 × 800 and Home at 700 × 520. The frontend fixture exercised preview, cancel and apply for 34 themes. The core appearance integration test separately saved both mode choices and reopened each palette in explicit and System mode. These checks do not establish complete visual parity across 58 exports, live provider behavior or native assistive technology support.
 Home task summaries were verified as a two-by-two grid at 1200 × 800 in Dracula and 700 × 520 in Wayfinder Light with sample records. Below 580 px of available grid width they stack.
+
+### SolidJS desktop migration, 2026-12-13
+
+The Tauri application and practice window now use SolidJS. Retain the existing semantic CSS, themes and keyboard commands. For future shell changes, run the bundled shell test after building and exercise the Windows executable separately.
+
+- The compiled shell in headless Edge used synthetic workspace data, mocked IPC and the default appearance. At 1200 × 800 it recovered from a simulated lock, preserved a chat draft across Activity navigation, closed Quick Chat with Escape, filtered and restored the model list, and added a reviewed text file to a draft. At 700 × 520 it navigated through Library, Files, Browser Sessions, Automations, Connections, Security, Settings and Home, and accepted a new workspace name.
+- Isolated 1200 × 800 Edge fixtures exercised dark Settings search, keyboard focus, theme preview and application, failed layout persistence, shortcut editing and the practice approval receipt. Component tests without production styling exercised workspace changes, search, editor focus, Library autosave and late replies, browser address changes, backup and workflow editing.
+- A Windows executable with a disposable profile passed startup, shutdown, failed scheduler write rollback, retry and two approved local steps across repeated checks. These checks leave native screen reader behavior, full visual parity, real provider connections and second-device qualification open.

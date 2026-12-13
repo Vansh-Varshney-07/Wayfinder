@@ -337,7 +337,13 @@ fn main_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + S
 }
 
 fn main() -> tauri::Result<()> {
-    if std::env::args_os().nth(1).is_some_and(|arg|arg=="--check-due"){lifecycle::tick();return Ok(())}
+    if std::env::args_os().nth(1).is_some_and(|arg| arg == "--check-due") {
+        if let Err(message) = lifecycle::tick() {
+            eprintln!("{message}");
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     let main_commands=main_commands();
     let trial_commands=trial_commands();
     tauri::Builder::default()
