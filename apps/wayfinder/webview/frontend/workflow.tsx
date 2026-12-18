@@ -3,7 +3,7 @@ import {invoke} from '@tauri-apps/api/core';
 
 type Workflow = {
   revision: number;
-  due: number|null; automatic:number;
+  due: number|null; automatic:number; period:number|null;
   state: string;
   steps: string[];
   outputs: number[];
@@ -23,6 +23,7 @@ export function WorkflowPanel({workspace,task,refresh,fail}:Props) {
   const [allowed,setAllowed] = useState(false);
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
+  const [cadence,setCadence]=useState('schedule');
   const [time,setTime]=useState('');
   const [generation,reload] = useState(0);
   const revision=useRef<number|undefined>(undefined);
@@ -108,13 +109,17 @@ export function WorkflowPanel({workspace,task,refresh,fail}:Props) {
         <details><summary>Schedule</summary>
           <p>Schedule a reminder to review these steps at the selected time or when Wayfinder next opens.</p>
           <label>Local date and time<input type="datetime-local" value={time} onChange={event=>setTime(event.target.value)}/></label>
-          <button className="btn" disabled={busy||!time} onClick={()=>void change('schedule')}>Schedule review</button>
-          {!remote&&steps.every(s=>!s.trimStart().startsWith('/'))&&<>
+          <label>Review reminder<select value={cadence} onChange={e=>setCadence(e.target.value)}>
+            <option value="schedule">Once</option><option value="schedule_daily">Every 24 hours</option><option value="schedule_weekly">Every 7 days</option>
+          </select></label>
+          {cadence!=='schedule'&&<p>Repeats until you edit, run, cancel or remove it. Missed reminders are combined. Each run requires approval.</p>}
+          <button className="btn" disabled={busy||!time} onClick={()=>void change(cadence)}>Schedule review</button>
+          {cadence==='schedule'&&!remote&&steps.every(s=>!s.trimStart().startsWith('/'))&&<>
             <p>Or approve all remaining steps now. Ollama will run once at this time or when Wayfinder next opens. If this workspace is inactive or busy, review the task manually.</p>
             <button className="btn" disabled={busy||!time} onClick={()=>void change('schedule_local')}>Approve scheduled local run</button>
           </>}
         </details></>}
-      {flow.due&&<><p>{flow.automatic?'Local run scheduled':'Review due'} {new Date(flow.due).toLocaleString()}</p>
+      {flow.due&&<><p>{flow.automatic?'Local run scheduled':flow.period===86400000?'Next 24-hour reminder':flow.period?'Next weekly reminder':'Review due'} {new Date(flow.due).toLocaleString()}</p>
         <button className="btn" onClick={()=>void change('unschedule')}>Remove schedule</button></>}
       <div className="row">
         {state==='running'&&outputs.length+1<steps.length&&<button className="btn" disabled={!!notice} onClick={()=>void change('pause')}>Pause after step</button>}

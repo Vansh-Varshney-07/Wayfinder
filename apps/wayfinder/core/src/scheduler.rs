@@ -23,6 +23,15 @@ pub(super) fn evaluate(
     for (workspace, task) in due {
         let flow = workflow::read(&tx, &workspace, &task)?;
         let revision = flow["revision"].as_i64().ok_or("Missing revision.")?;
+        if let (Some(period), Some(due)) = (flow["period"].as_i64(), flow["due"].as_i64()) {
+            // Collapse missed intervals into one reminder, anchored to the original due time.
+            let next = time.checked_add(period - (time - due) % period).ok_or("Reminder date overflow.")?;
+            workflow::transition(&tx, &workspace, &task, "needs_attention",
+                "Recurring review is due. Approve before running.")?;
+            tx.execute("UPDATE workflow_review_v1 SET due=? WHERE workspace=? AND task=?",
+                params![next,workspace,task]).map_err(database_error)?;
+            continue;
+        }
         let approved = tx
             .execute(
                 "DELETE FROM scheduled_local_v1 WHERE workspace=? AND task=? AND revision=?",

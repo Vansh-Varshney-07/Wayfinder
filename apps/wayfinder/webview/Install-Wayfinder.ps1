@@ -32,6 +32,23 @@ try {
     $zip = Join-Path $stage 'package.zip'
     Copy-Item -LiteralPath $Archive -Destination $zip
     if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $id) {throw 'Package digest mismatch. Installation unchanged.'}
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $package = [IO.Compression.ZipFile]::OpenRead($zip)
+    try {
+        $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        $expanded = 0L
+        foreach ($entry in $package.Entries) {
+            $name = $entry.FullName.Replace('\','/')
+            $expanded += $entry.Length
+            if ($expanded -gt 2GB -or $seen.Count -ge 10000) {throw 'Package is too large.'}
+            if (!$name.StartsWith('Wayfinder/',[StringComparison]::Ordinal) -or
+                $name -match '[:*?"<>|\x00-\x1f]|(^|/)(\.{1,2}|[^/]+[. ])(/|$)|//' -or
+                !$seen.Add($name.TrimEnd('/'))) {throw 'Unexpected or duplicate package path.'}
+        }
+        if (!$seen.Contains('Wayfinder/Wayfinder.exe') -or !$seen.Contains('Wayfinder/SHA256.json')) {
+            throw 'Missing release files.'
+        }
+    } finally { $package.Dispose() }
     Expand-Archive -LiteralPath $zip -DestinationPath $stage
     $app = Join-Path $stage 'Wayfinder'
     $manifest = Get-Content -LiteralPath (Join-Path $app 'SHA256.json') -Raw | ConvertFrom-Json
@@ -45,6 +62,15 @@ try {
     $candidate = Join-Path $app 'Wayfinder.exe'
     if (!(Test-Path -LiteralPath $candidate -PathType Leaf)) {throw 'Missing executable.'}
     if (!$TestProfile -and (Get-AuthenticodeSignature -LiteralPath $candidate).Status -ne 'Valid') {throw 'Production installation requires a valid signature.'}
+    if (!$TestProfile -and (Test-Path -LiteralPath $shortcut)) {
+        $current = $shell.CreateShortcut($shortcut).TargetPath
+        $installedSignature = Get-AuthenticodeSignature -LiteralPath $current
+        $candidateSignature = Get-AuthenticodeSignature -LiteralPath $candidate
+        if ($installedSignature.Status -ne 'Valid' -or
+            $installedSignature.SignerCertificate.Subject -ne $candidateSignature.SignerCertificate.Subject) {
+            throw 'Cannot verify update publisher against installed version.'
+        }
+    }
     if (Test-Path -LiteralPath $folder) {
         $existing = @(Get-ChildItem -LiteralPath (Join-Path $folder 'Wayfinder') -File -Recurse -Force)
         if ($existing.Count -ne $files.Count) {throw 'Existing release needs repair.'}

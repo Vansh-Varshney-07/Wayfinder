@@ -15,9 +15,9 @@ export async function readSources(files: File[],extract?:(format:string,bytes:Ar
     const name=file.name.replace(/[\x00-\x1f\x7f-\x9f\u2028-\u202e\u2066-\u2069]/g,'_');
     const position=index+1;
     const skip=(reason:string)=>skipped.push({name,position,reason});
-    const format=/\.(pdf|docx|pptx|xlsx|html?)$/i.exec(name)?.[1].toLowerCase();
+    const format=/\.(pdf|docx|pptx|xlsx|csv|tsv|html?)$/i.exec(name)?.[1].toLowerCase();
     if (!(format&&extract)&&!/\.(txt|md|markdown)$/i.test(file.name)) {
-      skip('Unsupported format. Choose text, Markdown, saved HTML, PDF, DOCX, PPTX or XLSX.');
+      skip('Unsupported format. Choose text, Markdown, saved HTML, PDF, DOCX, PPTX, CSV, TSV or XLSX.');
       continue;
     }
     let bytes:ArrayBuffer;

@@ -90,6 +90,14 @@ class ProviderChatTests(unittest.TestCase):
             with self.assertRaisesRegex(ChatError, "workspace"):
                 handle({**request, "workspace_id": None})
             self.assertEqual(connect.call_count, 1)
+            with patch("provider_chat.probe_workspace_api") as probe:
+                for service in ("docs", "calendar"):
+                    for operation in ("connect", "check"):
+                        reply = handle({**request, "operation": service + "_" + operation})
+                        self.assertEqual(reply, {service + "_connected": True})
+                        target = credential_target(client, "work-a", service, account)
+                        check.assert_called_with(client, target, account, IDENTITY | {SCOPES[service]})
+                        probe.assert_called_with(service, check.return_value)
 
     def test_remote_blocked_before_credentials_or_network(self):
         with self.assertRaisesRegex(ChatError, "Local Models Only"):

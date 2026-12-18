@@ -238,6 +238,35 @@ fn import_artifact(window: tauri::WebviewWindow, state: State<'_, App>, workspac
     #[cfg(not(windows))]
     { let _ = (window,state,workspace); Err("Artifact import is available on Windows.".into()) }
 }
+// Select a built-in review path locally. Never dispatch generated instructions here.
+#[tauri::command]
+fn suggest_mode(goal: String) -> CommandResult<&'static str> {
+    if goal.trim().is_empty() || goal.len()>23900 || goal.trim_start().starts_with('/') {
+        return Err("Enter a plain-language goal first.".into());
+    }
+    let lower = goal.to_lowercase();
+    let words: Vec<_> = lower.split(|c:char| !c.is_alphanumeric()).collect();
+    let any = |terms:&[&str]| terms.iter().any(|s|words.contains(s));
+    Ok(if any(&["file","files","folder","folders","directory","rename","mkdir","sha256"]) {
+        "files"
+    } else if any(&["website","webpage","browser","https","url"]) {
+        "browser"
+    } else if any(&["critique","proofread","review","revise"]) {
+        "team"
+    } else {
+        "agent"
+    })
+}
+
+#[test]
+fn routing_selects_review_paths_only() {
+    for (goal,mode) in [("Rename files","files"),("Review this draft","team"),
+        ("Open https://example.org","browser"),("Plan a trip","agent")] {
+        assert_eq!(suggest_mode(goal.into()).unwrap(),mode);
+    }
+    assert!(suggest_mode("/steps".into()).is_err());
+}
+
 #[tauri::command]
 fn resources(state: State<'_, App>, kind: String) -> CommandResult<Vec<Value>> { core(&state)?.resources(&kind) }
 #[tauri::command]
@@ -333,7 +362,7 @@ fn background(window:tauri::WebviewWindow)->CommandResult<()> {
 }
 
 fn main_commands() -> impl Fn(tauri::ipc::Invoke<tauri::Wry>) -> bool + Send + Sync + 'static {
-    tauri::generate_handler![lifecycle::profile,lifecycle::windows_timer,folder::choose_folder,folder::file_plan,folder::local_decision,browser::browser_action,background,public_pages,export_report,open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,stop_task,artifact,import_artifact,resources,send,provider,draft_workflow,workflow,control_workflow,review_workflow_copy,office_text,save_backup]
+    tauri::generate_handler![lifecycle::profile,lifecycle::windows_timer,folder::choose_folder,folder::file_plan,folder::local_decision,browser::browser_action,background,public_pages,export_report,open_trial,snapshot,create_workspace,activate_workspace,workspace_command,library_command,import_library,export_library,create_project,create_chat,messages,update_chat,preference,update_shortcut,task_history,stop,stop_task,artifact,import_artifact,suggest_mode,resources,send,provider,draft_workflow,workflow,control_workflow,review_workflow_copy,office_text,save_backup]
 }
 
 fn main() -> tauri::Result<()> {

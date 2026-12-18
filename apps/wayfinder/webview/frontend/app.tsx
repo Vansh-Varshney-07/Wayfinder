@@ -93,6 +93,7 @@ function App() {
   const [appearanceBusy,setAppearanceBusy]=useState(false), [layoutBusy,setLayoutBusy]=useState(false);
   const [references,setReferences]=useState<Record<string,string[]>>({});
   const [library,setLibrary]=useState<{name?:string;title?:string;description?:string;id?:string}[]>([]);
+  const [googleService,setGoogleService]=useState('gmail');
   const [account,setAccount]=useState(''), [providerStatus,setProviderStatus]=useState(''), [key,setKey]=useState(''), [setupModel,setSetupModel]=useState<Model>(blankModel), [providerBusy,setProviderBusy]=useState(false);
   const searchControl=useRef<SearchControl>(null), prompt=useRef<HTMLTextAreaElement>(null), scroll=useRef<HTMLDivElement>(null), fileInput=useRef<HTMLInputElement>(null), canvas=useRef<HTMLCanvasElement>(null);
   const widgetHeader=useRef<HTMLButtonElement>(null), widgetReturn=useRef<HTMLElement|null>(null);
@@ -407,6 +408,15 @@ function App() {
     }catch{setCopyError('Could not confirm this change. Check Activity before starting another copy.');void refresh().catch(fail);}
     finally{setSavingCopy(false);}
   }
+  async function suggestMode(){
+    try {
+      const mode=await invoke<'files'|'browser'|'team'|'agent'>('suggest_mode',{goal:draft});
+      if(currentChannel.current!==channel)return;
+      if(mode==='browser'){navigate('browser');return;}
+      setDrafts(old=>old[channel]===draft?{...old,[channel]:'/'+mode+' '+draft}:old);
+      setPlan(false);setExtra('execution');prompt.current?.focus();
+    }catch(reason){fail(reason);}
+  }
   async function send(event:FormEvent) {
     event.preventDefault(); if(!active||!draft.trim()||pending[chat]||sending.current.has(channel))return;
     const workspaceId=active, originalDraft=draft, previous=channel;
@@ -471,9 +481,9 @@ function App() {
     if(!active||providerBusy)return;
     setProviderBusy(true);setProviderStatus('Checking…');setError('');
     try {
-      const response=await invoke<{configured?:boolean;google_configured?:boolean;gmail_connected?:boolean}>('provider',{request:{workspace:active,provider:item.provider,endpoint:item.endpoint||'',operation,account,key}});
+      const response=await invoke<{configured?:boolean;google_configured?:boolean;service?:string}>('provider',{request:{workspace:active,provider:item.provider,endpoint:item.endpoint||'',operation,account,key}});
       const summary=operation==='google_status'?(response.google_configured?'Google Workspace setup is available.':'Google Workspace OAuth client is required.'):
-        operation.startsWith('gmail_')?(response.gmail_connected?'Gmail verified for this workspace.':'Gmail could not be verified.'):
+        response.service?response.service+' verified for this workspace.':
         operation==='save_key'?'API key saved in Windows credential storage.':operation==='remove_key'?'API key removed.':response.configured?'Provider credentials are available.':'Provider credentials are required.';
       setProviderStatus(summary);setKey('');await refresh();
     }catch(reason){setProviderStatus('');setKey('');fail(reason);}
@@ -707,12 +717,12 @@ function App() {
           {!modelAllowed?<Button action={()=>navigate('security')}>Manage workspace access</Button>:
             model.provider!=='ollama'&&<label><input type="checkbox" checked={permission===modelRoute} onChange={e=>setPermission(e.target.checked?modelRoute:'')}/> Allow this model to receive messages, included file text and eligible context from this chat</label>}
         </>}
-        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Review files...</Button>
+        {chatExtra==='add'&&<div className="row"><Button glyph="paperclip" action={()=>fileInput.current?.click()}>Review files...</Button><Button disabled={!draft.trim()} action={()=>void suggestMode()}>Choose mode from draft</Button>
           <label>Public page <input type="url" maxLength={1024} placeholder="https://example.org/" value={pageUrl} disabled={readingPage} onChange={e=>setPageUrl(e.target.value)}/></label>
           <button type="button" className="btn" disabled={!pageUrl.trim()||readingPage} onClick={()=>void reviewPage()}>{readingPage?'Reading…':'Review web page'}</button><Button glyph="check" action={()=>{setPlan(!plan);setExtra('');}}>{plan?'Turn off Plan mode':'Turn on Plan mode'}</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:/^\/steps(?:\s|$)/.test(draft)?draft:'/steps\n'+draft}));setExtra('execution');prompt.current?.focus();}}>Create workflow</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:'/agent '+draft.replace(/^\/(steps|team|agent)\s*/, '')}));setPlan(false);setExtra('execution');prompt.current?.focus();}}>Plan with agent</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:'/files '+draft.replace(/^\/(files|steps|team|agent)\s*/, '')}));setPlan(false);setExtra('execution');prompt.current?.focus();}}>Plan file actions</Button><Button action={()=>{setDrafts(values=>({...values,[channel]:'/team '+draft.replace(/^\/(steps|team)\s*/, '')}));setPlan(false);setExtra('execution');prompt.current?.focus();}}>Team review</Button><Button glyph="search" action={()=>searchControl.current?.open('references')}>Add Wayfinder reference</Button></div>}
         {chatExtra==='dictate'&&<p className="small">Use Windows voice typing in the message field with Win+H.</p>}
       </div>}
-      <form className="composer" onSubmit={send}><input hidden type="file" accept=".txt,.md,.markdown,.pdf,.docx,.pptx,.xlsx,.html,.htm" multiple ref={fileInput} onChange={e=>{
+      <form className="composer" onSubmit={send}><input hidden type="file" accept=".txt,.md,.markdown,.pdf,.docx,.pptx,.xlsx,.csv,.tsv,.html,.htm" multiple ref={fileInput} onChange={e=>{
         const files=Array.from(e.currentTarget.files||[]);
         e.currentTarget.value='';
         if(files.length)void reviewFiles(files).catch(fail);
@@ -726,7 +736,9 @@ function App() {
 
   function renderConnections() {
     return <><section className="settings-section"><h2>Verified connections</h2>{!data.connections.length?<p className="card-empty">No verified connections in {workspace?.name||'this workspace'}.</p>:data.connections.map(c=><div className="setting" key={c.account}><div><strong>{c.service} · {c.account}</strong><p>{workspace?.name} · {date(c.verified)}</p></div></div>)}</section>
-    <section className="settings-section"><h2>Google Workspace</h2><Button action={()=>void configure('google_status')} disabled={providerBusy}>Check Google setup</Button><div className="inline-form"><label>Google account email<input type="email" value={account} onChange={e=>setAccount(e.target.value)} /></label><div className="row"><Button primary disabled={!active||!account.trim()||providerBusy} action={()=>void configure('gmail_connect')}>Connect Gmail</Button><Button disabled={!active||!account.trim()||providerBusy} action={()=>void configure('gmail_check')}>Check connection</Button></div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section></>;
+    <section className="settings-section"><h2>Google Workspace</h2><Button action={()=>void configure('google_status')} disabled={providerBusy}>Check Google setup</Button><div className="inline-form"><label>Service<select disabled={providerBusy} value={googleService} onChange={e=>{setGoogleService(e.target.value);setProviderStatus('')}}>
+      <option value="gmail">Gmail · send mail</option><option value="docs">Google Docs · app-authorized files</option><option value="calendar">Google Calendar · view and edit events</option>
+    </select></label><label>Google account email<input type="email" value={account} onChange={e=>setAccount(e.target.value)} /></label><div className="row"><Button primary disabled={!active||!account.trim()||providerBusy} action={()=>void configure(googleService+'_connect')}>Connect account</Button><Button disabled={!active||!account.trim()||providerBusy} action={()=>void configure(googleService+'_check')}>Check connection</Button></div>{providerStatus&&<p role="status">{providerStatus}</p>}</div></section></>;
   }
 
   function renderSettings() {

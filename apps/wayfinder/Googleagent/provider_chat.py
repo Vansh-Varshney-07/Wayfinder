@@ -12,7 +12,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 from google_connection import (
     IDENTITY, SCOPES, ConnectionError, RefuseRedirects, check_connection,
-    connect, connection_lock, credential_target as google_credential_target, load_client,
+    connect, connection_lock, credential_target as google_credential_target, load_client, probe_workspace_api,
 )
 from meeting_agent import InvalidMeeting, finish_job, prepare_job, unique_json_fields
 from windows_credentials import delete_secret, read_secret, write_secret
@@ -289,7 +289,7 @@ def handle(request, *, call=request_response, get_key=lookup, store_key=write_se
     if not isinstance(request, dict) or type(request.get("version")) is not int or request["version"] != 1:
         raise ChatError("The desktop provider request is incompatible.")
     operation = request.get("operation")
-    if operation in {"google_status", "gmail_connect", "gmail_check"}:
+    if operation in {"google_status", "gmail_connect", "gmail_check", "docs_connect", "docs_check", "calendar_connect", "calendar_check"}:
         root = os.environ.get("LOCALAPPDATA")
         if not root:
             raise ChatError("Windows application data is unavailable.")
@@ -306,14 +306,17 @@ def handle(request, *, call=request_response, get_key=lookup, store_key=write_se
         account = text(request.get("account"), 254, "Google account email").strip()
         if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", account) or not account.isascii():
             raise ChatError("Enter the Google account email you want to connect.")
-        target = google_credential_target(client, scope, "gmail", account)
-        scopes = IDENTITY | {SCOPES["gmail"]}
+        capability, command = operation.split("_")
+        target = google_credential_target(client, scope, capability, account)
+        scopes = IDENTITY | {SCOPES[capability]}
         with connection_lock(settings, target):
-            if operation == "gmail_connect":
+            if command == "connect":
                 connect(client, target, account, scopes)
-            else:
-                check_connection(client, target, account, scopes)
-        return {"gmail_connected": True}
+            if command == "check" or capability != "gmail":
+                token = check_connection(client, target, account, scopes)
+                if capability != "gmail":
+                    probe_workspace_api(capability, token)
+        return {capability + "_connected": True}
     scope = text(request.get("workspace_id"), 128, "workspace identity")
     provider, endpoint = route(request.get("provider"), request.get("endpoint", ""))
     target = credential_target(scope, provider, endpoint)

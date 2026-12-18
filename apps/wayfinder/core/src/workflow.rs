@@ -19,6 +19,12 @@ pub(super) fn initialize(db: &mut Connection) -> Result<()> {
         PRIMARY KEY(workspace,task),
         FOREIGN KEY(workspace,task) REFERENCES chat_workflow_v1(workspace,task)
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS review_interval_v1(
+        workspace TEXT NOT NULL, task TEXT NOT NULL,
+        period INTEGER NOT NULL CHECK(period IN (86400000,604800000)),
+        PRIMARY KEY(workspace,task),
+        FOREIGN KEY(workspace,task) REFERENCES workflow_review_v1(workspace,task) ON DELETE CASCADE
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS scheduled_local_v1(
         workspace TEXT NOT NULL, task TEXT NOT NULL, revision INTEGER NOT NULL,
         PRIMARY KEY(workspace,task),
@@ -235,7 +241,12 @@ impl Core {
             }
             return Ok(());
         }
-        if state == "queued" && matches!(cmd.action.as_str(), "unschedule" | "cancel") {
+        let repeating = current["period"].as_i64().is_some();
+        if repeating && state == "needs_attention" && cmd.action != "unschedule" {
+            // A decision on the pending review ends its reminder series.
+            tx.execute("DELETE FROM workflow_review_v1 WHERE workspace=? AND task=?", params![w,id]).map_err(database_error)?;
+        }
+        if (state == "queued" || (repeating && state == "needs_attention")) && matches!(cmd.action.as_str(), "unschedule" | "cancel") {
             tx.execute(
                 "DELETE FROM workflow_review_v1 WHERE workspace=? AND task=?",
                 params![w, id],
@@ -254,7 +265,7 @@ impl Core {
         } else if !matches!(state, "paused" | "needs_attention" | "failed") {
             return Err("This task has ended.".into());
         }
-        if matches!(cmd.action.as_str(), "schedule" | "schedule_local") {
+        if matches!(cmd.action.as_str(), "schedule" | "schedule_local" | "schedule_daily" | "schedule_weekly") {
             let automatic = cmd.action == "schedule_local";
             if automatic {
                 provider_policy::require(&tx, w, "localSchedules")?;
@@ -269,6 +280,14 @@ impl Core {
                 params![w, id, due],
             )
             .map_err(database_error)?;
+            let period = match cmd.action.as_str() {
+                "schedule_daily" => Some(86_400_000),
+                "schedule_weekly" => Some(604_800_000),
+                _ => None,
+            };
+            if let Some(ms) = period {
+                tx.execute("INSERT INTO review_interval_v1 VALUES(?,?,?)", params![w,id,ms]).map_err(database_error)?;
+            }
             transition(
                 &tx,
                 w,
@@ -445,6 +464,7 @@ pub(super) fn read(db: &Connection, w: &str, id: &str) -> Result<Value> {
     let text: String = db
         .query_row(
             "SELECT json_object('revision',revision,'state',state,'chat',conversation_id,
+        'period',(SELECT period FROM review_interval_v1 WHERE workspace=f.workspace AND task=f.task),
         'automatic',EXISTS(SELECT 1 FROM scheduled_local_v1 a WHERE a.workspace=f.workspace AND a.task=f.task),
         'due',(SELECT due FROM workflow_review_v1 r WHERE r.workspace=f.workspace AND r.task=f.task),
         'route',json(route),'steps',json(steps),'outputs',json(outputs)) FROM chat_workflow_v1 f

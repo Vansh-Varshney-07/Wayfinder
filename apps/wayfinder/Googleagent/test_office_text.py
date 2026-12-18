@@ -15,6 +15,14 @@ def package(parts):
 
 
 class OfficeTextTests(unittest.TestCase):
+    def test_table_review(self):
+        self.assertEqual(extract(b'a,"b,c"\n=1,002', 'csv'),
+                         'Row 1 ["a", "b,c"]\nRow 2 ["=1", "002"]')
+        self.assertEqual(extract(b'a\tb', 'tsv'), 'Row 1 ["a", "b"]')
+        for data in [b'"unterminated', b'\xff', b'\x00', b',' * 256, b'a\n' * 10001]:
+            with self.assertRaises(PreviewError):
+                extract(data, 'csv')
+
     def test_word_round_trip(self):
         text = "# Summary\n\nA & B < C · 東京"
         self.assertEqual(extract(word_copy(text), "docx"), text)

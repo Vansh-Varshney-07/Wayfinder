@@ -86,6 +86,9 @@ pub async fn browser_action(
     let page = existing.ok_or("Open a session first.")?;
     let url = page.url().map_err(|e| e.to_string())?;
     site(url.as_str())?;
+    if action != "show" && !address.trim().is_empty() && site(address.trim())?.origin()!=url.origin(){
+        return Err("This action belongs to another site. Check the session address.".into());
+    }
     if action == "show" {
         page.set_focus().map_err(|e| e.to_string())?;
         return Ok(url.origin().ascii_serialization());

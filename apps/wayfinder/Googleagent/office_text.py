@@ -54,7 +54,36 @@ def spreadsheet(archive):
                 yield f"{cell.get('r', '?')}: {value}"
 
 
+def table_preview(data, fmt):
+    import csv
+    try:
+        text = data.decode("utf-8-sig")
+        if "\0" in text:
+            raise PreviewError("Binary table content is unsupported.")
+        rows = csv.reader(text.splitlines(keepends=True),
+                          delimiter="," if fmt == "csv" else "\t", strict=True)
+        result = []
+        size = 0
+        for number, row in enumerate(rows, 1):
+            if number > 10000 or len(row) > 256:
+                raise PreviewError("Table exceeds 10,000 rows or 256 columns.")
+            line = f"Row {number} " + json.dumps(row, ensure_ascii=False)
+            size += len(line) + 1
+            if size > 300000:
+                raise PreviewError("Table exceeds the review limit.")
+            result.append(line)
+        if not result:
+            raise PreviewError("Empty table.")
+        return "\n".join(result)
+    except (UnicodeError, csv.Error) as error:
+        raise PreviewError("Choose a valid UTF-8 table with quoted fields.") from error
+
+
 def extract(data, fmt):
+    if fmt in ("csv", "tsv"):
+        if len(data) > 1_000_000:
+            raise PreviewError("Table exceeds 1 MB.")
+        return table_preview(data, fmt)
     if fmt in ("htm", "html"):
         try:
             return saved_page(data)

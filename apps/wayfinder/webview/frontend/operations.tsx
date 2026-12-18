@@ -114,11 +114,30 @@ export function WindowsTimer(){
 export function BrowserPanel({workspace,address}:{workspace:string;address:string}){
   const {busy,run,notice}=useOperation();
   const [target,setTarget]=useState(''),[value,setValue]=useState('');
-  const send=(action:string)=>void run(()=>invoke<string>('browser_action',{workspace,action,address,target,value}));
+  const [queue,setQueue]=useState<{action:string;target:string;value:string;address:string}[]>([]);
+  const [pending,setPending]=useState(false);
+  const send=(action:string)=>void run(async()=>{
+    const result=await invoke<string>('browser_action',{workspace,action,address,target,value});
+    if(action==='close'){setQueue([]);setPending(false);setValue('');setTarget('');}
+    return result;
+  });
+  const next=()=>void run(async()=>{
+    const result=await invoke<string>('browser_action',{workspace,...queue[0]});
+    setPending(true);
+    return result;
+  });
   return <><h2>Interactive session</h2>
     <p>Use the HTTPS address above to open a private browser. Scripts and external resources can load. Top-level navigation stays on the same origin. Handle sign-in and sensitive fields manually.</p>
     <div className="row">{['open','show','back','reload','close'].map(action=><button key={action} className="btn" disabled={!workspace||busy||(action==='open'&&!address.trim())} onClick={()=>send(action)}>{action[0].toUpperCase()+action.slice(1)}</button>)}</div>
     <div className="row"><label>Visible label or text<input value={target} onChange={e=>setTarget(e.target.value)}/></label>
     <label>Non-sensitive field value<input autoComplete="off" value={value} onChange={e=>setValue(e.target.value)}/></label></div>
-    <div className="row">{['find','fill','click'].map(action=><button className="btn" key={action} disabled={!workspace||busy||!target.trim()} onClick={()=>send(action)}>{action[0].toUpperCase()+action.slice(1)}</button>)}</div>{notice}</>;
+    <div className="row">{['find','fill','click'].map(action=><button className="btn" key={action} disabled={!workspace||busy||!target.trim()} onClick={()=>send(action)}>{action[0].toUpperCase()+action.slice(1)}</button>)}</div>{notice}
+    <details><summary>Review a sequence of browser actions</summary>
+      <p>Queue up to 12 steps for this HTTPS address. Confirm each step and check its result in the browser before continuing.</p>
+      <div className="row">{['find','fill','click'].map(action=><button className="btn" key={action} disabled={busy||pending||!target.trim()||!address.trim()||queue.length>=12||!!queue.length&&address!==queue[0].address}
+        onClick={()=>{setQueue([...queue,{action,target,value:action==='fill'?value:'',address}]);setTarget('');setValue('')}}>Queue {action}</button>)}</div>
+      {queue.length>0&&<><p>{queue[0].address}</p><ol>{queue.map((step,i)=><li key={i}>{step.action} · {step.target}{step.action==='fill'?' · '+step.value:''}</li>)}</ol>
+        <button className="btn primary" disabled={busy} onClick={()=>pending?(setQueue(queue.slice(1)),setPending(false)):next()}>{pending?'I verified this step':'Review next action'}</button>
+        <button className="btn" disabled={busy} onClick={()=>{setPending(false);setQueue([])}}>Clear sequence</button></>}
+    </details></>;
 }

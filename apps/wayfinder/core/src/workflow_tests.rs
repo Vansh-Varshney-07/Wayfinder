@@ -174,6 +174,27 @@ fn team_review_only_uses_its_own_completed_messages() {
 }
 
 #[test]
+fn recurring_review_coalesces_missed_ticks_without_dispatch() {
+    for (action, period) in [("schedule_daily",86_400_000i64),("schedule_weekly",604_800_000)] {
+        let f = Fixture::new();
+        let due = now()+60_000;
+        let mut cmd = f.cmd(action);
+        cmd.due = Some(due);
+        f.app.control_workflow(cmd).unwrap();
+        let f = f.reopen();
+        let tick = |t| scheduler::evaluate(&mut f.app.store().unwrap().db,t).unwrap();
+        let (next, runs) = tick(due+period*3+1);
+        assert!(runs.is_empty());
+        assert_eq!(next,Some(due+period*4));
+        assert_eq!(f.app.snapshot().unwrap()["tasks"][0]["state"],"needs_attention");
+        assert_eq!(f.view()["period"],period);
+        f.app.control_workflow(f.cmd("unschedule")).unwrap();
+        assert_eq!(tick(due+period*5).0,None);
+        assert!(f.view()["period"].is_null());
+    }
+}
+
+#[test]
 fn scheduled_review_survives_restart_and_becomes_due_once() {
     let f = Fixture::new();
     let due = now() + 60_000;

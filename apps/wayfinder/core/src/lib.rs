@@ -1,3 +1,5 @@
+#[path = "../../resource_scan.rs"]
+mod resource_scan;
 #[path = "../../desktop/src/meeting_artifacts.rs"]
 pub mod meeting_artifacts;
 #[path = "../../desktop/src/workspace_store.rs"]
@@ -97,7 +99,7 @@ pub struct ChatRequest {
 
 #[derive(Deserialize)]
 #[serde(rename_all = "snake_case")]
-pub enum ProviderOperation { Status, SaveKey, RemoveKey, GoogleStatus, GmailConnect, GmailCheck }
+pub enum ProviderOperation { Status, SaveKey, RemoveKey, GoogleStatus, GmailConnect, GmailCheck, DocsConnect, DocsCheck, CalendarConnect, CalendarCheck }
 
 #[derive(Deserialize)]
 pub struct ProviderRequest {
@@ -217,7 +219,7 @@ impl Core {
          "tasks":snapshot.tasks.iter().map(|row| {
             let project = row.conversation.as_deref().and_then(|id| chats.iter().find(|c| c["id"].as_str()==Some(id))).and_then(|c| c["project"].as_str());
             let due=schedules.get(&row.id);
-            let state=if due.is_some(){"scheduled"}else{row.state.as_str()};
+            let state=if due.is_some() && row.state=="queued"{"scheduled"}else{row.state.as_str()};
             json!({"due":due,"trial":trial_task.as_ref()==Some(&row.id),"copy":copies.contains_key(&row.id),"output":copies.get(&row.id),"id":row.id,"title":row.title,"state":state,"stage":row.stage,"recorded":row.recorded,"project":project,"conversation":row.conversation})
          }).collect::<Vec<_>>(),
          "events":events(&snapshot.workspace_activity),"globalEvents":events(&snapshot.global_activity),"library":library_items,
@@ -515,7 +517,7 @@ impl Core {
     }
     pub fn office_text(&self, workspace:&str,format:&str,encoded:String)->Result<String> {
         selected_workspace(&*self.store()?,workspace)?;
-        if !matches!(format,"docx"|"pptx"|"xlsx"|"html"|"htm") || encoded.len()>1_333_336 {
+        if !matches!(format,"docx"|"pptx"|"xlsx"|"csv"|"tsv"|"html"|"htm") || encoded.len()>1_333_336 {
             return Err("Choose a supported Office file up to 1 MB.".into());
         }
         let request=json!({"operation":"office_text","format":format,"encoded":encoded});
@@ -549,13 +551,25 @@ impl Core {
         let operation = match args.operation {
             ProviderOperation::Status => "status", ProviderOperation::SaveKey => "save_key", ProviderOperation::RemoveKey => "remove_key",
             ProviderOperation::GoogleStatus => "google_status",ProviderOperation::GmailConnect=>"gmail_connect",ProviderOperation::GmailCheck=>"gmail_check",
+            ProviderOperation::DocsConnect=>"docs_connect",ProviderOperation::DocsCheck=>"docs_check",
+            ProviderOperation::CalendarConnect=>"calendar_connect",ProviderOperation::CalendarCheck=>"calendar_check",
         };
         if args.key.len()>4096 || args.account.len()>254 || args.endpoint.len()>512 { return Err("The provider setup values are too long.".into()); }
         let reply = provider_worker::run_adapter(json!({"version":1,"operation":operation,"workspace_id":args.workspace,"provider":args.provider,"endpoint":args.endpoint,"account":args.account,"key":args.key}),&AtomicBool::new(false))?;
-        if reply["gmail_connected"].as_bool()==Some(true) {
-            self.store()?.db.execute("INSERT INTO desktop_connection VALUES (?,'Gmail',?,?) ON CONFLICT(workspace,service,account) DO UPDATE SET verified=excluded.verified",params![args.workspace,args.account.trim(),now()]).map_err(database_error)?;
+        let service = match operation {
+            "gmail_connect" | "gmail_check" => Some(("Gmail","gmail_connected")),
+            "docs_connect" | "docs_check" => Some(("Google Docs","docs_connected")),
+            "calendar_connect" | "calendar_check" => Some(("Google Calendar","calendar_connected")),
+            _ => None,
+        };
+        if let Some((name,flag)) = service {
+            if reply[flag].as_bool()!=Some(true) {return Err("Google account verification failed.".into());}
+            let store=self.store()?;
+            active_workspace(&store, &args.workspace)?;
+            store.db.execute("INSERT INTO desktop_connection VALUES (?,?,?,?) ON CONFLICT(workspace,service,account) DO UPDATE SET verified=excluded.verified",params![args.workspace,name,args.account.trim(),now()]).map_err(database_error)?;
+            return Ok(json!({"service":name,"gmail_connected":name=="Gmail"}));
         }
-        Ok(json!({"configured":reply["configured"],"google_configured":reply["google_configured"],"gmail_connected":reply["gmail_connected"]}))
+        Ok(json!({"configured":reply["configured"],"google_configured":reply["google_configured"]}))
     }
     pub fn artifact(&self, workspace: String, id: String) -> Result<Value> {
         let preview=self.store()?.apply(Request::PreviewMeetingArtifact{workspace,id}).map_err(report)?.artifact_preview.ok_or("Artifact unavailable.")?;
@@ -565,26 +579,29 @@ impl Core {
         self.store()?.apply(Request::ImportMeetingArtifact { workspace, source }).map(drop).map_err(report)
     }
     pub fn resources(&self, kind:&str) -> Result<Vec<Value>> {
-        if kind == "tools" {
-            let catalog: Value = serde_json::from_str(include_str!("../../Googleagent/tool_library.json")).map_err(|_| "Unable to read tool catalog.")?;
-            return Ok(catalog["groups"].as_array().cloned().unwrap_or_default());
+        use resource_scan::Kind;
+        let category = match kind {
+            "tools" => Kind::Tools,
+            "skills" => Kind::Skills,
+            "agents" => Kind::Agents,
+            "automations" => Kind::Automations,
+            _ => return Err("Unknown resource type.".into()),
+        };
+        let mut output = Vec::new();
+        if category == Kind::Tools {
+            let catalog: Value = serde_json::from_str(include_str!("../../Googleagent/tool_library.json"))
+                .map_err(|_| "Unable to read tool catalog.")?;
+            output = catalog["groups"].as_array().cloned().ok_or("Missing tool groups.")?;
         }
-        if !["skills","agents","automations"].contains(&kind) { return Err("Unknown resource type.".into()); }
-        let root=self.root.join("library").join(kind);
-        std::fs::create_dir_all(&root).map_err(|_| "Could not open this resource library.")?;
-        let mut output=Vec::new();
-        for path in std::fs::read_dir(root).into_iter().flatten().flatten().take(300).map(|entry|entry.path()) {
-            let Ok(metadata)=path.symlink_metadata() else {continue};
-            if metadata.is_symlink() {continue}
-            let descriptor=if metadata.is_dir(){path.join("resource.json")}else{path.clone()};
-            if descriptor.extension().is_none_or(|ext|ext!="json") || descriptor.symlink_metadata().is_err_and(|_|true) {continue}
-            if descriptor.symlink_metadata().is_ok_and(|meta|meta.is_file()&&!meta.is_symlink()&&meta.len()<=16384)
-                && let Ok(raw)=std::fs::read_to_string(descriptor)
-                && let Ok(value)=serde_json::from_str::<Value>(&raw)
-                && value["kind"].as_str()==Some(kind)
-                && let Some(label)=value["name"].as_str() {
-                output.push(json!({"name":label,"description":value["description"]}));
-            }
+        let scan = resource_scan::scan_user_folder(Some(&self.root), category)
+            .map_err(|_| "Could not open this resource library.")?;
+        for entry in scan.entries {
+            let name = if category == Kind::Tools {
+                format!("Local tool · {}", entry.name)
+            } else {
+                entry.name
+            };
+            output.push(json!({"name":name,"description":entry.description,"source":"local"}));
         }
         Ok(output)
     }

@@ -328,3 +328,7 @@ The 58 exported HTML views inform one shared workspace strip, an agenda on Home,
 
 Compiled WebView assets were rendered in Edge with synthetic records at 1200 × 800 and Home at 700 × 520. The frontend fixture exercised preview, cancel and apply for 34 themes. The core appearance integration test separately saved both mode choices and reopened each palette in explicit and System mode. These checks do not establish complete visual parity across 58 exports, live provider behavior or native assistive technology support.
 Home task summaries were verified as a two-by-two grid at 1200 × 800 in Dracula and 700 × 520 in Wayfinder Light with sample records. Below 580 px of available grid width they stack.
+
+## Backend integration checks
+
+The desktop commands expose draft routing, fixed-interval review reminders, browser sequences, CSV and TSV previews and separate Google connection choices. TypeScript and the frontend build passed. Rust tests cover recurrence after restart, missed intervals, removal and routing. Worker tests used mocked Google connections. The packaged app opened an isolated workspace. Live OAuth, third-party browser workflows and signed updates still need qualification.

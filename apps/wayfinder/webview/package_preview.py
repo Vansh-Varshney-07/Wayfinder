@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 ROOT = Path(__file__).resolve().parent
 PYTHON = Path(sys.base_prefix)
 WORKERS = (
-    "artifacts.py", "google_connection.py", "meeting_agent.py", "office_text.py",
+    "artifacts.py", "google_connection.py", "google_tools.py", "meeting_agent.py", "office_text.py",
     "provider_chat.py", "tool_library.json", "web_source.py", "public_page.py", "windows_credentials.py",
 )
 
