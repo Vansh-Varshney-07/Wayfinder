@@ -383,6 +383,69 @@ fn local_schedule_is_single_use_and_bound_to_revision() {
 }
 
 #[test]
+fn failed_review_delete_rolls_back_grant_task_and_history_before_retry() {
+    let f = Fixture::new();
+    let due = now() + 60_000;
+    f.app
+        .preferences(&format!("localSchedules:{}", f.w), json!(true))
+        .unwrap();
+    let mut cmd = f.cmd("schedule_local");
+    cmd.due = Some(due);
+    f.app.control_workflow(cmd).unwrap();
+    let before = f.view();
+    let history = f.app.task_history(&f.w, &f.id).unwrap();
+    {
+        let mut store = f.app.store().unwrap();
+        store
+            .db
+            .execute_batch(
+                "CREATE TEMP TRIGGER abort_review BEFORE DELETE ON workflow_review_v1
+                 BEGIN SELECT RAISE(ABORT, 'fixture'); END;",
+            )
+            .unwrap();
+        assert!(scheduler::evaluate(&mut store.db, due).is_err());
+        store.db.execute_batch("DROP TRIGGER abort_review").unwrap();
+    }
+    assert_eq!(f.view(), before);
+    assert_eq!(f.app.task_history(&f.w, &f.id).unwrap(), history);
+    let f = f.reopen();
+    let tick = || {
+        scheduler::evaluate(&mut f.app.store().unwrap().db, due)
+            .unwrap()
+            .1
+    };
+    assert_eq!(tick().len(), 1);
+    assert!(tick().is_empty());
+    assert_eq!(f.view()["automatic"], 0);
+}
+
+#[test]
+fn rejected_scheduled_dispatch_reports_failure_without_replaying() {
+    let f = Fixture::new();
+    f.app
+        .preferences(&format!("localSchedules:{}", f.w), json!(true))
+        .unwrap();
+    let mut cmd = f.cmd("schedule_local");
+    cmd.due = Some(now() + 60_000);
+    f.app.control_workflow(cmd).unwrap();
+    // Simulate a revoked preference after a grant was persisted. The dispatch
+    // check must refuse the run before opening a provider connection.
+    f.app
+        .store()
+        .unwrap()
+        .db
+        .execute_batch(
+            "UPDATE workflow_review_v1 SET due=1;
+         DELETE FROM desktop_preferences WHERE key LIKE 'localSchedules:%';",
+        )
+        .unwrap();
+    assert!(f.app.run_due_once().is_err());
+    assert_eq!(f.view()["state"], "needs_attention");
+    assert_eq!(f.view()["automatic"], 0);
+    assert_eq!(f.app.run_due_once().unwrap(), 0);
+}
+
+#[test]
 fn cancelled_schedule_cannot_dispatch() {
     let f = Fixture::new();
     let due = now() + 60000;

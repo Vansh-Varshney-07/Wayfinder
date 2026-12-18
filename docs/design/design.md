@@ -114,7 +114,7 @@ The PRD v1.0 inherits a TAD (Technical Architecture Document) that is referenced
 | Layer | Intended responsibility | Baseline |
 |---|---|---|
 | Desktop shell | Native Windows application, windowing, OS integration and packaging | Tauri 2 |
-| UI | React + TypeScript screens, state, navigation and user interactions | React / TypeScript |
+| UI | SolidJS + TypeScript screens, view state, navigation and user interactions | SolidJS / TypeScript |
 | Trusted native core | Policy enforcement, permissions, tool gateway, scheduler, data access, concurrency, task lifecycle and durable state | Rust |
 | AI/data runtime | Model calls, agent orchestration, retrieval, document/data analysis and worker execution | Python runtime, controlled by the trusted core |
 | Local authoritative persistence | Tasks, runs, configuration, grants, approvals, receipts, workspace metadata and durable app state | SQLite, managed by Rust; WAL and migrations are part of the baseline |

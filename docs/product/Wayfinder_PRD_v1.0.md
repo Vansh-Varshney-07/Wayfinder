@@ -35,7 +35,7 @@ These experiences share a common execution foundation: scoped workspaces, task p
 - Windows desktop; initial implementation is local-first and single-user.
 - No mandatory cloud control plane or always-on cloud dependency for local non-AI capabilities.
 - Normal operation must not require administrator privileges.
-- Rust is the trusted execution/policy/data control plane; Python provides the AI and data runtime; React/TypeScript renders the interface in Tauri 2.
+- Rust is the trusted execution/policy/data control plane; Python provides the AI and data runtime; SolidJS/TypeScript renders the interface in Tauri 2.
 - Known workflows can execute directly; open-ended work can use an orchestrator, but both pass through one shared, secured workflow engine.
 - Agents receive only task-appropriate tools and workspace-scoped data; a search ranking or model suggestion cannot authorize access.
 - Browser interaction is in scope; **general Windows-wide mouse/keyboard GUI automation is explicitly out of scope** under Decision 17.
