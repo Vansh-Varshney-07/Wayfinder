@@ -22,7 +22,15 @@ def xml(archive, path):
 
 
 def text_runs(node):
-    return "".join(run.text or "" for run in node.iterfind(".//{*}t"))
+    controls = {"tab": "\t", "br": "\n", "cr": "\n"}
+    parts = []
+    for run in node.iter():
+        tag = run.tag.split("}")[-1]
+        if tag == "t":
+            parts.append(run.text or "")
+        elif tag in controls and not any(k.split("}")[-1] == "pos" for k in run.attrib):
+            parts.append(controls[tag])
+    return "".join(parts)
 
 
 def numbered_parts(archive, pattern):
@@ -33,13 +41,49 @@ def numbered_parts(archive, pattern):
     return sorted(matches)
 
 
+def ordered_parts(archive, slides=False):
+    if slides:
+        root, manifest, selector = "ppt", "presentation.xml", "{*}sldIdLst/{*}sldId"
+        pattern = r"ppt/slides/slide(\d+)\.xml"
+    else:
+        root, manifest, selector = "xl", "workbook.xml", "{*}sheets/{*}sheet"
+        pattern = r"xl/worksheets/sheet(\d+)\.xml"
+    available = {path: number for number, path in numbered_parts(archive, pattern)}
+    index = f"{root}/{manifest}"
+    if index not in archive.namelist():
+        for path, number in available.items():
+            yield number, path, ""
+        return
+    rels = f"{root}/_rels/{manifest}.rels"
+    if rels not in archive.namelist():
+        raise PreviewError("Missing Office relationships.")
+    targets = {}
+    for rel in xml(archive, rels).findall("{*}Relationship"):
+        key = rel.get("Id")
+        if not key or key in targets:
+            raise PreviewError("Invalid Office relationship ID.")
+        target = rel.get("Target", "")
+        path = target[1:] if target.startswith("/") else f"{root}/{target}"
+        targets[key] = path if rel.get("TargetMode", "Internal") == "Internal" else None
+    for entry in xml(archive, index).findall(selector):
+        if entry.get("state", "visible") != "visible":
+            continue
+        ids = [v for k, v in entry.items() if k.endswith("}id")]
+        path = targets.get(ids[0]) if len(ids) == 1 else None
+        if path not in available:
+            raise PreviewError("Missing, external or duplicate Office part.")
+        yield available.pop(path), path, entry.get("name", "")
+
+
 def spreadsheet(archive):
     strings = []
     if "xl/sharedStrings.xml" in archive.namelist():
         strings = [text_runs(item) for item in xml(archive, "xl/sharedStrings.xml").findall("{*}si")]
-    for number, path in numbered_parts(archive, r"xl/worksheets/sheet(\d+)\.xml"):
-        yield f"### Worksheet part {number}"
-        for cell in xml(archive, path).iterfind(".//{*}sheetData/{*}row/{*}c"):
+    for number, path, name in ordered_parts(archive):
+        heading = f"### Worksheet part {number}" + (f" — {name}" if name else "")
+        rows = xml(archive, path).iterfind(".//{*}sheetData/{*}row")
+        for cell in (c for row in rows if row.get("hidden") not in ("1", "true")
+                     for c in row.iterfind("{*}c")):
             value = cell.findtext("{*}v", "")
             if cell.find("{*}f") is not None:
                 value = "[Formula omitted]"
@@ -51,6 +95,9 @@ def spreadsheet(archive):
             elif cell.get("t") == "inlineStr":
                 value = text_runs(cell)
             if value:
+                if heading:
+                    yield heading
+                    heading = None
                 yield f"{cell.get('r', '?')}: {value}"
 
 
@@ -114,16 +161,19 @@ def extract(data, fmt):
             for paragraph in xml(archive, "word/document.xml").iterfind(".//{*}p"):
                 append(text_runs(paragraph))
         elif fmt == "pptx":
-            for number, path in numbered_parts(archive, r"ppt/slides/slide(\d+)\.xml"):
+            for number, path, _ in ordered_parts(archive, slides=True):
+                slide = xml(archive, path)
+                if slide.get("show") in ("0", "false"):
+                    continue
                 append(f"### Slide part {number}")
-                for paragraph in xml(archive, path).iterfind(".//{*}p"):
+                for paragraph in slide.iterfind(".//{*}p"):
                     append(text_runs(paragraph))
         elif fmt == "xlsx":
             for line in spreadsheet(archive):
                 append(line)
         else:
             raise PreviewError("Unsupported document type.")
-        if not any(line.strip() and not re.fullmatch(r"### (Slide|Worksheet) part \d+",line) for line in lines):
+        if not any(line.strip() and (fmt != "pptx" or not re.fullmatch(r"### Slide part \d+", line)) for line in lines):
             raise PreviewError("No readable Office text.")
         return "\n".join(lines).strip()
 

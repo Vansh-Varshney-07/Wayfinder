@@ -48,6 +48,42 @@ class OfficeTextTests(unittest.TestCase):
         })
         self.assertEqual(extract(data, "xlsx"), "### Worksheet part 1\nA1: Shared\nB1: [Formula omitted]")
 
+    def test_word_controls(self):
+        body = '<p><t>A</t><tab/><t>B</t><br/><t>C</t><cr/><t>D</t></p>'
+        self.assertEqual(extract(package({"word/document.xml": f"<body>{body}</body>"}), "docx"),
+                         "A\tB\nC\nD")
+
+    def test_workbook_metadata(self):
+        parts = {
+            "xl/workbook.xml": '<workbook xmlns:r="urn:rel"><sheets><sheet r:id="a" name="Costs"/>'
+                '<sheet state="veryHidden" r:id="b"/></sheets></workbook>',
+            "xl/_rels/workbook.xml.rels": '<Relationships><Relationship Id="a" Target="/xl/worksheets/sheet2.xml"/>'
+                '<Relationship Id="b" Target="worksheets/sheet1.xml"/></Relationships>',
+            "xl/worksheets/sheet1.xml": "<invalid",
+            "xl/worksheets/sheet2.xml": '<worksheet><sheetData><row hidden="1"><c><v>99</v></c></row>'
+                '<row><c r="A2"><v>12</v></c></row></sheetData></worksheet>',
+        }
+        self.assertEqual(extract(package(parts), "xlsx"), "### Worksheet part 2 — Costs\nA2: 12")
+
+    def test_slide_order_and_relationship_validation(self):
+        rels = "ppt/_rels/presentation.xml.rels"
+        parts = {
+            "ppt/presentation.xml": '<presentation xmlns:r="urn:rel"><sldIdLst>'
+                '<sldId id="1" r:id="b"/><sldId r:id="c"/><sldId r:id="a"/></sldIdLst></presentation>',
+            rels: "<Relationships>" + "".join(
+                f'<Relationship Id="{key}" Target="slides/slide{i}.xml"/>'
+                for i, key in enumerate("abc", 1)) + "</Relationships>",
+            "ppt/slides/slide1.xml": "<slide><p><t>Last</t></p></slide>",
+            "ppt/slides/slide2.xml": "<slide><p><t>First</t></p></slide>",
+            "ppt/slides/slide3.xml": '<slide show="0"><p><t>Hidden</t></p></slide>',
+        }
+        self.assertEqual(extract(package(parts), "pptx"), "### Slide part 2\nFirst\n### Slide part 1\nLast")
+        for target in ('TargetMode="External" Target="slides/slide2.xml"', 'Target="slides/slide1.xml"',
+                       'Target="slides/slide4.xml"'):
+            broken = parts[rels].replace('Target="slides/slide2.xml"', target)
+            with self.assertRaises(PreviewError):
+                extract(package({**parts, rels: broken}), "pptx")
+
     def test_unsupported_packages(self):
         for data in [
             {"word/document.xml": "<!DOCTYPE x><x/>"},
