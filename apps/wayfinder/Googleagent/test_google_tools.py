@@ -77,6 +77,25 @@ class GoogleToolsTests(unittest.TestCase):
         self.assertEqual(dispatch(tool, authorize=grant, verify_only=True, transport=transport),
                          {"status": "needs_reconciliation"})
 
+    def test_document_reconciliation_follows_pages_without_replaying_writes(self):
+        tool = request("docs.create", title="Notes", body="Reviewed")
+        doc = {"id": "file-1", "mimeType": "application/vnd.google-apps.document",
+               "appProperties": {"wayfinderIntent": tool.fingerprint}}
+
+        def check(first, last):
+            pages = iter([{"files": first, "nextPageToken": "a+b"}, last])
+            def transport(url, _token):
+                page = next(pages)
+                if page is last:
+                    self.assertEqual(parse_qs(urlsplit(url).query)["pageToken"], ["a+b"])
+                return page
+            return dispatch(tool, authorize=grant, verify_only=True, transport=transport)["status"]
+
+        self.assertEqual(check([], {"files": [doc]}), "confirmed")
+        self.assertEqual(check([doc], {"files": [doc]}), "needs_reconciliation")
+        self.assertEqual(check([doc], {"files": [], "nextPageToken": "a+b"}), "needs_reconciliation")
+        self.assertEqual(check([doc], {"files": [], "incompleteSearch": True}), "needs_reconciliation")
+
     def test_calendar_create_honors_reviewed_calendar_zone_and_invitees(self):
         tool = request("calendar.create", title="Follow-up", calendar_id="calendar@example.com",
                        start="2026-12-10T10:00:00+05:30", end="2026-12-10T10:30:00+05:30",
@@ -88,14 +107,22 @@ class GoogleToolsTests(unittest.TestCase):
             self.assertEqual(payload["start"], {"dateTime": "2026-12-10T10:00:00+05:30"})
             self.assertEqual(payload["attendees"], [{"email": "attendee@example.com"}])
             self.assertEqual(payload["id"], tool.fingerprint)
-            return payload
+            return {**payload, "status": "confirmed"}
 
         self.assertEqual(dispatch(tool, authorize=grant, transport=transport)["status"], "confirmed")
-        lookup = lambda *_: {"id": tool.fingerprint, "extendedProperties": {
+        lookup = lambda *_: {"id": tool.fingerprint, "status": "confirmed", "summary": "Follow-up",
+            "attendees": [{"email": "attendee@example.com"}],
+            "start": {"dateTime": "2026-12-10T04:30:00Z"}, "end": {"dateTime": "2026-12-10T05:00:00Z"},
+            "extendedProperties": {
             "private": {"wayfinderIntent": tool.fingerprint},
         }}
         self.assertEqual(dispatch(tool, authorize=grant, verify_only=True, transport=lookup)["id"],
                          tool.fingerprint)
+        for changed in ({"status": "cancelled"}, {"attendees": []}, {"summary": "Other"},
+                        {"end": {"dateTime": "2026-12-10T05:30:00Z"}}, {"start": {}}):
+            with self.assertRaises(ToolError) as error:
+                dispatch(tool, authorize=grant, verify_only=True, transport=lambda *_: {**lookup(), **changed})
+            self.assertEqual(error.exception.status, "needs_reconciliation")
 
     def test_calendar_list_reuses_checked_range_and_page_token(self):
         tool = request("calendar.list", calendar_id="primary", start="2026-12-10T10:00:00Z",

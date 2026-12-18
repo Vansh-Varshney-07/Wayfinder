@@ -15,7 +15,7 @@ if (action === 'find') {
 const normalize = s => (s||'').trim().replace(/\s+/g,' ').toLowerCase();
 const selector = action==='fill' ? 'input,textarea' : 'a,button,[role=button],input[type=submit]';
 const matches = Array.from(document.querySelectorAll(selector)).filter(el=>{
-  if (!el.getClientRects().length || el.disabled || el.closest('[hidden],[inert]') || getComputedStyle(el).visibility!=='visible') return false;
+  if (!el.getClientRects().length || el.disabled || el.closest('[hidden],[inert],[aria-disabled="true"],:disabled') || getComputedStyle(el).visibility!=='visible') return false;
   return [el.getAttribute('aria-label'),el.placeholder,el.innerText,el.type==='submit'?el.value:null,...Array.from(el.labels||[],x=>x.innerText)].some(s=>normalize(s)===normalize(target));
 });
 if (matches.length!==1) return notify('Expected exactly one visible match. Found '+matches.length+'.');
@@ -27,8 +27,14 @@ if(action==='click') return el.click();
 if(el.readOnly || !['text','search','email','url','textarea'].includes(el.type) ||
    /password|one-time-code|cc-|card|security code|passcode|otp/i.test([el.autocomplete,el.name,el.id,target].join(' '))) return notify('Fill this field manually.');
 el.focus();
+if (!el.isConnected || location.href !== url || el.readOnly || el.disabled) return notify('Field changed. Check the page before continuing.');
 const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;
 Object.getOwnPropertyDescriptor(proto,'value').set.call(el,value);
 el.dispatchEvent(new Event('input',{bubbles:true}));
 el.dispatchEvent(new Event('change',{bubbles:true}));
-notify('Field filled. Check before submitting.');
+requestAnimationFrame(()=>{
+  if (location.href !== url) return;
+  notify(el.isConnected && el.value===value
+    ? 'Field filled. Check before submitting.'
+    : 'The page changed or rejected the value. Review the field manually.');
+});

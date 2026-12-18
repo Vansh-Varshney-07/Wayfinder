@@ -289,7 +289,7 @@ def dispatch(tool, *, authorize, verify_only=False, transport=google_json):
             "description": args.get("description", ""),
             "extendedProperties": {"private": {"wayfinderIntent": marker}},
         })
-        return calendar_receipt(event, marker)
+        return calendar_receipt(event, marker, args)
 
     sender = addresses([grant.email])[0]
     mail = EmailMessage(policy=SMTP)
@@ -308,11 +308,20 @@ def has_marker(item, marker):
     return isinstance(properties, dict) and properties.get("wayfinderIntent") == marker
 
 
-def calendar_receipt(event, marker):
+def calendar_receipt(event, marker, args):
     properties = event.get("extendedProperties")
     private = properties.get("private") if isinstance(properties, dict) else None
-    if (event.get("id") != marker or not isinstance(private, dict)
-            or private.get("wayfinderIntent") != marker or event.get("status") == "cancelled"):
+    try:
+        times_match = all(datetime.fromisoformat(event[key]["dateTime"]) == date_time(args[key])
+                          for key in ("start", "end"))
+        guests = sorted(item["email"].casefold() for item in event["attendees"])
+    except (KeyError, TypeError, ValueError, AttributeError):
+        times_match = False
+    if (not times_match or guests != sorted(email.casefold() for email in args["attendees"])
+            or event.get("attendeesOmitted") or event.get("summary") != args["title"]
+            or event.get("description", "") != args.get("description", "")
+            or event.get("id") != marker or not isinstance(private, dict)
+            or private.get("wayfinderIntent") != marker or event.get("status") != "confirmed"):
         raise ToolError("needs_reconciliation", "Google did not confirm the matching calendar event.")
     return {"status": "confirmed", "id": marker}
 
@@ -321,19 +330,31 @@ def verify_receipt(name, args, marker, get):
     if name == "calendar.create":
         url = CALENDAR + quote(args["calendar_id"], safe="") + "/events/" + marker
         try:
-            return calendar_receipt(get(url), marker)
+            return calendar_receipt(get(url), marker, args)
         except ToolError as error:
             if error.status != "not_found":
                 raise
     elif name == "docs.create":
         query = {"q": f"trashed = false and appProperties has {{ key='wayfinderIntent' and value='{marker}' }}",
                  "fields": "nextPageToken,incompleteSearch,files(id,mimeType,appProperties)", "pageSize": 10}
-        result = get(DRIVE + "?" + urlencode(query))
-        files = result.get("files")
-        if (not result.get("nextPageToken") and not result.get("incompleteSearch")
-                and isinstance(files, list) and len(files) == 1 and isinstance(files[0], dict)
-                and files[0].get("mimeType") == DOC_TYPE and has_marker(files[0], marker)):
-            return docs_receipt(files[0], write=True)
+        files = []
+        seen = set()
+        for _ in range(5):
+            result = get(DRIVE + "?" + urlencode(query))
+            page = result.get("files")
+            if result.get("incompleteSearch") or not isinstance(page, list) or len(files) + len(page) > 1:
+                break
+            files.extend(page)
+            token = result.get("nextPageToken")
+            if token is None:
+                if (files and isinstance(files[0], dict) and files[0].get("mimeType") == DOC_TYPE
+                        and has_marker(files[0], marker)):
+                    return docs_receipt(files[0], write=True)
+                break
+            if not isinstance(token, str) or not 0 < len(token) <= 2048 or token in seen:
+                break
+            seen.add(token)
+            query["pageToken"] = token
     elif name == "gmail.send":
         return {"status": "needs_reconciliation", "message_id": f"<{marker}@wayfinder.invalid>"}
     else:

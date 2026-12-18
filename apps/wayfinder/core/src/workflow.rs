@@ -73,6 +73,10 @@ pub(super) fn transition(
     if changed != 1 {
         return Err("This task has already ended.".into());
     }
+    if matches!(state, "failed" | "paused" | "cancelled") {
+        tx.execute("DELETE FROM workflow_review_v1 WHERE workspace=? AND task=?",
+            params![w,id]).map_err(database_error)?;
+    }
     tx.execute(
         "INSERT INTO activity_event(workspace_id,id,task_id,kind,redacted_summary,recorded_at_ms)
         VALUES (?,lower(hex(randomblob(16))),?,'workflow_'||?,?,?)",
@@ -242,7 +246,7 @@ impl Core {
             return Ok(());
         }
         let repeating = current["period"].as_i64().is_some();
-        if repeating && state == "needs_attention" && cmd.action != "unschedule" {
+        if repeating && state == "needs_attention" && cmd.action != "unschedule" && !cmd.scheduled {
             // A decision on the pending review ends its reminder series.
             tx.execute("DELETE FROM workflow_review_v1 WHERE workspace=? AND task=?", params![w,id]).map_err(database_error)?;
         }
@@ -265,8 +269,9 @@ impl Core {
         } else if !matches!(state, "paused" | "needs_attention" | "failed") {
             return Err("This task has ended.".into());
         }
-        if matches!(cmd.action.as_str(), "schedule" | "schedule_local" | "schedule_daily" | "schedule_weekly") {
-            let automatic = cmd.action == "schedule_local";
+        if matches!(cmd.action.as_str(), "schedule" | "schedule_local" | "schedule_daily" | "schedule_weekly"
+            | "schedule_local_daily" | "schedule_local_weekly") {
+            let automatic = cmd.action.starts_with("schedule_local");
             if automatic {
                 provider_policy::require(&tx, w, "localSchedules")?;
                 provider_policy::scheduled(&current)?;
@@ -281,11 +286,14 @@ impl Core {
             )
             .map_err(database_error)?;
             let period = match cmd.action.as_str() {
-                "schedule_daily" => Some(86_400_000),
-                "schedule_weekly" => Some(604_800_000),
+                "schedule_daily" | "schedule_local_daily" => Some(86_400_000),
+                "schedule_weekly" | "schedule_local_weekly" => Some(604_800_000),
                 _ => None,
             };
             if let Some(ms) = period {
+                if automatic && current["outputs"] != json!([]) {
+                    return Err("Start a fresh workflow for recurring local runs.".into());
+                }
                 tx.execute("INSERT INTO review_interval_v1 VALUES(?,?,?)", params![w,id,ms]).map_err(database_error)?;
             }
             transition(
@@ -293,7 +301,9 @@ impl Core {
                 w,
                 id,
                 "queued",
-                if automatic {
+                if automatic && period.is_some() {
+                    "Approved recurring local runs until cancelled, paused or failed."
+                } else if automatic {
                     "Approved one scheduled local run."
                 } else {
                     "Scheduled for review. Approval required before sending."
@@ -526,6 +536,9 @@ pub(super) fn checkpoint(tx: &Transaction<'_>, w: &str, id: &str, sequence: i64)
     tx.execute("UPDATE chat_workflow_v1 SET outputs=json_insert(outputs,'$[#]',?) WHERE workspace=? AND task=?",
         params![sequence,w,id]).map_err(database_error)?;
     verify_outputs(tx, w, id)?;
+    if done == total && current["period"].is_i64() {
+        scheduler::finish_series_run(tx, w, id, &current)?;
+    }
     let state = if done == total {
         "completed"
     } else {

@@ -339,4 +339,8 @@ The Tauri application and practice window now use SolidJS. Retain the existing s
 
 ## Backend integration checks
 
+The workflow Schedule panel separates review reminders from approval for one or repeated Ollama runs. Use explicit intervals on the approval button. Only fresh workflows can repeat automatically. A successful occurrence saves its replies and creates a separate queued task in the same chat. Missed intervals combine into one run. Failure, pause or cancellation stops the series. Disabling local schedules revokes pending approvals. These are fixed intervals, so local clock times can shift with daylight saving.
+
+TypeScript, the desktop build and shell tests passed. Rust fixtures covered restart, distinct occurrences, failure and permission revocation. Browser fixtures checked field replacement and immediate value rejection. Google receipt tests used simulated responses. Live provider execution, external websites and visual review of the cadence controls remain unverified.
+
 The desktop commands expose draft routing, fixed-interval review reminders, browser sequences, CSV and TSV previews and separate Google connection choices. TypeScript and the frontend build passed. Rust tests cover recurrence after restart, missed intervals, removal and routing. Worker tests used mocked Google connections. The packaged app opened an isolated workspace. Live OAuth, third-party browser workflows and signed updates still need qualification.

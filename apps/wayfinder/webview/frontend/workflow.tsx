@@ -58,7 +58,7 @@ function Workflow(props: Props) {
             revision = next.revision;
             setFlow(next);
           }
-          if (next.due) {
+          if (next.due && next.state !== 'running') {
             timer = window.setTimeout(load, Math.max(1000, Math.min(60000, next.due - Date.now() + 300)));
           } else if (next.state === 'running' || next.state === 'queued' || busy()) {
             timer = window.setTimeout(load, 750);
@@ -231,14 +231,14 @@ function Workflow(props: Props) {
                         opens.
                       </p>
                       <label>
-                        Review reminder
+                        Frequency
                         <select value={cadence()} onChange={e=>setCadence(e.currentTarget.value)}>
                           <option value="schedule">Once</option>
                           <option value="schedule_daily">Every 24 hours</option>
                           <option value="schedule_weekly">Every 7 days</option>
                         </select>
                       </label>
-                      {cadence()!=='schedule' && <p>Repeats until you edit, run, cancel or remove it. Missed reminders are combined. Each run requires approval.</p>}
+                      {cadence()!=='schedule' && <p>Review reminders repeat until you edit, run, cancel or remove them. Each reminder requires approval to run.</p>}
                       <label>
                         Local date and time
                         <input
@@ -254,29 +254,34 @@ function Workflow(props: Props) {
                       >
                         Schedule review
                       </button>
-                      {cadence()==='schedule' && !remote && steps.every((s) => !s.trimStart().startsWith('/')) && (
+                      {(cadence()==='schedule' || outputs.length===0) && !remote && steps.every((s) => !s.trimStart().startsWith('/')) && (
                         <>
                           <p>
-                            Or approve all remaining steps now. Ollama will run once at this time or when
-                            Wayfinder next opens. If this workspace is inactive or busy, review the task
-                            manually.
+                            {cadence()==='schedule'
+                              ? 'Or approve one Ollama run of the remaining steps.'
+                              : 'Or approve Ollama to repeat all steps without asking again. Pausing, cancelling or a failed step stops the series.'}
+                            {' '}Wayfinder runs at the selected time or on reopening. Missed runs are combined.
+                            Inactive workspaces and busy chats require manual review.
                           </p>
                           <button
                             class="btn"
                             disabled={busy() || !time()}
-                            onClick={() => void change('schedule_local')}
+                            onClick={() => void change(cadence().replace('schedule','schedule_local'))}
                           >
-                            Approve scheduled local run
+                            {cadence()==='schedule' ? 'Approve scheduled local run' :
+                              cadence()==='schedule_daily' ? 'Approve local runs every 24 hours' : 'Approve local runs every 7 days'}
                           </button>
                         </>
                       )}
                     </details>
                   </>
                 )}
-                {flow.due && (
+                {flow.due && state !== 'running' && (
                   <>
                     <p>
-                      {flow.automatic ? 'Local run scheduled' : flow.period===86400000 ? 'Next 24-hour reminder' : flow.period ? 'Next weekly reminder' : 'Review due'}{' '}
+                      {flow.automatic && state==='queued'
+                        ? flow.period===86400000 ? 'Next 24-hour local run' : flow.period ? 'Next weekly local run' : 'Local run scheduled'
+                        : flow.period===86400000 ? 'Next 24-hour reminder' : flow.period ? 'Next weekly reminder' : 'Review due'}{' '}
                       {new Date(flow.due).toLocaleString()}
                     </p>
                     <button class="btn" onClick={() => void change('unschedule')}>

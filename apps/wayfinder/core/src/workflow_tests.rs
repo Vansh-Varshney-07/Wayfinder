@@ -420,6 +420,57 @@ fn failed_review_delete_rolls_back_grant_task_and_history_before_retry() {
 }
 
 #[test]
+fn weekly_local_permission_does_not_return_after_revocation() {
+    let f = Fixture::new();
+    let key = format!("localSchedules:{}", f.w);
+    f.app.preferences(&key, json!(true)).unwrap();
+    let due = now() + 60_000;
+    let mut cmd = f.cmd("schedule_local_weekly");
+    cmd.due = Some(due);
+    f.app.control_workflow(cmd).unwrap();
+    let tick = |time| scheduler::evaluate(&mut f.app.store().unwrap().db,time).unwrap().1;
+    let claimed = tick(due).pop().unwrap();
+    f.app.preferences(&key, json!(false)).unwrap();
+    f.app.preferences(&key, json!(true)).unwrap();
+    assert!(f.app.run_workflow(claimed, reply).is_err());
+    assert_eq!(f.view()["automatic"], 0);
+    assert_eq!(f.view()["due"], due + 604_800_000);
+    assert!(tick(due + 604_800_000).is_empty());
+    assert_eq!(f.view()["state"], "needs_attention");
+    f.app.control_workflow(f.cmd("unschedule")).unwrap();
+    assert_eq!(f.view()["period"],Value::Null);
+}
+
+#[test]
+fn recurring_local_runs_are_distinct_and_stop_on_failure() {
+    let mut f = Fixture::new();
+    let due = now() + 60_000;
+    let schedule = || {
+        let mut cmd = f.cmd("schedule_local_daily");
+        cmd.due = Some(due);
+        cmd
+    };
+    assert!(f.app.control_workflow(schedule()).is_err());
+    f.app.preferences(&format!("localSchedules:{}", f.w),json!(true)).unwrap();
+    f.app.control_workflow(schedule()).unwrap();
+    f = f.reopen();
+    let tick = |time| scheduler::evaluate(&mut f.app.store().unwrap().db,time).unwrap().1;
+    let run = tick(due + 2 * 86_400_000).pop().unwrap();
+    assert!(tick(due + 2 * 86_400_000).is_empty());
+    f.app.run_workflow(run, |_,_| Ok(json!({"text":"ok"}))).unwrap();
+    assert_eq!(f.view()["state"],"completed");
+    assert_eq!(f.view()["outputs"],json!([2,4]));
+    assert_eq!(f.view()["due"],Value::Null);
+    let next = tick(due + 3 * 86_400_000).pop().unwrap();
+    let id = next.task.clone();
+    assert_ne!(id,f.id);
+    assert_eq!(f.app.workflow(&f.w,&id).unwrap()["outputs"],json!([]));
+    assert!(f.app.run_workflow(next,reply).is_err());
+    assert_eq!(f.app.workflow(&f.w,&id).unwrap()["state"],"failed");
+    assert!(tick(due + 4 * 86_400_000).is_empty());
+}
+
+#[test]
 fn rejected_scheduled_dispatch_reports_failure_without_replaying() {
     let f = Fixture::new();
     f.app
