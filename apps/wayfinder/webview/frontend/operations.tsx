@@ -187,7 +187,7 @@ function FileActions(props: FileProps) {
                   onInput={(e) => update(i, { op: e.target.value as Step['op'], value: '' })}
                 >
                   {tools.map((item) => (
-                    <option value={item}>{item[0].toUpperCase() + item.slice(1)}</option>
+                    <option value={item}>{item==='find_text' ? 'Find text' : item==='lines' ? 'Read lines' : item[0].toUpperCase() + item.slice(1)}</option>
                   ))}
                 </select>
                 {step().op !== 'history' && (
@@ -217,10 +217,10 @@ function FileActions(props: FileProps) {
                   {steps().length === 1 ? 'Reset' : 'Remove'}
                 </button>
               </div>
-              {['copy', 'move', 'search', 'restore'].includes(step().op) && (
+              {['copy', 'move', 'search', 'restore', 'find_text', 'lines'].includes(step().op) && (
                 <input
-                  aria-label={'Destination or query ' + (i + 1)}
-                  placeholder={step().op === 'search' ? 'Name contains' : 'Destination path'}
+                  aria-label={(step().op === 'lines' ? 'Starting line ' : 'Destination or query ') + (i + 1)}
+                  placeholder={step().op === 'lines' ? 'Starting line (1 or higher)' : step().op === 'find_text' ? 'Exact text (case-sensitive)' : step().op === 'search' ? 'Name contains' : 'Destination path'}
                   disabled={busy()}
                   value={step().value}
                   onInput={(e) => update(i, { value: e.target.value })}

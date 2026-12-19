@@ -1,6 +1,7 @@
 import io
 import unittest
 import zipfile
+import xml.etree.ElementTree as ET
 
 from office_text import extract, PreviewError, word_copy
 
@@ -28,6 +29,16 @@ class OfficeTextTests(unittest.TestCase):
         self.assertEqual(extract(word_copy(text), "docx"), text)
         with self.assertRaises(PreviewError):
             word_copy(" " * 2)
+
+    def test_word_outline_and_tabs_preserve_source(self):
+        source = "# Report\n## Details\nA\t\t東京\n~~~python\n# comment\n~~~\n### End\n#tag"
+        exported = word_copy(source)
+        self.assertEqual(extract(exported, "docx"), source)
+        with zipfile.ZipFile(io.BytesIO(exported)) as archive:
+            root = ET.fromstring(archive.read("word/document.xml"))
+        levels = root.findall(".//{*}outlineLvl")
+        self.assertEqual([next(iter(node.attrib.values())) for node in levels], ["0", "1", "2"])
+        self.assertEqual(len(root.findall(".//{*}tab")), 2)
 
     def test_saved_page_skips_active_content(self):
         page = b'<link rel="canonical" href="https://example.org/story?private=1"><script>bad()</script><p>Safe &amp; local</p>'

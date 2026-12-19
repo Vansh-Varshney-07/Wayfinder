@@ -339,6 +339,8 @@ The Tauri application and practice window now use SolidJS. Retain the existing s
 
 ## Backend integration checks
 
+Find text searches a single supported file for a case-sensitive phrase. Read lines takes a one-based starting line. Both return up to 40 numbered excerpts with up to 400 characters per line. The agent sees a shorter excerpt within its existing evidence budget. Rust and agent fixtures verified a search followed by a targeted read. TypeScript and the shell tests passed. Word export tests checked outline levels, literal tabs and text round trips without launching Word.
+
 The workflow Schedule panel separates review reminders from approval for one or repeated Ollama runs. Use explicit intervals on the approval button. Only fresh workflows can repeat automatically. A successful occurrence saves its replies and creates a separate queued task in the same chat. Missed intervals combine into one run. Failure, pause or cancellation stops the series. Disabling local schedules revokes pending approvals. These are fixed intervals, so local clock times can shift with daylight saving.
 
 TypeScript, the desktop build and shell tests passed. Rust fixtures covered restart, distinct occurrences, failure and permission revocation. Browser fixtures checked field replacement and immediate value rejection. Google receipt tests used simulated responses. Live provider execution, external websites and visual review of the cadence controls remain unverified.

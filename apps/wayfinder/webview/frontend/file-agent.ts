@@ -1,11 +1,11 @@
-export const tools=['list','search','read','hash','mkdir','write','edit','copy','move','trash','history','restore'] as const;
+export const tools=['list','search','read','find_text','lines','hash','mkdir','write','edit','copy','move','trash','history','restore'] as const;
 export type Step={op:typeof tools[number];path:string;value:string};
 export function filePrompt(goal:string){
   if(!goal.trim())throw Error('Add a file task after /files.');
   return [
     'Propose 1–20 local file actions. Respond only with JSON like {"actions":[{"op":"list","path":"","value":""}]}.',
     'Every action has op, path and value strings. Paths are relative to a folder the user selects later. No absolute paths, shell commands or parent traversal.',
-    'list shows a directory. search recursively finds names containing value. read loads a UTF-8 text file. hash computes SHA-256. mkdir creates a folder.',
+    'list shows a directory. search recursively finds names containing value. read loads a UTF-8 text file. find_text searches one file for an exact case-sensitive phrase in value. lines reads up to 40 lines starting at the positive line number in value. hash computes SHA-256. mkdir creates a folder.',
     'copy or move uses path as source and value as new relative destination. write creates a text file. edit replaces text with recovery. The value for write or edit is literal text or {{previous}} to use the last result. trash is reversible. history lists backups. restore takes a recovery ID as path and a new name with the original extension as value.',
     'Use only paths explicitly supplied by the user. No destructive action unless explicitly requested. Do not claim completion. If paths are missing use list or search only.',
     'Goal:',goal.trim()
@@ -37,7 +37,7 @@ export async function investigate(decide:(evidence:Observation[])=>Promise<Decis
       return {answer:next.answer,actions};
     }
     const tool=parseActions(JSON.stringify({actions:[next.tool]}))?.[0];
-    if(!tool||!['list','search','read','hash'].includes(tool.op))throw Error('Agent may only inspect the selected folder. Changes require a reviewed plan.');
+    if(!tool||!['list','search','read','find_text','lines','hash'].includes(tool.op))throw Error('Agent may only inspect the selected folder. Changes require a reviewed plan.');
     if(evidence.length===8)break;
     if(evidence.some(item=>item.tool.op===tool.op&&item.tool.path===tool.path&&item.tool.value===tool.value))throw Error('Stopped a repeated tool call.');
     const result=await read(tool);

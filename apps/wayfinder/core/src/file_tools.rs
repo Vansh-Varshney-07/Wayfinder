@@ -137,6 +137,42 @@ fn copy_tree(root: &Path, source: &Path, target: &Path, depth: usize) -> Checked
     Ok(())
 }
 
+fn inspect_lines(path: &Path, op: &str, value: &str) -> Checked<String> {
+    let start = if op == "lines" {
+        value.trim().parse::<usize>().ok().filter(|n| *n > 0)
+            .ok_or("Choose a starting line of 1 or higher.")?
+    } else {
+        if value.trim().is_empty() || value.len() > 256 || value.contains(['\r', '\n']) {
+            return Err("Choose a single search phrase of 1–256 bytes.".into());
+        }
+        1
+    };
+    let content = read(path)?;
+    let mut rows = Vec::new();
+    for (index, line) in content.lines().enumerate().skip(start - 1) {
+        let offset = if op == "find_text" {
+            let Some(offset) = line.find(value) else { continue };
+            offset
+        } else {
+            0
+        };
+        if rows.len() == 40 {
+            rows.push(format!("[More results from line {}]", index + 1));
+            break;
+        }
+        // Keep the matching phrase visible even inside a long, minified line.
+        let left = line[..offset].char_indices().rev().nth(79).map_or(0, |(i, _)| i);
+        let excerpt: String = line[left..].chars().take(400).collect();
+        let prefix = if left > 0 { "…" } else { "" };
+        let suffix = if left + excerpt.len() < line.len() { "…" } else { "" };
+        rows.push(format!("{}: {prefix}{excerpt}{suffix}", index + 1));
+    }
+    if rows.is_empty() {
+        return Ok(if op == "lines" { "No lines at this position." } else { "No exact matches." }.into());
+    }
+    Ok(rows.join("\n"))
+}
+
 fn run(root: &Path, step: &Value, last: &str) -> Checked<String> {
     let op = step["op"].as_str().ok_or("Missing tool name.")?;
     let name = step["path"].as_str().unwrap_or("");
@@ -231,6 +267,7 @@ fn run(root: &Path, step: &Value, last: &str) -> Checked<String> {
             Ok(rows.join("\n"))
         }
         "read" => read(&path),
+        "find_text" | "lines" => inspect_lines(&path, op, value),
         "hash" => {
             let mut h = Sha256::new();
             std::io::copy(&mut fs::File::open(path)?, &mut h)?;
@@ -316,6 +353,8 @@ impl Core {
                 op,
                 "list"
                     | "read"
+                    | "lines"
+                    | "find_text"
                     | "search"
                     | "hash"
                     | "history"
@@ -329,7 +368,7 @@ impl Core {
             ) {
                 return Err("Unknown tool.".into());
             }
-            if !matches!(op, "list" | "read" | "search" | "hash" | "history") {
+            if !matches!(op, "list" | "read" | "lines" | "find_text" | "search" | "hash" | "history") {
                 let detail = if matches!(op, "write" | "edit") && value != "{{previous}}" {
                     format!("{} bytes", value.len())
                 } else {
@@ -366,6 +405,17 @@ fn scoped_batch_and_undo() {
     let w = core.create_workspace("Work".into()).unwrap();
     fs::create_dir(tmp.join("folder")).unwrap();
     let root = tmp.join("folder").canonicalize().unwrap();
+    fs::write(root.join("notes.txt"), format!("{}{}Needle\r\nlast", "line\n".repeat(50), "字".repeat(500))).unwrap();
+    let lookups = json!([
+        {"op":"find_text","path":"notes.txt","value":"Needle"},
+        {"op":"lines","path":"notes.txt","value":"52"}
+    ]);
+    let found = core.file_plan(&w, &root, lookups.as_array().unwrap(), |_| panic!("read-only")).unwrap();
+    let hit = found[0]["result"].as_str().unwrap();
+    assert!(hit.starts_with("51: …") && hit.ends_with("Needle"));
+    assert_eq!(found[1]["result"], "52: last");
+    assert!(inspect_lines(&root.join("notes.txt"), "lines", "0").is_err());
+    assert!(inspect_lines(&root.join("notes.txt"), "find_text", "").is_err());
     let steps = json!([{"op":"write","path":"one.txt","value":"Hello"},{"op":"read","path":"one.txt"},{"op":"write","path":"two.md","value":"{{previous}}"},{"op":"edit","path":"one.txt","value":"Changed"}]);
     assert!(
         core.file_plan(&w, &root, steps.as_array().unwrap(), |_| false)

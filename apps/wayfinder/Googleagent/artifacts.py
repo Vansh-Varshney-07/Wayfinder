@@ -10,7 +10,7 @@ XML.register_namespace("w", WORD_NS)
 
 
 def word_document(text):
-    """Package plain text as a Word document with no external resources."""
+    """Preserve source text and add Word outline levels for Markdown headings."""
     # XML 1.0 excludes some control characters even when the text is escaped.
     def xml_character(char):
         code = ord(char)
@@ -18,11 +18,32 @@ def word_document(text):
 
     document = XML.Element(f"{{{WORD_NS}}}document")
     body = XML.SubElement(document, f"{{{WORD_NS}}}body")
-    for line in text.splitlines():
+    fenced = None
+    for line in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
         paragraph = XML.SubElement(body, f"{{{WORD_NS}}}p")
+        stripped = line.lstrip(" ")
+        if fenced:
+            if stripped.startswith(fenced) and not stripped[len(fenced):].strip(fenced[0] + " \t"):
+                fenced = None
+        elif stripped.startswith(("```", "~~~")):
+            fenced = stripped[:len(stripped) - len(stripped.lstrip(stripped[0]))]
+        level = len(line) - len(line.lstrip("#"))
+        heading = not fenced and 1 <= level <= 6 and line[level:].startswith(" ") and line[level:].strip()
+        if heading:
+            properties = XML.SubElement(paragraph, f"{{{WORD_NS}}}pPr")
+            XML.SubElement(properties, f"{{{WORD_NS}}}keepNext")
+            XML.SubElement(properties, f"{{{WORD_NS}}}outlineLvl", {f"{{{WORD_NS}}}val": str(level - 1)})
         run = XML.SubElement(paragraph, f"{{{WORD_NS}}}r")
-        node = XML.SubElement(run, f"{{{WORD_NS}}}t", {"{http://www.w3.org/XML/1998/namespace}space": "preserve"})
-        node.text = "".join(char if xml_character(char) else "\ufffd" for char in line)
+        if heading:
+            style = XML.SubElement(run, f"{{{WORD_NS}}}rPr")
+            XML.SubElement(style, f"{{{WORD_NS}}}b")
+            XML.SubElement(style, f"{{{WORD_NS}}}sz", {f"{{{WORD_NS}}}val": str(36 - 2 * level)})
+        for index, segment in enumerate(line.split("\t")):
+            if index:
+                XML.SubElement(run, f"{{{WORD_NS}}}tab")
+            if segment:
+                node = XML.SubElement(run, f"{{{WORD_NS}}}t", {"{http://www.w3.org/XML/1998/namespace}space": "preserve"})
+                node.text = "".join(char if xml_character(char) else "\ufffd" for char in segment)
 
     output = BytesIO()
     parts = {

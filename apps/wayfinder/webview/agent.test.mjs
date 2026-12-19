@@ -23,6 +23,13 @@ test('file tools accept bounded action data and reject arbitrary operations',()=
 });
 
 import {investigate} from './frontend/file-agent.ts';
+test('agent follows a text hit with a targeted line read',async()=>{
+  const tools=[{op:'find_text',path:'notes.txt',value:'Due'},{op:'lines',path:'notes.txt',value:'58'}];
+  const final=await investigate(async evidence=>evidence.length===2
+    ? {answer:evidence[1].result} : {tool:tools[evidence.length]},
+    async tool=>tool.op==='find_text'?'57: Due':'58: Friday',()=>false);
+  assert.equal(final.answer,'58: Friday');
+});
 test('agent uses evidence, stops on writes and returns edits for review',async()=>{
   let reads=0;
   const read=async()=>{reads++;return 'evidence'};
